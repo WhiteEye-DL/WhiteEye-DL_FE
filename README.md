@@ -1,7 +1,5 @@
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/WhiteEye-DL/.github/main/profile/assets/banner.png" width="100%" alt="WhiteEye"/>
-
 # 🎨 WhiteEye-DL_FE
 
 **의심거래 검토 대시보드 · 관계망 화면**
