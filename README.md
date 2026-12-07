@@ -18,4 +18,6 @@ Vue 또는 Streamlit + Cytoscape.js (기획안 제안). 첫 회의에서 확정�
 
 ## 🌿 브랜치 · PR
 
-`feat/` `fix/` `docs/` `refactor/` `data/` — 브랜치 이름대로 PR에 라벨이 자동으로 붙습니다.
+`feat/` `exp/` `fix/` `docs/` `refactor/` `data/` — 브랜치 이름대로 PR에 라벨이 자동으로 붙습니다.
+
+`main`은 항상 돌아가는 상태, 작업은 `dev`로 PR을 보내 합칩니다 (리뷰 1명 이상).
