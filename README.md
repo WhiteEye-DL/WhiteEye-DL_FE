@@ -8,7 +8,7 @@
 
 ![React](https://img.shields.io/badge/React-0A0A0A?style=flat-square&logo=react&logoColor=61DAFB) ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white) ![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white)
 
-[프로젝트 안내](https://whiteeye-dl.github.io/) · [조직](https://github.com/WhiteEye-DL) · [AI](https://github.com/WhiteEye-DL/WhiteEye-DL_AI) · [BE](https://github.com/WhiteEye-DL/WhiteEye-DL_BE)
+**[모니터링 화면 열기](https://whiteeye-six.vercel.app/)** · [프로젝트 안내](https://whiteeye-dl.github.io/) · [조직](https://github.com/WhiteEye-DL) · [AI](https://github.com/WhiteEye-DL/WhiteEye-DL_AI) · [BE](https://github.com/WhiteEye-DL/WhiteEye-DL_BE)
 
 </div>
 
@@ -53,8 +53,10 @@ flowchart LR
 | 화면 | **React + TypeScript** (Vite) | 확정 |
 | 관계망 그리기 | SVG 직접 그리기 | 시안 |
 | 3D (발표) | Three.js (react-three-fiber) | 예정 |
-| 배포 | Vercel | 연결 예정 |
+| 배포 | Vercel — [whiteeye-six.vercel.app](https://whiteeye-six.vercel.app/) | 배포됨 |
 
+> main에 합치면 Vercel이 자동으로 다시 배포해요.
+>
 > 실행: `npm install` → `npm run dev` (http://localhost:5173). 지금 데이터는 시안용 가짜 데이터(`src/data/sample.ts`)이고, BE API가 나오면 그 자리를 바꿔요.
 
 ## 🌿 브랜치 · PR
