@@ -33,7 +33,21 @@ export interface RuleAlert {
   minute: number
   rule: string
   text: string
+  txn: Txn
 }
+
+/** 계좌의 지난 기록 — 판단할 때 함께 본다 */
+export interface AccountHistory {
+  firstSeen: string
+  pastAlerts: number
+  pastExcluded: number
+  note?: string
+}
+
+/** 목록 한 줄 — 규칙 경보와 AI 후보를 한 목록에 */
+export type QueueItem =
+  | { kind: 'ai'; id: string; minute: number; usd: number; score: number; cluster: string; data: AiCase }
+  | { kind: 'rule'; id: string; minute: number; usd: number; rule: string; data: RuleAlert }
 
 export interface Day {
   key: string

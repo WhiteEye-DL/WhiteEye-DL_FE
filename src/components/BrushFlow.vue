@@ -7,7 +7,7 @@ import { hhmm, usd } from '../data/sample'
  * 돈이 움직인 순서대로 붓 획을 긋는다.
  * 계좌는 처음 나온 순서대로 타원 위에 놓아, 돈이 돌아오면 한 바퀴가 보이게 한다.
  */
-const props = defineProps<{ candidate: Txn; evidence: Txn[] }>()
+const props = defineProps<{ candidate: Txn; evidence: Txn[]; instant?: boolean }>()
 
 const W = 760
 const H = 360
@@ -61,7 +61,7 @@ const edges = computed(() =>
 </script>
 
 <template>
-  <svg class="flow" :viewBox="`0 0 ${W} ${H}`" role="img" aria-label="돈이 움직인 순서">
+  <svg class="flow" :class="{ instant }" :viewBox="`0 0 ${W} ${H}`" role="img" aria-label="돈이 움직인 순서">
     <defs>
       <filter id="brush" x="-5%" y="-5%" width="110%" height="110%">
         <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" />
@@ -75,7 +75,7 @@ const edges = computed(() =>
       </marker>
     </defs>
 
-    <g v-for="e in edges" :key="e.t.id" class="edge" :style="{ '--d': `${0.35 + e.order * 0.45}s` }">
+    <g v-for="e in edges" :key="e.t.id" class="edge" :style="{ '--d': `${(e.order * 0.45) / Math.max(1, edges.length - 1)}s` }">
       <path
         :d="e.d"
         pathLength="1"
@@ -89,7 +89,7 @@ const edges = computed(() =>
       <text :x="e.lx" :y="e.ly + 12" class="amt" text-anchor="middle">{{ usd(e.t.usd) }}</text>
     </g>
 
-    <g v-for="n in nodes" :key="n.id" class="node" :style="{ '--d': `${n.i * 0.08}s` }">
+    <g v-for="n in nodes" :key="n.id" class="node" :style="{ '--d': `${n.i * 0.03}s` }">
       <circle :cx="n.x" :cy="n.y" r="22" class="blot" />
       <text :x="n.x" :y="n.y + 5" class="acct" text-anchor="middle">{{ n.id }}</text>
     </g>
@@ -110,7 +110,7 @@ const edges = computed(() =>
   stroke-linecap: round;
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
-  animation: draw 0.6s var(--ease-ink) var(--d) forwards;
+  animation: draw 0.35s var(--ease-ink) var(--d) forwards;
 }
 
 .stroke.cand {
@@ -127,7 +127,7 @@ const edges = computed(() =>
 .when,
 .amt {
   opacity: 0;
-  animation: bleed 0.5s var(--ease-ink) calc(var(--d) + 0.35s) forwards;
+  animation: bleed 0.3s var(--ease-ink) calc(var(--d) + 0.2s) forwards;
 }
 
 .when {
@@ -150,7 +150,7 @@ const edges = computed(() =>
 
 .node {
   opacity: 0;
-  animation: bleed 0.55s var(--ease-ink) var(--d) forwards;
+  animation: bleed 0.3s var(--ease-ink) var(--d) forwards;
   transform-box: fill-box;
   transform-origin: center;
 }
@@ -160,5 +160,13 @@ const edges = computed(() =>
   font-weight: 600;
   fill: var(--ink);
   font-variant-numeric: tabular-nums;
+}
+.instant .stroke,
+.instant .when,
+.instant .amt,
+.instant .node {
+  animation: none;
+  opacity: 1;
+  stroke-dashoffset: 0;
 }
 </style>

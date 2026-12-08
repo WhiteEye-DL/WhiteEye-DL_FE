@@ -13,6 +13,8 @@ const speed = ref(10)
 const playing = ref(false)
 const closed = computed(() => minute.value >= 1440)
 const picked = ref<AiCase | null>(null)
+/** 발표 모드: 큰 시계 + 두루마리. 평소에는 얇은 시간 막대 + 들어온 경보 목록 */
+const presenting = ref(false)
 
 let timer: number | undefined
 const TICK = 100
@@ -70,11 +72,21 @@ const ruleSoFar = computed(() =>
 const overflow = computed(() => Math.max(0, day.value.ruleTotal - day.value.k))
 
 const hours = [0, 3, 6, 9, 12, 15, 18, 21, 24]
+
+// 평소 화면: 방금 들어온 순서대로 (AI는 마감 전까지 잠정)
+const recent = computed(() =>
+  [
+    ...seenRules.value.map((r) => ({ kind: 'rule' as const, id: r.id, minute: r.minute, label: r.rule, text: r.text, usd: r.txn.usd })),
+    ...seenCases.value.map((c) => ({ kind: 'ai' as const, id: c.id, minute: c.candidate.minute, label: c.score.toFixed(2), text: c.headline, usd: c.candidate.usd })),
+  ]
+    .sort((a, b) => b.minute - a.minute)
+    .slice(0, 60),
+)
 const clock = computed(() => hhmm(minute.value))
 </script>
 
 <template>
-  <section class="flow">
+  <section class="flow" :class="{ present: presenting }">
     <header class="top">
       <div class="when">
         <div class="days" role="tablist" aria-label="재생할 날">
@@ -108,6 +120,9 @@ const clock = computed(() => hhmm(minute.value))
           </button>
         </div>
         <button class="ghost" @click="restart(0)">처음부터</button>
+        <button class="ghost" :aria-pressed="presenting" @click="presenting = !presenting">
+          {{ presenting ? '평소 화면으로' : '발표 모드' }}
+        </button>
         <p class="demo">과거 거래 재생 시연. 실제 탐지 화면이 아닙니다.</p>
       </div>
     </header>
@@ -128,7 +143,7 @@ const clock = computed(() => hhmm(minute.value))
 
     <!-- 두루마리 -->
     <div class="scroll" :class="{ closed }">
-      <div class="roller left" aria-hidden="true" />
+      <div v-if="presenting" class="roller left" aria-hidden="true" />
       <div class="paper">
         <div class="unrolled" :style="{ clipPath: `inset(0 ${100 - (minute / 1440) * 100}% 0 0)` }">
           <div class="midline" />
@@ -151,6 +166,7 @@ const clock = computed(() => hhmm(minute.value))
             :class="{ on: picked?.id === c.id }"
             :style="{ left: pct(c.candidate.minute), top: sealRow[c.id] ? '30%' : '8%' }"
             :aria-label="`${c.name} ${hhmm(c.candidate.minute)}`"
+            :title="`${c.name} ${hhmm(c.candidate.minute)} ${c.headline}`"
             @click="picked = c"
           >
             {{ c.id }}
@@ -158,7 +174,7 @@ const clock = computed(() => hhmm(minute.value))
         </div>
         <div class="brush" :style="{ left: pct(minute) }" aria-hidden="true" />
       </div>
-      <div class="roller right" :style="{ left: `calc(${pct(minute)} + 28px)` }" aria-hidden="true" />
+      <div v-if="presenting" class="roller right" :style="{ left: `calc(${pct(minute)} + 28px)` }" aria-hidden="true" />
       <div v-if="closed" class="end serif" aria-hidden="true">終</div>
     </div>
     <p class="legend">
@@ -180,6 +196,19 @@ const clock = computed(() => hhmm(minute.value))
         </div>
       </aside>
     </Transition>
+
+    <table v-if="!presenting && recent.length" class="recent">
+      <caption>들어온 경보 <small>최근 순서, 최대 60건</small></caption>
+      <tbody>
+        <tr v-for="x in recent" :key="x.id" :class="x.kind">
+          <td class="src">{{ x.kind === 'ai' ? (closed ? 'AI' : 'AI 잠정') : '규칙' }}</td>
+          <td class="t serif">{{ hhmm(x.minute) }}</td>
+          <td class="amt">{{ usd(x.usd) }}</td>
+          <td class="lb">{{ x.label }}</td>
+          <td class="tx">{{ x.text }}</td>
+        </tr>
+      </tbody>
+    </table>
 
     <div v-if="closed" class="close-row">
       <button class="open big" @click="emit('open-review', day.key, null)">오늘 검토 시작</button>
@@ -225,7 +254,7 @@ const clock = computed(() => hhmm(minute.value))
 
 .clock {
   margin: 4px 0 0;
-  font-size: clamp(88px, 11vw, 148px);
+  font-size: 64px;
   font-weight: 900;
   line-height: 0.95;
   letter-spacing: -0.04em;
@@ -300,9 +329,9 @@ const clock = computed(() => hhmm(minute.value))
 }
 
 .story {
-  max-width: 30em;
-  margin: 26px 0 0;
-  font-size: clamp(24px, 2.4vw, 34px);
+  max-width: 34em;
+  margin: 16px 0 0;
+  font-size: 22px;
   line-height: 1.45;
   font-weight: 400;
 }
@@ -324,8 +353,115 @@ const clock = computed(() => hhmm(minute.value))
 /* 두루마리 */
 .scroll {
   position: relative;
+  height: 120px;
+  margin: 22px 0 0;
+}
+
+.present .story {
+  font-size: clamp(24px, 2.4vw, 34px);
+}
+
+.present .clock {
+  font-size: clamp(88px, 11vw, 148px);
+}
+
+.present .scroll {
   height: 250px;
   margin: 34px 28px 0;
+}
+
+.present .dot {
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+}
+
+.flow:not(.present) .seal {
+  top: 22% !important;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: var(--seal);
+  font-size: 0;
+}
+
+.flow:not(.present) .end {
+  width: 80px;
+  height: 80px;
+  margin-top: -40px;
+  font-size: 52px;
+  border-width: 4px;
+}
+
+.recent {
+  width: 100%;
+  max-width: 1100px;
+  margin-top: 22px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.recent caption {
+  padding-bottom: 6px;
+  text-align: left;
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.recent caption small {
+  margin-left: 8px;
+  font-family: var(--sans);
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--wash);
+}
+
+.recent td {
+  padding: 7px 12px 7px 0;
+  border-top: 1px solid var(--hair);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.recent .src {
+  width: 64px;
+  font-size: 12px;
+  color: var(--wash);
+}
+
+.recent tr.ai .src {
+  color: var(--seal-deep);
+  font-weight: 700;
+}
+
+.recent .t {
+  width: 56px;
+  font-weight: 700;
+}
+
+.recent .amt {
+  width: 110px;
+  text-align: right;
+}
+
+.recent .lb {
+  width: 56px;
+  font-weight: 700;
+}
+
+.recent .tx {
+  color: var(--ink-2);
+  white-space: normal;
 }
 
 .paper {
@@ -373,9 +509,6 @@ const clock = computed(() => hhmm(minute.value))
 .dot {
   position: absolute;
   top: 64%;
-  width: 16px;
-  height: 16px;
-  margin-left: -8px;
   padding: 0;
   border: 0;
   border-radius: 50%;
