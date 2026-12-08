@@ -59,8 +59,9 @@ flowchart LR
 ## 🌿 브랜치 · PR
 
 - 기본 브랜치는 **`dev`**, `main` · `dev`는 **리뷰 승인 1명** 있어야 머지돼요.
-- `feat/` `fix/` `docs/` `refactor/` — 브랜치 앞부분대로 PR 라벨이 자동으로 붙어요.
+- 브랜치는 **`종류/이름/내용`** — 예: `feat/seongjin/evidence-highlight`. 종류(`feat` `fix` `docs` `refactor` `design`)대로 PR 라벨이 자동으로 붙어요.
 - 커밋 예: `feat: S-02 관계망에 근거 거래 강조`
+- 전체 규칙: [GitHub 컨벤션](https://github.com/WhiteEye-DL/.github/blob/main/CONTRIBUTING.md)
 
 <div align="center">
 <sub>🐦‍⬛ 흰 눈은 먼저 알아챕니다 · WhiteEye-DL · iM Digital Banker Academy 딥러닝 프로젝트</sub>
