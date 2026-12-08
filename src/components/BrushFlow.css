@@ -1,0 +1,76 @@
+/* 돈이 움직인 순서 (붓 획) */
+
+.brushflow {
+  & {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .stroke {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 3.4;
+    stroke-linecap: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: draw 0.35s var(--ease-ink) var(--d) forwards;
+  }
+
+  .stroke.cand {
+    stroke: var(--seal);
+    stroke-width: 4.6;
+  }
+
+  .when,
+  .amt {
+    opacity: 0;
+    animation: bleed 0.3s var(--ease-ink) calc(var(--d) + 0.2s) forwards;
+  }
+
+  .when {
+    font-family: var(--serif);
+    font-size: 17px;
+    font-weight: 700;
+    fill: var(--ink);
+  }
+
+  .amt {
+    font-size: 16px;
+    fill: var(--wash);
+  }
+
+  .blot {
+    fill: var(--paper);
+    stroke: var(--ink);
+    stroke-width: 2.4;
+  }
+
+  .node {
+    opacity: 0;
+    animation: bleed 0.3s var(--ease-ink) var(--d) forwards;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .acct {
+    font-size: 16px;
+    font-weight: 700;
+    fill: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  &.instant .stroke,
+  &.instant .when,
+  &.instant .amt,
+  &.instant .node {
+    animation: none;
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}

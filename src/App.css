@@ -1,0 +1,100 @@
+/* 앞 메뉴 + 화면 자리 */
+
+.shell {
+  & {
+    display: grid;
+    grid-template-columns: 92px 1fr;
+    height: 100%;
+  }
+
+  .rail {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 22px 0 18px;
+    border-right: 1px solid var(--hair);
+  }
+
+  .mark {
+    margin-bottom: 22px;
+  }
+
+  .item {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    width: 76px;
+    padding: 10px 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    color: var(--ink-2);
+  }
+
+  .item:disabled {
+    cursor: default;
+    color: var(--wash-2);
+  }
+
+  .char {
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+
+  .label {
+    font-size: 13px;
+    letter-spacing: -0.01em;
+  }
+
+  /* 지금 화면: 붓으로 그은 빨간 획 */
+  .item.on {
+    color: var(--ink);
+  }
+
+  .item.on::before {
+    content: '';
+    position: absolute;
+    left: -8px;
+    top: 14px;
+    bottom: 14px;
+    width: 4px;
+    border-radius: 3px 1px 4px 2px;
+    background: var(--seal);
+    transform-origin: top;
+    animation: stroke 0.45s var(--ease-ink);
+  }
+
+  .role {
+    margin: auto 0 0;
+    font-size: 13px;
+    color: var(--wash);
+    writing-mode: vertical-rl;
+    letter-spacing: 0.08em;
+  }
+
+  .page {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .turn {
+    height: 100%;
+    animation: turn-in 0.45s var(--ease-ink) both;
+  }
+}
+
+@keyframes stroke {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes turn-in {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}

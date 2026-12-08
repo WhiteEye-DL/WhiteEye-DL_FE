@@ -6,7 +6,7 @@
 
 ![기간](https://img.shields.io/badge/%EA%B8%B0%EA%B0%84-2026.12.08%20~%2012.18-0A0A0A?style=flat-square) ![역할](https://img.shields.io/badge/%EB%8B%B4%EB%8B%B9-%EC%84%9C%EB%B9%84%EC%8A%A4-FF5A4E?style=flat-square) ![branch](https://img.shields.io/badge/PR-main%20%E2%86%90%20feat%2F-6B6B6B?style=flat-square)
 
-![Vue](https://img.shields.io/badge/Vue-4FC08D?style=flat-square&logo=vuedotjs&logoColor=white) ![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?style=flat-square&logo=streamlit&logoColor=white) ![Cytoscape.js](https://img.shields.io/badge/Cytoscape.js-F7DF1E?style=flat-square)
+![React](https://img.shields.io/badge/React-0A0A0A?style=flat-square&logo=react&logoColor=61DAFB) ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white) ![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white)
 
 [프로젝트 안내](https://whiteeye-dl.github.io/) · [조직](https://github.com/WhiteEye-DL) · [AI](https://github.com/WhiteEye-DL/WhiteEye-DL_AI) · [BE](https://github.com/WhiteEye-DL/WhiteEye-DL_BE)
 
@@ -44,17 +44,18 @@ flowchart LR
 |---|---|
 | 바탕 · 글자 | 흰 바탕 + 검정 (`#0A0A0A`) |
 | 강조 | 위험 표시는 빨강 하나 (`#FF5A4E`) |
-| 관계망 | Cytoscape.js — 선택 거래는 빨강, 근거 거래는 굵은 선 |
+| 관계망 | SVG로 직접 그린 붓 획 — 고른 거래는 빨강, 돈이 움직인 순서대로 번호 |
 
 ## 🧰 기술 스택
 
 | 구분 | 후보 | 상태 |
 |---|---|:---:|
-| 화면 | **Vue** 또는 **Streamlit** | 첫 회의에서 결정 |
-| 관계망 그리기 | Cytoscape.js | 제안 |
-| 배포 | 미정 | — |
+| 화면 | **React + TypeScript** (Vite) | 확정 |
+| 관계망 그리기 | SVG 직접 그리기 | 시안 |
+| 3D (발표) | Three.js (react-three-fiber) | 예정 |
+| 배포 | Vercel | 연결 예정 |
 
-> Streamlit으로 가면 데모를 빠르게 만들 수 있고, Vue로 가면 이 저장소에서 화면을 따로 만들어 BE API를 붙여요.
+> 실행: `npm install` → `npm run dev` (http://localhost:5173). 지금 데이터는 시안용 가짜 데이터(`src/data/sample.ts`)이고, BE API가 나오면 그 자리를 바꿔요.
 
 ## 🌿 브랜치 · PR
 

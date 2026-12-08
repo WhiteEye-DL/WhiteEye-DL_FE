@@ -1,0 +1,216 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="2 16 222 222" width="240" height="240">
+  <!-- WhiteEye · 백안의 까마귀 -->
+  <defs>
+    <radialGradient id="g-aura" cx="150" cy="74" r="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FF3B30" stop-opacity="0"/>
+      <stop offset="0.47" stop-color="#FF3B30" stop-opacity="0"/>
+      <stop offset="0.53" stop-color="#FFB3AA" stop-opacity="0.9"/>
+      <stop offset="0.66" stop-color="#FF3B30" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#B3122B" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="g-wisp" x1="150" y1="72" x2="56" y2="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="1"/>
+      <stop offset="0.3" stop-color="#FF7A6B" stop-opacity="0.9"/>
+      <stop offset="0.65" stop-color="#E5273A" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="#7A0A1E" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="g-wisp-up" x1="146" y1="64" x2="80" y2="32" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="1"/>
+      <stop offset="0.35" stop-color="#FF7A6B" stop-opacity="0.85"/>
+      <stop offset="0.7" stop-color="#E5273A" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#7A0A1E" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="f-glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.4"/></filter>
+    <filter id="f-glow-s" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.1"/></filter>
+    <filter id="f-soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.2"/></filter>
+    <filter id="f-shadow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter>
+    <!-- 까마귀 깃 광택 (푸른 보라) -->
+    <linearGradient id="g-crow-top" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4A4F72"/>
+      <stop offset="0.5" stop-color="#2A2D3C"/>
+      <stop offset="1" stop-color="#15161C"/>
+    </linearGradient>
+    <linearGradient id="g-crow-wing" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2F3346"/>
+      <stop offset="1" stop-color="#0A0A0E"/>
+    </linearGradient>
+    <linearGradient id="g-beak" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4B505A"/>
+      <stop offset="0.5" stop-color="#16181C"/>
+      <stop offset="1" stop-color="#050506"/>
+    </linearGradient>
+    <!-- 백안: 동공 없는 창백한 눈 -->
+    <radialGradient id="g-byaku" cx="0.42" cy="0.38" r="0.75">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.6" stop-color="#EEEBF8"/>
+      <stop offset="1" stop-color="#BCB5DC"/>
+    </radialGradient>
+    <clipPath id="c-crow">
+      <path d="M168 64 L156 55 L138 53 L120 57 L104 70 L86 92 L68 116 L56 130 L66 141 L96 151 L130 147 L152 132 L160 127 L157 121 L167 119 L164 113 L173 111 L170 105 L177 99 L172 84 Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- 거래 그래프 간선 -->
+  <path d="M36 196 L118 161 L214 182" stroke="#0A0A0A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <circle cx="44" cy="192.5" r="7" fill="#FFFFFF" stroke="#0A0A0A" stroke-width="4.5"/>
+  <circle cx="201" cy="179" r="9" fill="#FFFFFF" stroke="#E5574B" stroke-width="4.5"/>
+  <circle cx="201" cy="179" r="3.2" fill="#E5574B"/>
+  <ellipse cx="116" cy="164" rx="36" ry="5" fill="#000" opacity="0.2" filter="url(#f-shadow)"/>
+
+  <!-- 쐐기꼬리 -->
+  <path d="M60 126 L4 158 L18 166 L70 139 Z" fill="#0C0C10"/>
+  <path d="M64 133 L10 176 L26 178 L78 145 Z" fill="#1B1C25"/>
+  <path d="M60 126 L4 158" stroke="#5E6488" stroke-width="1" stroke-linecap="round"/>
+  <path d="M64 133 L10 176" stroke="#3A3E55" stroke-width="0.8" stroke-linecap="round"/>
+
+  <!-- 몸 -->
+  <g clip-path="url(#c-crow)">
+    <rect width="240" height="240" fill="#111116"/>
+    <path d="M172 84 L168 64 L156 55 L138 53 L120 57 L134 64 L152 70 Z" fill="url(#g-crow-top)"/>
+    <path d="M156 55 L138 53 L120 57 L130 58 Z" fill="#6C73A0" opacity="0.8"/>
+    <path d="M120 57 L104 70 L86 92 L68 116 L102 94 L126 72 L134 64 Z" fill="#1F2130"/>
+    <path d="M56 130 L66 141 L96 151 L130 147 L152 132 L160 127 L140 128 L110 136 L80 136 Z" fill="#07070A"/>
+    <!-- 목털 (뾰족한 깃) -->
+    <path d="M177 99 L170 105 L173 111 L164 113 L167 119 L157 121 L160 127 L152 132 L150 118 L160 108 L168 98 Z" fill="#23263A"/>
+    <path d="M170 105 L160 110 M164 113 L154 117 M157 121 L150 124" stroke="#5E6488" stroke-width="0.8" opacity="0.7"/>
+    <!-- 날개 (칼날) -->
+    <path d="M152 92 L126 87 L100 97 L74 118 L42 148 L92 131 L126 116 L148 102 Z" fill="url(#g-crow-wing)"/>
+    <path d="M152 92 L126 87 L100 97 L114 99 L134 95 Z" fill="#3D4260"/>
+    <path d="M136 101 L106 111 L56 140" stroke="#000" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="M128 109 L100 121 L66 138" stroke="#000" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="M137 99.5 L107 109.5 L57 138.5" stroke="#7C84B0" stroke-width="0.9" fill="none" stroke-linecap="round" opacity="0.7"/>
+    <path d="M129 107.5 L101 119.5 L67 136.5" stroke="#7C84B0" stroke-width="0.9" fill="none" stroke-linecap="round" opacity="0.55"/>
+    <path d="M152 92 L126 87 L100 97" stroke="#9AA2CC" stroke-width="1.1" fill="none" stroke-linecap="round" opacity="0.75"/>
+  </g>
+  <path d="M168 64 L156 55 L138 53 L120 57" stroke="#A3ABD6" stroke-width="1.1" fill="none" opacity="0.7"/>
+
+  <!-- 발 -->
+  <g stroke="#3A3F48" stroke-width="3.8" stroke-linecap="square" fill="none">
+    <path d="M106 148 L102 164"/><path d="M126 146 L128 160"/>
+  </g>
+  <g fill="#1C1F24">
+    <path d="M102 164 L92 167 L95 170 Z"/><path d="M102 164 L110 171 L105 172 Z"/>
+    <path d="M128 160 L118 163 L121 166 Z"/><path d="M128 160 L136 167 L131 168 Z"/>
+  </g>
+
+  <!-- 굵은 까마귀 부리 -->
+  <path d="M165 62.5 C186 63 206 74 219 92 C204 92 189 95 176 100 L169.5 84 Z" fill="url(#g-beak)"/>
+  <path d="M175 86 C188 86 202 89 214 91" stroke="#000" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+  <path d="M172 68 C186 68 200 75 210 84" stroke="#8D94A0" stroke-width="1.1" fill="none" stroke-linecap="round" opacity="0.8"/>
+  <!-- 콧털 -->
+  <path d="M168 65 L182 68 L172 72 Z" fill="#2A2D3C"/>
+
+  <!-- 빨간 오라 (눈 위치로 이동) -->
+  <g transform="translate(6.0 -3.0)">
+  <g id="aura">
+  <circle cx="150" cy="74" r="30" fill="url(#g-aura)" filter="url(#f-glow-s)"/>
+  <path d="M139 68 C117 58 94 52 54 53 C92 57 116 63 137 72 Z" fill="url(#g-wisp)" filter="url(#f-glow)" opacity="0.9"/>
+  <path d="M139 68 C117 58 94 52 54 53 C92 57 116 63 137 72 Z" fill="url(#g-wisp)" opacity="0.95"/>
+  <path d="M138 75 C115 74 90 78 58 89 C91 81 115 79 138 79 Z" fill="url(#g-wisp)" filter="url(#f-glow)" opacity="0.9"/>
+  <path d="M138 75 C115 74 90 78 58 89 C91 81 115 79 138 79 Z" fill="url(#g-wisp)" opacity="0.95"/>
+  <path d="M141 63 C125 50 106 40 78 33 C104 45 123 55 144 65 Z" fill="url(#g-wisp-up)" filter="url(#f-glow)" opacity="0.9"/>
+  <path d="M141 63 C125 50 106 40 78 33 C104 45 123 55 144 65 Z" fill="url(#g-wisp-up)" opacity="0.95"/>
+  <path d="M136 71.5 C110 65 84 63 44 68" stroke="url(#g-wisp)" stroke-width="0.9" fill="none" stroke-linecap="round" opacity="0.9"/>
+  <path d="M137 77 C114 79 92 85 66 97" stroke="url(#g-wisp)" stroke-width="0.7" fill="none" stroke-linecap="round" opacity="0.7"/>
+  </g>
+  </g>
+
+  <!-- 백안 핏줄 (솟아오른 결 + 빨간 빛) -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="#FF2A20" opacity="0.75" filter="url(#f-glow-s)">
+    <path d="M141.0 72.1 Q136.7 72.2 134.6 72.1 Q132.4 71.9 130.3 71.5 Q128.2 71.2 126.2 70.4 Q124.2 69.7 122.3 68.7 Q120.3 67.8 118.6 66.6 Q116.8 65.4 114.9 64.5" stroke-width="3.64"/>
+    <path d="M124.2 69.7 Q120.9 70.2 119.3 70.8 Q117.7 71.3 116.1 71.9 Q114.5 72.5 113.1 73.3" stroke-width="2.18"/>
+    <path d="M141.1 71.4 Q137.5 70.4 135.8 69.8 Q134.0 69.2 132.2 68.9 Q130.3 68.7 128.5 68.6 Q126.6 68.6 124.8 68.7 Q122.9 68.8 121.1 68.6 Q119.2 68.4 117.4 68.0" stroke-width="3.64"/>
+    <path d="M130.3 68.7 Q127.6 69.8 126.4 70.6 Q125.1 71.3 124.1 72.4 Q123.1 73.5 121.9 74.3" stroke-width="2.18"/>
+    <path d="M141.2 72.8 Q138.2 74.5 136.8 75.6 Q135.5 76.6 133.9 77.3 Q132.4 78.1 130.8 78.6 Q129.1 79.2 127.5 79.8 Q126.0 80.5 124.3 80.8 Q122.6 81.2 120.9 81.5" stroke-width="3.64"/>
+    <path d="M132.4 78.1 Q130.8 80.3 129.8 81.2 Q128.8 82.1 127.7 82.8 Q126.5 83.5 125.5 84.3" stroke-width="2.18"/>
+    <path d="M141.4 70.8 Q139.2 69.4 138.1 68.9 Q136.9 68.3 135.7 67.9 Q134.5 67.5 133.2 67.3 Q131.9 67.2 130.6 67.1 Q129.3 67.0 128.1 66.8 Q126.8 66.7 125.5 66.8" stroke-width="3.64"/>
+    <path d="M131.9 67.2 Q130.3 68.3 129.4 68.9 Q128.6 69.5 127.9 70.2 Q127.1 70.9 126.3 71.5" stroke-width="2.18"/>
+    <path d="M141.5 73.3 Q139.7 74.7 138.9 75.6 Q138.1 76.4 137.2 77.1 Q136.3 77.8 135.5 78.6 Q134.8 79.5 133.9 80.2 Q133.1 81.0 132.1 81.6 Q131.2 82.3 130.4 83.1" stroke-width="3.64"/>
+    <path d="M134.8 79.5 Q133.0 79.3 132.1 79.2 Q131.2 79.2 130.3 79.0 Q129.4 78.9 128.5 78.6" stroke-width="2.18"/>
+    <path d="M151.0 63.0 Q150.7 60.8 150.4 59.7 Q150.0 58.6 149.5 57.6 Q149.1 56.6 148.8 55.5" stroke-width="2.52"/>
+    <path d="M152.0 79.0 Q151.6 81.5 151.4 82.7 Q151.2 83.9 150.8 85.1 Q150.3 86.3 150.1 87.5" stroke-width="2.52"/>
+    <path d="M160.0 77.0 Q160.4 79.0 160.5 80.0 Q160.7 80.9 160.7 81.9 Q160.7 82.9 160.8 83.9" stroke-width="2.52"/>
+    <path d="M170.0 67.0 Q171.8 66.1 172.7 65.7 Q173.6 65.2 174.5 65.0 Q175.5 64.7 176.4 64.3" stroke-width="2.52"/>
+    </g>
+    <g stroke="#000000" opacity="0.85" transform="translate(0.5 0.7)">
+    <path d="M141.0 72.1 Q136.7 72.2 134.6 72.1 Q132.4 71.9 130.3 71.5 Q128.2 71.2 126.2 70.4 Q124.2 69.7 122.3 68.7 Q120.3 67.8 118.6 66.6 Q116.8 65.4 114.9 64.5" stroke-width="1.56"/>
+    <path d="M124.2 69.7 Q120.9 70.2 119.3 70.8 Q117.7 71.3 116.1 71.9 Q114.5 72.5 113.1 73.3" stroke-width="0.94"/>
+    <path d="M141.1 71.4 Q137.5 70.4 135.8 69.8 Q134.0 69.2 132.2 68.9 Q130.3 68.7 128.5 68.6 Q126.6 68.6 124.8 68.7 Q122.9 68.8 121.1 68.6 Q119.2 68.4 117.4 68.0" stroke-width="1.56"/>
+    <path d="M130.3 68.7 Q127.6 69.8 126.4 70.6 Q125.1 71.3 124.1 72.4 Q123.1 73.5 121.9 74.3" stroke-width="0.94"/>
+    <path d="M141.2 72.8 Q138.2 74.5 136.8 75.6 Q135.5 76.6 133.9 77.3 Q132.4 78.1 130.8 78.6 Q129.1 79.2 127.5 79.8 Q126.0 80.5 124.3 80.8 Q122.6 81.2 120.9 81.5" stroke-width="1.56"/>
+    <path d="M132.4 78.1 Q130.8 80.3 129.8 81.2 Q128.8 82.1 127.7 82.8 Q126.5 83.5 125.5 84.3" stroke-width="0.94"/>
+    <path d="M141.4 70.8 Q139.2 69.4 138.1 68.9 Q136.9 68.3 135.7 67.9 Q134.5 67.5 133.2 67.3 Q131.9 67.2 130.6 67.1 Q129.3 67.0 128.1 66.8 Q126.8 66.7 125.5 66.8" stroke-width="1.56"/>
+    <path d="M131.9 67.2 Q130.3 68.3 129.4 68.9 Q128.6 69.5 127.9 70.2 Q127.1 70.9 126.3 71.5" stroke-width="0.94"/>
+    <path d="M141.5 73.3 Q139.7 74.7 138.9 75.6 Q138.1 76.4 137.2 77.1 Q136.3 77.8 135.5 78.6 Q134.8 79.5 133.9 80.2 Q133.1 81.0 132.1 81.6 Q131.2 82.3 130.4 83.1" stroke-width="1.56"/>
+    <path d="M134.8 79.5 Q133.0 79.3 132.1 79.2 Q131.2 79.2 130.3 79.0 Q129.4 78.9 128.5 78.6" stroke-width="0.94"/>
+    <path d="M151.0 63.0 Q150.7 60.8 150.4 59.7 Q150.0 58.6 149.5 57.6 Q149.1 56.6 148.8 55.5" stroke-width="1.08"/>
+    <path d="M152.0 79.0 Q151.6 81.5 151.4 82.7 Q151.2 83.9 150.8 85.1 Q150.3 86.3 150.1 87.5" stroke-width="1.08"/>
+    <path d="M160.0 77.0 Q160.4 79.0 160.5 80.0 Q160.7 80.9 160.7 81.9 Q160.7 82.9 160.8 83.9" stroke-width="1.08"/>
+    <path d="M170.0 67.0 Q171.8 66.1 172.7 65.7 Q173.6 65.2 174.5 65.0 Q175.5 64.7 176.4 64.3" stroke-width="1.08"/>
+    </g>
+    <g stroke="#FF6A5E">
+    <path d="M141.0 72.1 Q136.7 72.2 134.6 72.1 Q132.4 71.9 130.3 71.5 Q128.2 71.2 126.2 70.4 Q124.2 69.7 122.3 68.7 Q120.3 67.8 118.6 66.6 Q116.8 65.4 114.9 64.5" stroke-width="1.30"/>
+    <path d="M124.2 69.7 Q120.9 70.2 119.3 70.8 Q117.7 71.3 116.1 71.9 Q114.5 72.5 113.1 73.3" stroke-width="0.78"/>
+    <path d="M141.1 71.4 Q137.5 70.4 135.8 69.8 Q134.0 69.2 132.2 68.9 Q130.3 68.7 128.5 68.6 Q126.6 68.6 124.8 68.7 Q122.9 68.8 121.1 68.6 Q119.2 68.4 117.4 68.0" stroke-width="1.30"/>
+    <path d="M130.3 68.7 Q127.6 69.8 126.4 70.6 Q125.1 71.3 124.1 72.4 Q123.1 73.5 121.9 74.3" stroke-width="0.78"/>
+    <path d="M141.2 72.8 Q138.2 74.5 136.8 75.6 Q135.5 76.6 133.9 77.3 Q132.4 78.1 130.8 78.6 Q129.1 79.2 127.5 79.8 Q126.0 80.5 124.3 80.8 Q122.6 81.2 120.9 81.5" stroke-width="1.30"/>
+    <path d="M132.4 78.1 Q130.8 80.3 129.8 81.2 Q128.8 82.1 127.7 82.8 Q126.5 83.5 125.5 84.3" stroke-width="0.78"/>
+    <path d="M141.4 70.8 Q139.2 69.4 138.1 68.9 Q136.9 68.3 135.7 67.9 Q134.5 67.5 133.2 67.3 Q131.9 67.2 130.6 67.1 Q129.3 67.0 128.1 66.8 Q126.8 66.7 125.5 66.8" stroke-width="1.30"/>
+    <path d="M131.9 67.2 Q130.3 68.3 129.4 68.9 Q128.6 69.5 127.9 70.2 Q127.1 70.9 126.3 71.5" stroke-width="0.78"/>
+    <path d="M141.5 73.3 Q139.7 74.7 138.9 75.6 Q138.1 76.4 137.2 77.1 Q136.3 77.8 135.5 78.6 Q134.8 79.5 133.9 80.2 Q133.1 81.0 132.1 81.6 Q131.2 82.3 130.4 83.1" stroke-width="1.30"/>
+    <path d="M134.8 79.5 Q133.0 79.3 132.1 79.2 Q131.2 79.2 130.3 79.0 Q129.4 78.9 128.5 78.6" stroke-width="0.78"/>
+    <path d="M151.0 63.0 Q150.7 60.8 150.4 59.7 Q150.0 58.6 149.5 57.6 Q149.1 56.6 148.8 55.5" stroke-width="0.90"/>
+    <path d="M152.0 79.0 Q151.6 81.5 151.4 82.7 Q151.2 83.9 150.8 85.1 Q150.3 86.3 150.1 87.5" stroke-width="0.90"/>
+    <path d="M160.0 77.0 Q160.4 79.0 160.5 80.0 Q160.7 80.9 160.7 81.9 Q160.7 82.9 160.8 83.9" stroke-width="0.90"/>
+    <path d="M170.0 67.0 Q171.8 66.1 172.7 65.7 Q173.6 65.2 174.5 65.0 Q175.5 64.7 176.4 64.3" stroke-width="0.90"/>
+    </g>
+    <g stroke="#FFE3DF" opacity="0.85">
+    <path d="M141.0 72.1 Q136.7 72.2 134.6 72.1 Q132.4 71.9 130.3 71.5 Q128.2 71.2 126.2 70.4 Q124.2 69.7 122.3 68.7 Q120.3 67.8 118.6 66.6 Q116.8 65.4 114.9 64.5" stroke-width="0.45"/>
+    <path d="M124.2 69.7 Q120.9 70.2 119.3 70.8 Q117.7 71.3 116.1 71.9 Q114.5 72.5 113.1 73.3" stroke-width="0.27"/>
+    <path d="M141.1 71.4 Q137.5 70.4 135.8 69.8 Q134.0 69.2 132.2 68.9 Q130.3 68.7 128.5 68.6 Q126.6 68.6 124.8 68.7 Q122.9 68.8 121.1 68.6 Q119.2 68.4 117.4 68.0" stroke-width="0.45"/>
+    <path d="M130.3 68.7 Q127.6 69.8 126.4 70.6 Q125.1 71.3 124.1 72.4 Q123.1 73.5 121.9 74.3" stroke-width="0.27"/>
+    <path d="M141.2 72.8 Q138.2 74.5 136.8 75.6 Q135.5 76.6 133.9 77.3 Q132.4 78.1 130.8 78.6 Q129.1 79.2 127.5 79.8 Q126.0 80.5 124.3 80.8 Q122.6 81.2 120.9 81.5" stroke-width="0.45"/>
+    <path d="M132.4 78.1 Q130.8 80.3 129.8 81.2 Q128.8 82.1 127.7 82.8 Q126.5 83.5 125.5 84.3" stroke-width="0.27"/>
+    <path d="M141.4 70.8 Q139.2 69.4 138.1 68.9 Q136.9 68.3 135.7 67.9 Q134.5 67.5 133.2 67.3 Q131.9 67.2 130.6 67.1 Q129.3 67.0 128.1 66.8 Q126.8 66.7 125.5 66.8" stroke-width="0.45"/>
+    <path d="M131.9 67.2 Q130.3 68.3 129.4 68.9 Q128.6 69.5 127.9 70.2 Q127.1 70.9 126.3 71.5" stroke-width="0.27"/>
+    <path d="M141.5 73.3 Q139.7 74.7 138.9 75.6 Q138.1 76.4 137.2 77.1 Q136.3 77.8 135.5 78.6 Q134.8 79.5 133.9 80.2 Q133.1 81.0 132.1 81.6 Q131.2 82.3 130.4 83.1" stroke-width="0.45"/>
+    <path d="M134.8 79.5 Q133.0 79.3 132.1 79.2 Q131.2 79.2 130.3 79.0 Q129.4 78.9 128.5 78.6" stroke-width="0.27"/>
+    <path d="M151.0 63.0 Q150.7 60.8 150.4 59.7 Q150.0 58.6 149.5 57.6 Q149.1 56.6 148.8 55.5" stroke-width="0.32"/>
+    <path d="M152.0 79.0 Q151.6 81.5 151.4 82.7 Q151.2 83.9 150.8 85.1 Q150.3 86.3 150.1 87.5" stroke-width="0.32"/>
+    <path d="M160.0 77.0 Q160.4 79.0 160.5 80.0 Q160.7 80.9 160.7 81.9 Q160.7 82.9 160.8 83.9" stroke-width="0.32"/>
+    <path d="M170.0 67.0 Q171.8 66.1 172.7 65.7 Q173.6 65.2 174.5 65.0 Q175.5 64.7 176.4 64.3" stroke-width="0.32"/>
+    </g>
+  </g>
+
+  <!-- 백안 -->
+  <g id="eye">
+    <defs><clipPath id="c-eye"><path d="M143.5 72.5 C148 63.2 160 61.6 168.5 68.2 C163 77.6 150.5 79.8 143.5 72.5 Z"/></clipPath></defs>
+    <path d="M143.5 72.5 C148 63.2 160 61.6 168.5 68.2 C163 77.6 150.5 79.8 143.5 72.5 Z" fill="#FFFFFF" opacity="0.65" filter="url(#f-glow)" transform="translate(156 71) scale(1.25) translate(-156 -71)"/>
+    <path d="M143.5 72.5 C148 63.2 160 61.6 168.5 68.2 C163 77.6 150.5 79.8 143.5 72.5 Z" fill="url(#g-byaku)"/>
+    <g clip-path="url(#c-eye)">
+      <circle cx="156.8" cy="70.6" r="6.2" fill="none" stroke="#C7C0E6" stroke-width="1" opacity="0.9"/>
+      <circle cx="156.8" cy="70.6" r="6.2" fill="#E2DEF4" opacity="0.35"/>
+      <path d="M143 66 C150 62 160 61.5 169 66 L169 64 L143 64 Z" fill="#8E86B8" opacity="0.35"/>
+    </g>
+    <path d="M143.5 72.5 C148 63.2 160 61.6 168.5 68.2 C163 77.6 150.5 79.8 143.5 72.5 Z" fill="none" stroke="#050507" stroke-width="1.4" stroke-linejoin="miter"/>
+    <path d="M142.8 72.3 C147.6 62.6 160 60.8 169.4 68" fill="none" stroke="#050507" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M168.5 68.2 L172.5 66.8" stroke="#050507" stroke-width="1.6" stroke-linecap="round"/>
+    <ellipse cx="161.2" cy="67.2" rx="2" ry="1.3" transform="rotate(-20 161.2 67.2)" fill="#FFFFFF"/>
+    <circle cx="150.6" cy="74.6" r="0.8" fill="#FFFFFF" opacity="0.9"/>
+  </g>
+
+  <!-- 매서운 눈썹 -->
+  <path d="M128 51 L182 66.5 L170 66 L146 61.6 L136 57 Z" fill="#0B0B0F"/>
+  <path d="M146 61.6 L170 66" stroke="#FF5A4E" stroke-width="0.9" opacity="0.85" stroke-linecap="round"/>
+
+  <g transform="translate(10.0 -3.0)">
+  <g id="sparkle">
+    <path d="M168 50 L169.5 56.5 L176 58 L169.5 59.5 L168 66 L166.5 59.5 L160 58 L166.5 56.5 Z" fill="#FFFFFF" filter="url(#f-glow)" opacity="0.9"/>
+    <path d="M168 50 L169.5 56.5 L176 58 L169.5 59.5 L168 66 L166.5 59.5 L160 58 L166.5 56.5 Z" fill="#FFFFFF"/>
+    <circle cx="168" cy="58" r="1.4" fill="#FFD1CC"/>
+    <path d="M177.5 66 L178.2 68.3 L180.5 69 L178.2 69.7 L177.5 72 L176.8 69.7 L174.5 69 L176.8 68.3 Z" fill="#FF6B5E"/>
+    <circle cx="160.5" cy="47" r="1.1" fill="#FF9A90"/>
+  </g>
+  </g>
+</svg>
