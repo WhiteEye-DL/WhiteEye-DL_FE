@@ -14,10 +14,10 @@ export const CRITERIA: Record<Criterion, string> = {
   4: '금액 급증',
 }
 
-export const OPINIONS: { value: Opinion; label: string; key: string }[] = [
-  { value: 'priority_report', label: '우선 보고 검토', key: '1' },
-  { value: 'investigate', label: '추가 조사', key: '2' },
-  { value: 'exclude', label: '제외', key: '3' },
+export const OPINIONS: { value: Opinion; label: string; key: string; mark: string }[] = [
+  { value: 'priority_report', label: '우선 보고 검토', key: '1', mark: '報' },
+  { value: 'investigate', label: '추가 조사', key: '2', mark: '調' },
+  { value: 'exclude', label: '제외', key: '3', mark: '除' },
 ]
 
 export const SPEEDS = [

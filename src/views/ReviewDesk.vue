@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import BrushFlow from '../components/BrushFlow.vue'
 import { CRITERIA, DAYS, OPINIONS, hhmm, historyOf, money, queueOf, usd } from '../data/sample'
+import { record, reviewLog, seen } from '../store/reviews'
 import type { Criterion, Opinion, QueueItem, Review } from '../types'
 
 /** 今 오늘 검토 — 왼쪽 목록(S-01) + 오른쪽 상세 · 판단(S-02) */
@@ -18,8 +19,12 @@ const aiTotal = computed(() => day.value.cases.length)
 const overflow = computed(() => Math.max(0, day.value.ruleTotal - day.value.k))
 const load = computed(() => day.value.ruleTotal + aiTotal.value)
 
-const reviews = reactive<Record<string, Review>>({})
-const seen = reactive(new Set<string>())
+// 거래별 마지막 의견 (기록 전체는 store/reviews.ts에 쌓인다)
+const reviews = computed<Record<string, Review>>(() =>
+  Object.fromEntries(Object.entries(reviewLog).map(([id, log]) => [id, log[log.length - 1]])),
+)
+const done = computed(() => day.value.cases.filter((c) => reviews.value[c.id]).length)
+const left = computed(() => aiTotal.value - done.value)
 
 type Filter = 'all' | 'ai' | 'rule' | 'todo'
 const filter = ref<Filter>(day.value.cases.length ? 'ai' : 'all')
@@ -29,7 +34,7 @@ const grouped = ref(false)
 const filters = computed<{ key: Filter; label: string; n: number }[]>(() => [
   { key: 'ai', label: 'AI가 다시 고른 거래', n: aiTotal.value },
   { key: 'rule', label: '규칙 경보', n: day.value.rules.length },
-  { key: 'todo', label: '아직 안 본 AI 후보', n: day.value.cases.filter((c) => !reviews[c.id]).length },
+  { key: 'todo', label: '아직 안 본 AI 후보', n: day.value.cases.filter((c) => !reviews.value[c.id]).length },
   { key: 'all', label: '전체', n: all.value.length },
 ])
 
@@ -37,7 +42,7 @@ const list = computed(() => {
   let xs = all.value
   if (filter.value === 'ai') xs = xs.filter((x) => x.kind === 'ai')
   if (filter.value === 'rule') xs = xs.filter((x) => x.kind === 'rule')
-  if (filter.value === 'todo') xs = xs.filter((x) => x.kind === 'ai' && !reviews[x.id])
+  if (filter.value === 'todo') xs = xs.filter((x) => x.kind === 'ai' && !reviews.value[x.id])
   const byScore = (a: QueueItem, b: QueueItem) => {
     if (a.kind !== b.kind) return a.kind === 'ai' ? -1 : 1
     if (a.kind === 'ai' && b.kind === 'ai') return b.score - a.score
@@ -79,7 +84,7 @@ const firstLook = ref(true)
 watch(selectedId, (id, old) => {
   firstLook.value = !!id && !seen.has(id)
   if (old) seen.add(old)
-  const saved = id ? reviews[id] : undefined
+  const saved = id ? reviews.value[id] : undefined
   opinion.value = saved?.opinion ?? null
   reason.value = saved?.reason ?? ''
 })
@@ -88,7 +93,9 @@ const opinion = ref<Opinion | null>(null)
 const reason = ref('')
 const reasonBox = ref<HTMLTextAreaElement | null>(null)
 const justSaved = ref<string | null>(null)
-const canSave = computed(() => selected.value?.kind === 'ai' && opinion.value !== null && reason.value.trim().length > 0)
+const canSave = computed(
+  () => selected.value?.kind === 'ai' && opinion.value !== null && reason.value.trim().length > 0 && changed.value,
+)
 
 function choose(o: Opinion) {
   if (selected.value?.kind !== 'ai') return
@@ -99,13 +106,15 @@ function choose(o: Opinion) {
 function save() {
   const s = selected.value
   if (!s || !canSave.value || !opinion.value) return
-  reviews[s.id] = { caseId: s.id, opinion: opinion.value, reason: reason.value.trim(), savedAt: new Date().toISOString() }
+  const kind = record(s.id, opinion.value, reason.value.trim())
   justSaved.value = s.id
   window.setTimeout(() => {
     justSaved.value = null
+    // 고친 의견이면 그 자리에 머문다. 처음 저장했을 때만 다음 건으로 넘어간다
+    if (kind === 'edit') return
     const order = list.value.filter((x) => x.kind === 'ai')
     const at = order.findIndex((x) => x.id === s.id)
-    const next = order.slice(at + 1).find((x) => !reviews[x.id]) ?? order.find((x) => !reviews[x.id])
+    const next = order.slice(at + 1).find((x) => !reviews.value[x.id]) ?? order.find((x) => !reviews.value[x.id])
     if (next) select(next.id)
   }, 650)
 }
@@ -158,7 +167,14 @@ function rowDesc(x: QueueItem) {
   const crit = x.data.criteria.map((c) => CRITERIA[c]).join(', ')
   return `${crit}. 관계망 ${x.cluster}`
 }
-const opinionLabel = (o: Opinion) => OPINIONS.find((x) => x.value === o)!.label
+const opinionOf = (o: Opinion) => OPINIONS.find((x) => x.value === o)!
+const history = computed(() => (selected.value ? (reviewLog[selected.value.id] ?? []) : []))
+const savedBefore = computed(() => !!(selected.value && reviews.value[selected.value.id]))
+const changed = computed(() => {
+  const last = selected.value ? reviews.value[selected.value.id] : undefined
+  return !last || last.opinion !== opinion.value || last.reason !== reason.value.trim()
+})
+const clock = (iso: string) => new Date(iso).toTimeString().slice(0, 5)
 </script>
 
 <template>
@@ -179,8 +195,21 @@ const opinionLabel = (o: Opinion) => OPINIONS.find((x) => x.value === o)!.label
             {{ d.label }}
           </button>
         </div>
+        <p class="basis">24시 마감 기준 확정 목록입니다. 거래 흐름 화면의 숫자는 재생 시각까지 본 잠정치입니다.</p>
+        <div v-if="aiTotal" class="prog" :class="{ fin: !left }">
+          <p class="pline">
+            <template v-if="left">
+              AI 후보 <b class="serif">{{ aiTotal }}</b>건 중 <b class="serif">{{ done }}</b>건 검토, 남은
+              <b class="serif red">{{ left }}</b>건
+            </template>
+            <template v-else>오늘 AI 후보 {{ aiTotal }}건을 모두 검토했습니다.</template>
+          </p>
+          <div class="pbar" role="progressbar" :aria-valuenow="done" aria-valuemin="0" :aria-valuemax="aiTotal">
+            <span :style="{ width: `${(done / aiTotal) * 100}%` }" />
+          </div>
+        </div>
         <p class="line">
-          규칙 경보 <b>{{ day.ruleTotal }}</b>건, AI가 다시 고른 거래 <b class="red">{{ aiTotal }}</b>건
+          규칙 경보 <b>{{ day.ruleTotal }}</b>건, AI가 다시 고른 거래 <b>{{ aiTotal }}</b>건
         </p>
         <div class="gauge" :title="`하루 처리량 ${day.k}건 중 ${load}건`">
           <span class="rule" :style="{ width: `${Math.min(100, (day.ruleTotal / day.k) * 100)}%` }" />
@@ -236,7 +265,14 @@ const opinionLabel = (o: Opinion) => OPINIONS.find((x) => x.value === o)!.label
           <span class="amt">{{ money(x.usd) }}</span>
           <span class="tag">{{ x.kind === 'ai' ? x.score.toFixed(2) : x.rule }}</span>
           <span class="st">
-            <i v-if="reviews[x.id]" class="mini serif" :title="opinionLabel(reviews[x.id].opinion)">審</i>
+            <i
+              v-if="reviews[x.id]"
+              class="mini serif"
+              :class="reviews[x.id].opinion"
+              :title="opinionOf(reviews[x.id].opinion).label"
+              :aria-label="opinionOf(reviews[x.id].opinion).label"
+              >{{ opinionOf(reviews[x.id].opinion).mark }}</i
+            >
           </span>
           <span class="desc">{{ rowDesc(x) }}</span>
         </button>
@@ -311,6 +347,19 @@ const opinionLabel = (o: Opinion) => OPINIONS.find((x) => x.value === o)!.label
             </template>
           </dl>
         </section>
+
+        <section v-if="history.length" class="log" aria-label="의견 기록">
+          <h2 class="serif">의견 기록</h2>
+          <ol>
+            <li v-for="(r, i) in history" :key="r.savedAt + i" :class="{ old: i < history.length - 1 }">
+              <span class="when serif">{{ clock(r.savedAt) }}</span>
+              <span class="who">{{ r.by }}</span>
+              <b>{{ opinionOf(r.opinion).label }}</b>
+              <span class="rs">{{ r.reason }}</span>
+              <span v-if="i > 0" class="ed">고침</span>
+            </li>
+          </ol>
+        </section>
       </div>
       <p v-else class="pick serif">왼쪽 목록에서 거래를 고르세요.</p>
 
@@ -337,7 +386,7 @@ const opinionLabel = (o: Opinion) => OPINIONS.find((x) => x.value === o)!.label
           placeholder="사유 (필수). 왜 이렇게 판단했는지 적어 주세요."
         />
         <div class="send">
-          <button type="submit" class="save" :disabled="!canSave">의견 저장</button>
+          <button type="submit" class="save" :disabled="!canSave">{{ savedBefore ? '고친 의견 저장' : '의견 저장' }}</button>
           <span class="warn">고객 연락 전 누설 위험 확인</span>
         </div>
       </form>
@@ -387,18 +436,60 @@ const opinionLabel = (o: Opinion) => OPINIONS.find((x) => x.value === o)!.label
   color: var(--ink);
 }
 
-.line {
-  margin: 6px 0 8px;
+.basis {
+  margin: 4px 0 10px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.prog {
+  margin-bottom: 12px;
+}
+
+.pline {
+  margin: 0 0 6px;
   font-size: 15px;
+}
+
+.pline b {
+  font-size: 22px;
+}
+
+.pline b.red {
+  color: var(--seal-deep);
+}
+
+.pbar {
+  height: 8px;
+  border-radius: 4px;
+  background: #e2ddd1;
+  overflow: hidden;
+}
+
+.pbar span {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+  transition: width 0.5s var(--ease-ink);
+}
+
+.prog.fin .pline {
+  font-family: var(--serif);
+  font-weight: 700;
+}
+
+.prog.fin .pbar span {
+  background: var(--seal);
+}
+
+.line {
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: var(--ink-2);
 }
 
 .line b {
   font-family: var(--serif);
-  font-size: 18px;
-}
-
-.line b.red {
-  color: var(--seal-deep);
 }
 
 .gauge {
@@ -604,6 +695,16 @@ const opinionLabel = (o: Opinion) => OPINIONS.find((x) => x.value === o)!.label
   font-size: 11px;
   font-weight: 900;
   animation: stamp 0.35s var(--ease-stamp) both;
+}
+
+.mini.investigate {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.mini.exclude {
+  border-color: var(--wash);
+  color: var(--wash);
 }
 
 .none {
@@ -858,6 +959,58 @@ const opinionLabel = (o: Opinion) => OPINIONS.find((x) => x.value === o)!.label
 .hist dd {
   margin: 0;
   color: var(--ink-2);
+}
+
+.log {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--hair);
+}
+
+.log h2 {
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+
+.log ol {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+}
+
+.log li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: baseline;
+}
+
+.log li.old {
+  color: var(--wash);
+}
+
+.log li.old b {
+  font-weight: 500;
+  text-decoration: line-through;
+}
+
+.log .when {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.log .who {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.log .ed {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--seal-deep);
 }
 
 .pick {

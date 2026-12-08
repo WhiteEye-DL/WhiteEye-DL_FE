@@ -63,5 +63,7 @@ export interface Review {
   caseId: string
   opinion: Opinion
   reason: string
+  /** 저장한 사람(역할) */
+  by: string
   savedAt: string
 }
