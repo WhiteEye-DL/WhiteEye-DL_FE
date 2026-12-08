@@ -358,7 +358,7 @@ const opinionLabel = (o: Opinion) => OPINIONS.find((x) => x.value === o)!.label
   display: grid;
   grid-template-rows: auto auto 1fr auto;
   min-height: 0;
-  border-right: 1px solid var(--hair);
+  background: var(--paper-deep);
 }
 
 .sum {
@@ -499,7 +499,7 @@ const opinionLabel = (o: Opinion) => OPINIONS.find((x) => x.value === o)!.label
   gap: 6px;
   padding: 6px 14px 6px 20px;
   border-bottom: 1px solid var(--wash-2);
-  background: var(--paper);
+  background: var(--paper-deep);
   font-size: 11px;
   color: var(--wash);
 }
@@ -517,7 +517,7 @@ const opinionLabel = (o: Opinion) => OPINIONS.find((x) => x.value === o)!.label
   width: 100%;
   padding: 8px 14px 8px 20px;
   border: 0;
-  border-bottom: 1px solid var(--hair);
+  border-bottom: 1px solid #e2ddd1;
   background: none;
   font-size: 14px;
   text-align: left;
@@ -525,7 +525,7 @@ const opinionLabel = (o: Opinion) => OPINIONS.find((x) => x.value === o)!.label
 }
 
 .row:hover {
-  background: var(--paper-deep);
+  background: rgba(255, 255, 255, 0.55);
 }
 
 .row.on {
@@ -621,9 +621,14 @@ const opinionLabel = (o: Opinion) => OPINIONS.find((x) => x.value === o)!.label
 
 /* ── 상세 ── */
 .detail {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-rows: auto 1fr auto;
   min-height: 0;
+  border-left: 1px solid var(--wash-2);
+  background: #fff;
+  box-shadow: -14px 0 28px -18px rgba(10, 10, 10, 0.28);
 }
 
 .demo {
@@ -726,7 +731,7 @@ const opinionLabel = (o: Opinion) => OPINIONS.find((x) => x.value === o)!.label
   height: 92px;
   border: 5px solid var(--seal);
   border-radius: 8px;
-  background: rgba(251, 250, 247, 0.85);
+  background: rgba(255, 255, 255, 0.88);
   color: var(--seal);
   font-size: 62px;
   font-weight: 900;
@@ -871,7 +876,8 @@ const opinionLabel = (o: Opinion) => OPINIONS.find((x) => x.value === o)!.label
   margin: 0;
   padding: 12px 32px;
   border-top: 1px solid var(--wash-2);
-  background: #fff;
+  background: var(--paper);
+  box-shadow: 0 -10px 20px -16px rgba(10, 10, 10, 0.22);
 }
 
 .decide.note {
@@ -892,7 +898,7 @@ const opinionLabel = (o: Opinion) => OPINIONS.find((x) => x.value === o)!.label
   padding: 11px 14px;
   border: 1.5px solid var(--ink);
   border-radius: 4px;
-  background: var(--paper);
+  background: #fff;
   font-size: 16px;
   font-weight: 600;
   white-space: nowrap;
@@ -920,7 +926,7 @@ const opinionLabel = (o: Opinion) => OPINIONS.find((x) => x.value === o)!.label
   padding: 8px 10px;
   border: 1.5px solid var(--wash-2);
   border-radius: 4px;
-  background: var(--paper);
+  background: #fff;
   font-size: 15px;
   resize: none;
 }

@@ -651,9 +651,10 @@ const clock = computed(() => hhmm(minute.value))
   max-width: 640px;
   margin: 26px 0 0 28px;
   padding: 20px 24px 18px;
-  border-left: 4px solid var(--seal);
+  border: 1px solid var(--wash-2);
+  border-radius: 6px;
   background: #fff;
-  box-shadow: 0 1px 0 var(--hair);
+  box-shadow: 0 14px 30px -18px rgba(10, 10, 10, 0.35);
 }
 
 .tag .t {
