@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import HourChart from '../components/HourChart.vue'
 import { DAYS, SPEEDS, hhmm, processedUntil, usd } from '../data/sample'
 import type { AiCase } from '../types'
 
@@ -65,10 +66,7 @@ const sealRow = computed(() => {
   return rows
 })
 const processed = computed(() => processedUntil(minute.value))
-// 시안에서는 그날 규칙 경보 총량을 시각 비율로 늘려 보여 준다
-const ruleSoFar = computed(() =>
-  closed.value ? day.value.ruleTotal : Math.round((day.value.ruleTotal * processed.value) / processedUntil(1440)),
-)
+const ruleSoFar = computed(() => seenRules.value.length)
 const overflow = computed(() => Math.max(0, day.value.ruleTotal - day.value.k))
 
 const hours = [0, 3, 6, 9, 12, 15, 18, 21, 24]
@@ -141,8 +139,15 @@ const clock = computed(() => hhmm(minute.value))
       <template v-else>마감했습니다. 확정된 AI 후보는 {{ day.cases.length }}건입니다.</template>
     </p>
 
-    <!-- 두루마리 -->
-    <div class="scroll" :class="{ closed }">
+    <HourChart
+      v-if="!presenting"
+      :rule-minutes="day.rules.map((r) => r.minute)"
+      :ai-minutes="day.cases.map((c) => c.candidate.minute)"
+      :now="minute"
+    />
+
+    <!-- 두루마리 (발표 모드) -->
+    <div v-if="presenting" class="scroll" :class="{ closed }">
       <div v-if="presenting" class="roller left" aria-hidden="true" />
       <div class="paper">
         <div class="unrolled" :style="{ clipPath: `inset(0 ${100 - (minute / 1440) * 100}% 0 0)` }">
@@ -177,7 +182,7 @@ const clock = computed(() => hhmm(minute.value))
       <div v-if="presenting" class="roller right" :style="{ left: `calc(${pct(minute)} + 28px)` }" aria-hidden="true" />
       <div v-if="closed" class="end serif" aria-hidden="true">終</div>
     </div>
-    <p class="legend">
+    <p v-if="presenting" class="legend">
       <span class="ldot" />규칙이 잡은 거래 <span class="lseal" />규칙은 통과했지만 AI가 다시 고른 거래
     </p>
 

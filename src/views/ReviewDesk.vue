@@ -153,6 +153,11 @@ function historyLine(account: string) {
   const alerts = h.pastAlerts ? `지난 경보 ${h.pastAlerts}회 (제외 ${h.pastExcluded}회).` : '지난 경보 없음.'
   return [`${h.firstSeen}부터 보임.`, alerts, h.note ? `${h.note}.` : ''].filter(Boolean).join(' ')
 }
+function rowDesc(x: QueueItem) {
+  if (x.kind === 'rule') return x.data.text
+  const crit = x.data.criteria.map((c) => CRITERIA[c]).join(', ')
+  return `${crit}. 관계망 ${x.cluster}`
+}
 const opinionLabel = (o: Opinion) => OPINIONS.find((x) => x.value === o)!.label
 </script>
 
@@ -213,6 +218,9 @@ const opinionLabel = (o: Opinion) => OPINIONS.find((x) => x.value === o)!.label
       </div>
 
       <div ref="listEl" class="rows" role="listbox" aria-label="거래 목록">
+        <div class="thead" aria-hidden="true">
+          <span>구분</span><span>시각</span><span class="r">금액(달러)</span><span class="r">우선순위 / 규칙</span><span />
+        </div>
         <button
           v-for="x in list"
           :key="x.id"
@@ -223,14 +231,14 @@ const opinionLabel = (o: Opinion) => OPINIONS.find((x) => x.value === o)!.label
           :class="{ on: x.id === selectedId, done: reviews[x.id], ai: x.kind === 'ai' }"
           @click="select(x.id)"
         >
-          <span class="src">{{ x.kind === 'ai' ? 'AI' : '규칙' }}</span>
+          <span class="src">{{ x.kind === 'ai' ? 'AI 후보' : '규칙' }}</span>
           <span class="t">{{ hhmm(x.minute) }}</span>
           <span class="amt">{{ money(x.usd) }}</span>
           <span class="tag">{{ x.kind === 'ai' ? x.score.toFixed(2) : x.rule }}</span>
-          <span class="grp">{{ x.kind === 'ai' ? x.cluster : '' }}</span>
           <span class="st">
             <i v-if="reviews[x.id]" class="mini serif" :title="opinionLabel(reviews[x.id].opinion)">審</i>
           </span>
+          <span class="desc">{{ rowDesc(x) }}</span>
         </button>
         <p v-if="!list.length" class="none">이 조건에 맞는 거래가 없습니다.</p>
       </div>
@@ -482,15 +490,32 @@ const opinionLabel = (o: Opinion) => OPINIONS.find((x) => x.value === o)!.label
   min-height: 0;
 }
 
+.thead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 52px 50px 1fr 92px 24px;
+  gap: 6px;
+  padding: 6px 14px 6px 20px;
+  border-bottom: 1px solid var(--wash-2);
+  background: var(--paper);
+  font-size: 11px;
+  color: var(--wash);
+}
+
+.thead .r {
+  text-align: right;
+}
+
 .row {
   position: relative;
   display: grid;
-  grid-template-columns: 34px 50px 1fr 46px 34px 24px;
+  grid-template-columns: 52px 50px 1fr 92px 24px;
   align-items: center;
-  gap: 6px;
+  gap: 2px 6px;
   width: 100%;
-  height: 40px;
-  padding: 0 14px 0 20px;
+  padding: 8px 14px 8px 20px;
   border: 0;
   border-bottom: 1px solid var(--hair);
   background: none;
@@ -550,9 +575,13 @@ const opinionLabel = (o: Opinion) => OPINIONS.find((x) => x.value === o)!.label
   color: var(--ink);
 }
 
-.row .grp {
+.row .desc {
+  grid-column: 2 / -1;
+  overflow: hidden;
   font-size: 12px;
   color: var(--wash);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .row.done .t,
