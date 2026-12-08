@@ -4,7 +4,8 @@
   --paper-deep: #f1eee6;
   --ink: #0a0a0a;
   --ink-2: #3a3936;
-  --wash: #8a877f;
+  /* 작은 회색 글씨도 바탕(#f1eee6 · #fff)에서 대비 4.5:1 이상 */
+  --wash: #6e6b63;
   --wash-2: #c9c5bb;
   --hair: #e4e0d6;
   --seal: #ff5a4e;

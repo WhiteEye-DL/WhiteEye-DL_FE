@@ -43,6 +43,8 @@ const list = computed(() => {
   if (filter.value === 'ai') xs = xs.filter((x) => x.kind === 'ai')
   if (filter.value === 'rule') xs = xs.filter((x) => x.kind === 'rule')
   if (filter.value === 'todo') xs = xs.filter((x) => x.kind === 'ai' && !reviews.value[x.id])
+  const q = query.value.trim()
+  if (q) xs = xs.filter((x) => matches(x, q))
   const byScore = (a: QueueItem, b: QueueItem) => {
     if (a.kind !== b.kind) return a.kind === 'ai' ? -1 : 1
     if (a.kind === 'ai' && b.kind === 'ai') return b.score - a.score
@@ -53,6 +55,27 @@ const list = computed(() => {
   if (!grouped.value) return sorted
   const key = (x: QueueItem) => (x.kind === 'ai' ? x.cluster : '~')
   return sorted.sort((a, b) => key(a).localeCompare(key(b), 'en', { numeric: true }))
+})
+
+// 계좌번호 · 금액 · 규칙 번호로 찾기 (AI 후보는 돈 흐름에 나온 계좌까지 본다)
+const query = ref('')
+const searchBox = ref<HTMLInputElement | null>(null)
+function accountsOf(x: QueueItem): string[] {
+  if (x.kind === 'rule') return [x.data.txn.from, x.data.txn.to]
+  return [x.data.candidate, ...x.data.evidence].flatMap((t) => [t.from, t.to])
+}
+function matches(x: QueueItem, q: string) {
+  const digits = q.replace(/[,\s달러$]/g, '')
+  if (accountsOf(x).some((a) => a.includes(q))) return true
+  if (digits && /^\d+$/.test(digits) && String(Math.round(x.usd)).includes(digits)) return true
+  return x.kind === 'rule' && x.rule.toLowerCase().includes(q.toLowerCase())
+}
+function findAccount(a: string) {
+  query.value = a
+}
+// 찾을 때는 탭과 상관없이 전체에서 찾는다
+watch(query, (q, old) => {
+  if (q.trim() && !old.trim()) filter.value = 'all'
 })
 
 const selectedId = ref<string | null>(null)
@@ -120,17 +143,24 @@ function save() {
 }
 
 function onKey(e: KeyboardEvent) {
-  const typing = (e.target as HTMLElement)?.tagName === 'TEXTAREA'
+  const tag = (e.target as HTMLElement)?.tagName
+  const typing = tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT'
   if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
     e.preventDefault()
     save()
     return
   }
   if (e.key === 'Escape' && typing) {
+    if (e.target === searchBox.value) query.value = ''
     ;(e.target as HTMLElement).blur()
     return
   }
   if (typing) return
+  if (e.key === '/') {
+    e.preventDefault()
+    searchBox.value?.focus()
+    return
+  }
   const o = OPINIONS.find((x) => x.key === e.key)
   if (o) {
     e.preventDefault()
@@ -234,6 +264,18 @@ const clock = (iso: string) => new Date(iso).toTimeString().slice(0, 5)
             {{ f.label }} <span>{{ f.n }}</span>
           </button>
         </div>
+        <div class="find">
+          <input
+            ref="searchBox"
+            v-model="query"
+            type="search"
+            aria-label="계좌번호, 금액, 규칙 번호로 찾기"
+            placeholder="계좌번호, 금액, 규칙 번호로 찾기"
+          />
+          <kbd v-if="!query">/</kbd>
+          <button v-else type="button" class="clear" @click="query = ''">지우기</button>
+        </div>
+        <p v-if="query.trim()" class="found">「{{ query.trim() }}」 {{ list.length }}건</p>
         <div class="opts">
           <label>
             정렬
@@ -276,9 +318,12 @@ const clock = (iso: string) => new Date(iso).toTimeString().slice(0, 5)
           </span>
           <span class="desc">{{ rowDesc(x) }}</span>
         </button>
-        <p v-if="!list.length" class="none">이 조건에 맞는 거래가 없습니다.</p>
+        <p v-if="!list.length" class="none">
+          이 조건에 맞는 거래가 없습니다.
+          <button v-if="query" type="button" class="clear" @click="query = ''">찾기 지우기</button>
+        </p>
       </div>
-      <p class="keys">J K 이동 &nbsp; 1 2 3 의견 &nbsp; Ctrl+Enter 저장</p>
+      <p class="keys">J K 이동 &nbsp; 1 2 3 의견 &nbsp; Ctrl+Enter 저장 &nbsp; / 찾기</p>
     </aside>
 
     <!-- 상세 -->
@@ -343,7 +388,10 @@ const clock = (iso: string) => new Date(iso).toTimeString().slice(0, 5)
           <dl>
             <template v-for="a in [txn.from, txn.to]" :key="a">
               <dt class="serif">{{ a }}</dt>
-              <dd>{{ historyLine(a) }}</dd>
+              <dd>
+                {{ historyLine(a) }}
+                <button type="button" class="link" @click="findAccount(a)">오늘 목록에서 찾기</button>
+              </dd>
             </template>
           </dl>
         </section>
@@ -385,10 +433,11 @@ const clock = (iso: string) => new Date(iso).toTimeString().slice(0, 5)
           aria-label="사유"
           placeholder="사유 (필수). 왜 이렇게 판단했는지 적어 주세요."
         />
-        <div class="send">
-          <button type="submit" class="save" :disabled="!canSave">{{ savedBefore ? '고친 의견 저장' : '의견 저장' }}</button>
-          <span class="warn">고객 연락 전 누설 위험 확인</span>
-        </div>
+        <button type="submit" class="save" :disabled="!canSave">{{ savedBefore ? '고친 의견 저장' : '의견 저장' }}</button>
+        <p class="warn" role="note">
+          <span class="ju serif" aria-hidden="true">注</span>
+          고객에게 연락하기 전에 누설 위험을 확인하세요. 의심거래를 검토하거나 보고한 사실은 고객에게 알리면 안 됩니다.
+        </p>
       </form>
       <p v-else-if="ruleAlert" class="decide note">규칙 경보는 기존 시스템에서 처리합니다.</p>
     </div>
@@ -426,7 +475,7 @@ const clock = (iso: string) => new Date(iso).toTimeString().slice(0, 5)
   background: none;
   font-size: 18px;
   font-weight: 700;
-  color: var(--wash-2);
+  color: var(--wash);
   cursor: pointer;
 }
 
@@ -591,7 +640,7 @@ const clock = (iso: string) => new Date(iso).toTimeString().slice(0, 5)
   padding: 6px 14px 6px 20px;
   border-bottom: 1px solid var(--wash-2);
   background: var(--paper-deep);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--wash);
 }
 
@@ -635,7 +684,7 @@ const clock = (iso: string) => new Date(iso).toTimeString().slice(0, 5)
 }
 
 .row .src {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--wash);
 }
 
@@ -818,7 +867,7 @@ const clock = (iso: string) => new Date(iso).toTimeString().slice(0, 5)
 
 .seal .k {
   margin-top: 3px;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .stamp {
@@ -881,7 +930,7 @@ const clock = (iso: string) => new Date(iso).toTimeString().slice(0, 5)
 }
 
 .crit .miss {
-  color: var(--wash-2);
+  color: var(--wash);
 }
 
 .evidence {
@@ -1089,11 +1138,6 @@ const clock = (iso: string) => new Date(iso).toTimeString().slice(0, 5)
   outline: none;
 }
 
-.send {
-  display: grid;
-  gap: 4px;
-  justify-items: center;
-}
 
 .save {
   padding: 12px 22px;
@@ -1113,8 +1157,89 @@ const clock = (iso: string) => new Date(iso).toTimeString().slice(0, 5)
 }
 
 .warn {
-  font-size: 11px;
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: -4px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--seal-deep);
+}
+
+.ju {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid currentColor;
+  border-radius: 3px;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.find {
+  position: relative;
+  margin-top: 8px;
+}
+
+.find input {
+  width: 100%;
+  padding: 7px 64px 7px 10px;
+  border: 1.5px solid var(--wash-2);
+  border-radius: 4px;
+  background: #fff;
+  font: inherit;
+  font-size: 14px;
+}
+
+.find input:focus {
+  border-color: var(--ink);
+  outline: none;
+}
+
+.find kbd {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 0 6px;
+  border: 1px solid var(--wash-2);
+  border-radius: 3px;
+  font: 12px var(--sans);
   color: var(--wash);
+}
+
+.find .clear {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.clear,
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.link {
+  margin-left: 6px;
+  color: var(--wash);
+}
+
+.found {
+  margin: 6px 0 0;
+  font-size: 13px;
+  font-weight: 700;
 }
 
 @media (max-width: 1280px) {

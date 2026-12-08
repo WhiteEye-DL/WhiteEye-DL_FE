@@ -130,7 +130,7 @@ function openReview(day: string, caseId: string | null) {
 
 .role {
   margin: auto 0 0;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--wash);
   writing-mode: vertical-rl;
   letter-spacing: 0.08em;
