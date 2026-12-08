@@ -59,7 +59,8 @@ flowchart LR
 ## 🌿 브랜치 · PR
 
 - 브랜치는 **`main` 하나**만 둬요. 작업 브랜치를 `main`에서 따서 PR로 합치고, **리뷰 승인 1명** 있어야 머지돼요.
-- 브랜치는 **`종류/이름/내용`** — 예: `feat/seongjin/evidence-highlight`. 종류(`feat` `fix` `docs` `refactor` `design`)대로 PR 라벨이 자동으로 붙어요.
+- 브랜치는 `종류/내용`(예: `feat/evidence-highlight`) — 종류(`feat` `fix` `docs` `refactor` `design`)대로 PR 라벨이 자동으로 붙어요.
+- PR 제목은 **`종류/이름/내용`** — 예: `feat/seongjin/관계망 근거 거래 강조`
 - 커밋 예: `feat: S-02 관계망에 근거 거래 강조`
 - 전체 규칙: [GitHub 컨벤션](https://github.com/WhiteEye-DL/.github/blob/main/CONTRIBUTING.md)
 
