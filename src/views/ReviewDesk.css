@@ -43,7 +43,7 @@
 
   .basis {
     margin: 4px 0 10px;
-    font-size: 12px;
+    font-size: 13px;
     color: var(--ink-2);
   }
 
@@ -89,7 +89,7 @@
 
   .line {
     margin: 0 0 6px;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--ink-2);
   }
 
@@ -115,7 +115,7 @@
 
   .cap {
     margin: 6px 0 0;
-    font-size: 12px;
+    font-size: 13px;
     color: var(--wash);
   }
 
@@ -142,7 +142,7 @@
     border: 0;
     border-bottom: 2px solid transparent;
     background: none;
-    font-size: 14px;
+    font-size: 15px;
     color: var(--ink-2);
     cursor: pointer;
   }
@@ -162,7 +162,7 @@
     display: flex;
     gap: 16px;
     margin-top: 8px;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--ink-2);
   }
 
@@ -196,7 +196,7 @@
     padding: 6px 14px 6px 20px;
     border-bottom: 1px solid var(--wash-2);
     background: var(--paper-deep);
-    font-size: 12px;
+    font-size: 13px;
     color: var(--wash);
   }
 
@@ -215,7 +215,7 @@
     border: 0;
     border-bottom: 1px solid #e2ddd1;
     background: none;
-    font-size: 14px;
+    font-size: 15px;
     text-align: left;
     cursor: pointer;
   }
@@ -240,7 +240,7 @@
   }
 
   .row .src {
-    font-size: 12px;
+    font-size: 13px;
     color: var(--wash);
   }
 
@@ -274,7 +274,7 @@
   .row .desc {
     grid-column: 2 / -1;
     overflow: hidden;
-    font-size: 12px;
+    font-size: 13px;
     color: var(--wash);
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -297,7 +297,7 @@
     border-radius: 3px;
     color: var(--seal);
     font-style: normal;
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 900;
     animation: stamp 0.35s var(--ease-stamp) both;
   }
@@ -321,7 +321,7 @@
     margin: 0;
     padding: 8px 20px;
     border-top: 1px solid var(--hair);
-    font-size: 12px;
+    font-size: 13px;
     color: var(--wash);
   }
 
@@ -340,7 +340,7 @@
   .demo {
     margin: 0;
     padding: 10px 32px 0;
-    font-size: 12px;
+    font-size: 13px;
     color: var(--wash);
   }
 
@@ -381,7 +381,7 @@
   }
 
   .cell .k {
-    font-size: 12px;
+    font-size: 13px;
     color: var(--wash);
   }
 
@@ -417,7 +417,7 @@
 
   .seal .k {
     margin-top: 3px;
-    font-size: 12px;
+    font-size: 13px;
   }
 
   .stamp {
@@ -453,7 +453,7 @@
     display: block;
     margin-top: 2px;
     color: var(--wash);
-    font-size: 14px;
+    font-size: 15px;
   }
 
   .crit {
@@ -468,7 +468,7 @@
 
   .crit .mark {
     margin-right: 6px;
-    font-size: 12px;
+    font-size: 13px;
   }
 
   .crit .hit {
@@ -606,12 +606,12 @@
   }
 
   .log .who {
-    font-size: 13px;
+    font-size: 14px;
     color: var(--ink-2);
   }
 
   .log .ed {
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 700;
     color: var(--seal-deep);
   }
@@ -639,7 +639,7 @@
   .decide.note {
     display: block;
     color: var(--wash);
-    font-size: 14px;
+    font-size: 15px;
   }
 
   .ops {
@@ -668,7 +668,7 @@
     height: 20px;
     border: 1px solid currentColor;
     border-radius: 3px;
-    font-size: 11px;
+    font-size: 13px;
   }
 
   .ops button.on {
@@ -715,7 +715,7 @@
     gap: 8px;
     align-items: center;
     margin: -4px 0 0;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 600;
     color: var(--seal-deep);
   }
@@ -728,7 +728,7 @@
     height: 20px;
     border: 1.5px solid currentColor;
     border-radius: 3px;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 900;
   }
 
@@ -744,7 +744,7 @@
     border-radius: 4px;
     background: #fff;
     font: inherit;
-    font-size: 14px;
+    font-size: 15px;
   }
 
   .find input:focus {
@@ -760,7 +760,7 @@
     padding: 0 6px;
     border: 1px solid var(--wash-2);
     border-radius: 3px;
-    font: 12px var(--sans);
+    font: 13px var(--sans);
     color: var(--wash);
   }
 
@@ -777,7 +777,7 @@
     border: 0;
     background: none;
     font: inherit;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--ink-2);
     text-decoration: underline;
     text-underline-offset: 3px;
@@ -791,7 +791,7 @@
 
   .found {
     margin: 6px 0 0;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 700;
   }
 

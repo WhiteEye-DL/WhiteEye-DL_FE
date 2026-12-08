@@ -45,7 +45,7 @@
   }
 
   .label {
-    font-size: 12px;
+    font-size: 13px;
     letter-spacing: -0.01em;
   }
 
@@ -69,7 +69,7 @@
 
   .role {
     margin: auto 0 0;
-    font-size: 12px;
+    font-size: 13px;
     color: var(--wash);
     writing-mode: vertical-rl;
     letter-spacing: 0.08em;

@@ -23,7 +23,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--ink-2);
   }
 
@@ -63,7 +63,7 @@
 
   .grid text,
   .xl {
-    font-size: 12px;
+    font-size: 15px;
     fill: var(--wash);
     font-variant-numeric: tabular-nums;
   }
@@ -100,7 +100,7 @@
     padding: 8px 10px;
     background: var(--ink);
     color: var(--paper);
-    font-size: 13px;
+    font-size: 14px;
     white-space: nowrap;
     border-radius: 4px;
     pointer-events: none;

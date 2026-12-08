@@ -9,8 +9,8 @@ import './BrushFlow.css'
  */
 type Props = { candidate: Txn; evidence: Txn[]; instant?: boolean }
 
-const W = 760
-const H = 360
+const W = 520
+const H = 300
 
 const delay = (s: number) => ({ '--d': `${s}s` }) as CSSProperties
 
@@ -21,7 +21,7 @@ export default function BrushFlow({ candidate, evidence, instant = false }: Prop
   for (const t of txns) for (const a of [t.from, t.to]) if (!order.includes(a)) order.push(a)
   const nodes = order.map((id, i) => {
     const angle = Math.PI + (2 * Math.PI * i) / order.length
-    return { id, i, x: W / 2 + Math.cos(angle) * (W / 2 - 90), y: H / 2 + Math.sin(angle) * (H / 2 - 60) }
+    return { id, i, x: W / 2 + Math.cos(angle) * (W / 2 - 62), y: H / 2 + Math.sin(angle) * (H / 2 - 44) }
   })
   const pos = (id: string) => nodes.find((n) => n.id === id)!
 
@@ -34,13 +34,13 @@ export default function BrushFlow({ candidate, evidence, instant = false }: Prop
     const dx = mx - W / 2
     const dy = my - H / 2
     const len = Math.hypot(dx, dy) || 1
-    const bend = 34
+    const bend = 26
     return {
       t,
       order: i,
       d: `M${a.x},${a.y} Q${mx + (dx / len) * bend},${my + (dy / len) * bend} ${b.x},${b.y}`,
-      lx: mx + (dx / len) * (bend + 22),
-      ly: my + (dy / len) * (bend + 22),
+      lx: mx + (dx / len) * (bend + 18),
+      ly: my + (dy / len) * (bend + 18),
       isCandidate: t.id === candidate.id,
     }
   })
@@ -86,8 +86,8 @@ export default function BrushFlow({ candidate, evidence, instant = false }: Prop
 
       {nodes.map((n) => (
         <g key={n.id} className="node" style={delay(n.i * 0.03)}>
-          <circle cx={n.x} cy={n.y} r={22} className="blot" />
-          <text x={n.x} y={n.y + 5} className="acct" textAnchor="middle">
+          <circle cx={n.x} cy={n.y} r={25} className="blot" />
+          <text x={n.x} y={n.y + 6} className="acct" textAnchor="middle">
             {n.id}
           </text>
         </g>

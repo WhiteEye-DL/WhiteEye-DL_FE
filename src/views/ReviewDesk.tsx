@@ -236,7 +236,7 @@ export default function ReviewDesk(props: Props) {
               </button>
             ))}
           </div>
-          <p className="basis">24시 마감 기준 확정 목록입니다. 거래 흐름 화면의 숫자는 재생 시각까지 본 잠정치입니다.</p>
+          <p className="basis" title="거래 흐름 화면의 숫자는 재생 시각까지 본 잠정치입니다.">24시 마감 기준 확정 목록</p>
           {aiTotal > 0 && (
             <div className={cx('prog', !left && 'fin')}>
               <p className="pline">
@@ -254,9 +254,6 @@ export default function ReviewDesk(props: Props) {
               </div>
             </div>
           )}
-          <p className="line">
-            규칙 경보 <b>{day.ruleTotal}</b>건, AI가 다시 고른 거래 <b>{aiTotal}</b>건
-          </p>
           <div className="gauge" title={`하루 처리량 ${day.k}건 중 ${load}건`}>
             <span className="rule" style={{ width: `${rulePct}%` }} />
             <span className="ai" style={{ width: `${Math.min(100 - rulePct, (aiTotal / day.k) * 100)}%` }} />
