@@ -6,10 +6,12 @@ import './App.css'
 
 type Screen = 'flow' | 'today' | 'report'
 
-const MENU: { key: Screen | 'log' | 'decide'; char: string; label: string; ready: boolean }[] = [
+const complianceUrl = import.meta.env.VITE_GRAFANA_URL?.trim()
+const MENU: { key: Screen | 'compliance' | 'log' | 'decide'; char: string; label: string; ready: boolean }[] = [
   { key: 'flow', char: '流', label: '거래 흐름', ready: true },
   { key: 'today', char: '今', label: '오늘 검토', ready: true },
   { key: 'report', char: '報', label: '심사·보고', ready: true },
+  { key: 'compliance', char: '監', label: '준법감시', ready: Boolean(complianceUrl) },
   { key: 'log', char: '記', label: '지난 기록', ready: false },
   { key: 'decide', char: '決', label: '보고책임자', ready: false },
 ]
@@ -21,6 +23,10 @@ export default function App() {
   const [reportCaseId, setReportCaseId] = useState<string | null>(null)
 
   function go(key: string) {
+    if (key === 'compliance' && complianceUrl) {
+      window.open(complianceUrl, '_blank', 'noopener,noreferrer')
+      return
+    }
     if (key === 'flow' || key === 'today' || key === 'report') {
       if (key === 'today') setFocusCase(null)
       setScreen(key)
