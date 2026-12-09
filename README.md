@@ -8,35 +8,27 @@
 
 ![React](https://img.shields.io/badge/React-0A0A0A?style=flat-square&logo=react&logoColor=61DAFB) ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white) ![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white)
 
-**[모니터링 화면 열기](https://whiteeye-six.vercel.app/)** · [프로젝트 안내](https://whiteeye-dl.github.io/) · [조직](https://github.com/WhiteEye-DL) · [AI](https://github.com/WhiteEye-DL/WhiteEye-DL_AI) · [BE](https://github.com/WhiteEye-DL/WhiteEye-DL_BE)
+**[모니터링 시안 열기](https://whiteeye-six.vercel.app/)** · [프로젝트 안내](https://whiteeye-dl.github.io/) · [조직](https://github.com/WhiteEye-DL) · [AI](https://github.com/WhiteEye-DL/WhiteEye-DL_AI) · [BE](https://github.com/WhiteEye-DL/WhiteEye-DL_BE)
 
 </div>
 
 ---
 
-담당자가 **심사 큐에서 거래를 고르고**, 위험점수 · 관계망 · 근거 거래를 보고 **정상 / 추가 조사 / 보류**를 판단하는 화면이에요.
+담당자가 **오늘 검토**에서 거래를 고르고 관련 거래와 자금 흐름을 확인한 뒤, **우선 보고 검토 / 추가 조사 / 제외** 의견과 사유를 남기는 화면이에요.
 
-> ⚠️ 점수는 **검토 우선순위용**이에요. 화면 곳곳에 「확정 판정이 아님」을 표시하고, 최종 판단은 담당자가 합니다.
+> ⚠️ 점수는 **검토 우선순위용**이에요. 최종 판단은 담당자가 합니다.
 
-## 🧭 사용 흐름
+## 🧭 화면과 BE 연동 기준
 
-```mermaid
-flowchart LR
-  A["📋 S-01 심사 대기 목록<br/>위험점수 상위 K건"] --> B["🕸️ S-02 거래 상세<br/>관계망 · 근거 거래 · 이력"]
-  B --> C["✅ 담당자 판단<br/>정상 · 추가 조사 · 보류"]
-  C --> A
-  A -.-> D["📊 S-03 모델 비교<br/>같은 K에서 찾은 수"]
-```
+과거 거래를 재생하면 처리된 시각까지의 잠정 목록을 보여 줘요. 하루 마감 후에는 모델 위험도 상위 K건 확정 목록을 보고, 모의 규칙에 해당하지만 상위 K 밖에 있는 거래는 별도 탭에서 확인해요.
 
-## 🖥️ 화면
+| 화면 | 표시·조작 | 연결할 API |
+|---|---|---|
+| 거래 흐름 | 날짜·시작 시각·배속, 진행 중인 재생과 잠정 목록 | `GET /api/days` · `POST /api/replay/{load,play,pause,speed}` · `GET /api/replay/state` · `WS /ws/replay` |
+| 오늘 검토 | 상위 K 확정 목록 · 목록 밖 규칙 경보 | `GET /api/days/{day}/queue` · `GET /api/days/{day}/rule-outside` |
+| 거래 상세·의견 | 관련 거래와 2D 관계망 · 의견·사유 · 변경 이력 | `GET /api/transactions/{tx_id}/related` · `POST /api/reviews` · `GET /api/reviews/{tx_id}/history` |
 
-| ID | 화면 | 들어가는 기능 | 부르는 API |
-|:---:|---|---|---|
-| S-01 | 심사 대기 목록 | F-01 일별 상위 K건 | `GET /queue` |
-| S-02 | 거래 상세 · 관계망 | F-02 상세 · F-03 근거 거래 · F-04 판단 기록 · F-06 LLM 요약 *(선택)* | `GET /transactions/{id}` · `/graph` · `POST /reviews` |
-| S-03 | 모델 비교 | F-05 모델별 Recall@K | `GET /models` |
-
-> 화면 · 기능 번호는 노션 「서비스 명세」와 같아요. 보고서 · 발표용 캡처는 S-01 ~ S-03 세 장을 남깁니다.
+[BE API 계약 v2.1](https://github.com/WhiteEye-DL/WhiteEye-DL_BE/blob/main/docs/API.md) · [응답 예시](https://github.com/WhiteEye-DL/WhiteEye-DL_BE/tree/main/docs/mock)
 
 ## 🎨 화면 톤
 
@@ -48,16 +40,16 @@ flowchart LR
 
 ## 🧰 기술 스택
 
-| 구분 | 후보 | 상태 |
+| 구분 | 기술 | 상태 |
 |---|---|:---:|
 | 화면 | **React + TypeScript** (Vite) | 확정 |
 | 관계망 그리기 | SVG 직접 그리기 | 시안 |
-| 3D (발표) | Three.js (react-three-fiber) | 예정 |
-| 배포 | Vercel — [whiteeye-six.vercel.app](https://whiteeye-six.vercel.app/) | 배포됨 |
+| 3D (발표) | 검토 중 | 계획 |
+| 배포 | [Vercel 모니터링 시안](https://whiteeye-six.vercel.app/) | 가짜 데이터 시안 배포 |
 
 > main에 합치면 Vercel이 자동으로 다시 배포해요.
 >
-> 실행: `npm install` → `npm run dev` (http://localhost:5173). 지금 데이터는 시안용 가짜 데이터(`src/data/sample.ts`)이고, BE API가 나오면 그 자리를 바꿔요.
+> 실행: `npm install` → `npm run dev` (http://localhost:5173). 현재 시안은 `src/data/sample.ts`의 가짜 데이터를 사용해요. BE API가 `main`에 올라와 있고 화면 연동을 준비 중이에요.
 
 ## 🌿 브랜치 · PR
 
