@@ -1,0 +1,96 @@
+import { useSyncExternalStore } from 'react'
+import type { ReportDraft, ReportVersionStatus } from '../types'
+
+/**
+ * 모의 의심거래 보고서 초안 버전 히스토리 (D-I5).
+ * 저장할 때마다 version +1, 이전 버전은 덮어쓰지 않고 오래된 순으로 보존한다.
+ * 작성자(author) !== 검토자(reviewer) 원칙(업무규정 제82조 제2항, PUT 422)을 강제한다.
+ */
+export type ReportHistoryMap = Readonly<Record<string, readonly ReportDraft[]>>
+
+let draftsByCase: ReportHistoryMap = {}
+const listeners = new Set<() => void>()
+
+function subscribe(fn: () => void) {
+  listeners.add(fn)
+  return () => {
+    listeners.delete(fn)
+  }
+}
+
+export function useReportHistory(): ReportHistoryMap {
+  return useSyncExternalStore(subscribe, () => draftsByCase)
+}
+
+export function getVersions(caseId: string): readonly ReportDraft[] {
+  return draftsByCase[caseId] ?? []
+}
+
+export function latestReport(caseId: string): ReportDraft | undefined {
+  const vs = draftsByCase[caseId]
+  return vs?.[vs.length - 1]
+}
+
+export function createInitialDraft(draft: ReportDraft): { ok: true; draft: ReportDraft } | { ok: false; error: string } {
+  const existing = draftsByCase[draft.case_id] ?? []
+  if (existing.length > 0) {
+    return { ok: false, error: '이미 v1 초안이 생성되어 있습니다. 새 버전 저장을 사용하세요.' }
+  }
+  if (!draft.sections['5_suspicion_basis'].reviewer_opinion) {
+    return { ok: false, error: '담당자 결정(opinion)이 없는 거래는 보고서 초안을 생성할 수 없습니다 (409).' }
+  }
+  const v1: ReportDraft = { ...draft, version: 1, previous_version: null, status: 'draft' }
+  draftsByCase = { ...draftsByCase, [draft.case_id]: [v1] }
+  listeners.forEach((fn) => fn())
+  return { ok: true, draft: v1 }
+}
+
+export function saveNextReportVersion(params: {
+  caseId: string
+  reviewer: string
+  status: Exclude<ReportVersionStatus, 'draft'>
+  narrative: string
+  reviewerNote: string
+  reviewerOpinion: ReportDraft['sections']['5_suspicion_basis']['reviewer_opinion']
+}): { ok: true; draft: ReportDraft } | { ok: false; error: string } {
+  const prevList = draftsByCase[params.caseId] ?? []
+  const prev = prevList[prevList.length - 1]
+  if (!prev) {
+    return { ok: false, error: '초안 v1을 먼저 생성해 주세요.' }
+  }
+  const reviewerTrimmed = params.reviewer.trim()
+  if (!reviewerTrimmed) {
+    return { ok: false, error: '검토자 이름을 입력해 주세요.' }
+  }
+  if (reviewerTrimmed === prev.author.trim()) {
+    return {
+      ok: false,
+      error: '작성자와 검토자는 동일인일 수 없습니다 (업무규정 제82조 제2항 · HTTP 422).',
+    }
+  }
+
+  const next: ReportDraft = {
+    ...prev,
+    version: prev.version + 1,
+    status: params.status,
+    created_at: new Date().toISOString(),
+    reviewer: reviewerTrimmed,
+    previous_version: prev.version,
+    sections: {
+      ...prev.sections,
+      '5_suspicion_basis': {
+        ...prev.sections['5_suspicion_basis'],
+        reviewer_opinion: params.reviewerOpinion ?? prev.sections['5_suspicion_basis'].reviewer_opinion,
+        narrative: params.narrative,
+      },
+      '6_analysis_notes': {
+        ...prev.sections['6_analysis_notes'],
+        reviewer_note: params.reviewerNote.trim() || undefined,
+      },
+    },
+  }
+
+  draftsByCase = { ...draftsByCase, [params.caseId]: [...prevList, next] }
+  listeners.forEach((fn) => fn())
+  return { ok: true, draft: next }
+}

@@ -1,25 +1,27 @@
 import { useState } from 'react'
 import FlowScroll from './views/FlowScroll'
+import ReportReview from './views/ReportReview'
 import ReviewDesk from './views/ReviewDesk'
 import './App.css'
 
-type Screen = 'flow' | 'today'
+type Screen = 'flow' | 'today' | 'report'
 
 const MENU: { key: Screen | 'log' | 'decide'; char: string; label: string; ready: boolean }[] = [
   { key: 'flow', char: '流', label: '거래 흐름', ready: true },
   { key: 'today', char: '今', label: '오늘 검토', ready: true },
+  { key: 'report', char: '報', label: '심사·보고', ready: true },
   { key: 'log', char: '記', label: '지난 기록', ready: false },
   { key: 'decide', char: '決', label: '보고책임자', ready: false },
 ]
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>('flow')
-  const [dayKey, setDayKey] = useState('2022-09-09')
+  const [dayKey, setDayKey] = useState('2022-09-07')
   const [focusCase, setFocusCase] = useState<string | null>(null)
+  const [reportCaseId, setReportCaseId] = useState<string | null>(null)
 
   function go(key: string) {
-    if (key === 'flow' || key === 'today') {
-      // 메뉴로 들어올 때는 고른 거래 없이 목록 처음부터
+    if (key === 'flow' || key === 'today' || key === 'report') {
       if (key === 'today') setFocusCase(null)
       setScreen(key)
     }
@@ -29,6 +31,11 @@ export default function App() {
     setDayKey(day)
     setFocusCase(caseId)
     setScreen('today')
+  }
+
+  function openReportReview(caseId: string) {
+    setReportCaseId(caseId)
+    setScreen('report')
   }
 
   return (
@@ -52,11 +59,11 @@ export default function App() {
 
       <main className="page">
         <div className="turn" key={screen}>
-          {screen === 'flow' ? (
-            <FlowScroll onOpenReview={openReview} />
-          ) : (
-            <ReviewDesk dayKey={dayKey} focusCase={focusCase} />
+          {screen === 'flow' && <FlowScroll onOpenReview={openReview} />}
+          {screen === 'today' && (
+            <ReviewDesk dayKey={dayKey} focusCase={focusCase} onOpenReportReview={openReportReview} />
           )}
+          {screen === 'report' && <ReportReview focusCaseId={reportCaseId} onBackToDesk={openReview} />}
         </div>
       </main>
     </div>

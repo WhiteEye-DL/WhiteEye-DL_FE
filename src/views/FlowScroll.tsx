@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import HourChart from '../components/HourChart'
 import { DAYS, SPEEDS, hhmm, processedUntil, usd } from '../data/sample'
-import type { AiCase } from '../types'
+import type { UnifiedCase } from '../types'
 import './FlowScroll.css'
 
 /** 流 거래 흐름 — 하루를 재생한다. 평소에는 시간대별 막대 + 들어온 경보, 발표 모드에서는 큰 시계 + 두루마리 */
@@ -17,7 +17,7 @@ export default function FlowScroll({ onOpenReview }: Props) {
   const [minute, setMinute] = useState(9 * 60)
   const [speed, setSpeed] = useState(10)
   const [playing, setPlaying] = useState(false)
-  const [picked, setPicked] = useState<AiCase | null>(null)
+  const [picked, setPicked] = useState<UnifiedCase | null>(null)
   const [presenting, setPresenting] = useState(false)
   const closed = minute >= 1440
 
@@ -46,7 +46,29 @@ export default function FlowScroll({ onOpenReview }: Props) {
     restart(9 * 60)
   }
 
-  const seenRules = useMemo(() => day.rules.filter((r) => r.minute <= minute), [day, minute])
+  const allRuleDots = useMemo(
+    () => [
+      ...day.cases
+        .filter((c) => c.rule_hits.length > 0)
+        .map((c) => ({
+          id: `hit-${c.id}`,
+          minute: c.candidate.minute,
+          rule: c.rule_hits.map((h) => h.rule_id).join(', '),
+          text: c.rule_hits[0].reason_text,
+          txn: c.candidate,
+        })),
+      ...day.outOfListRules.map((r) => ({
+        id: r.id,
+        minute: r.minute,
+        rule: r.rule_hits.map((h) => h.rule_id).join(', '),
+        text: r.rule_hits[0]?.reason_text ?? '',
+        txn: r.txn,
+      })),
+    ],
+    [day],
+  )
+
+  const seenRules = useMemo(() => allRuleDots.filter((r) => r.minute <= minute), [allRuleDots, minute])
   const seenCases = useMemo(
     () => day.cases.filter((c) => c.candidate.minute <= minute).sort((a, b) => b.score - a.score),
     [day, minute],
@@ -61,22 +83,28 @@ export default function FlowScroll({ onOpenReview }: Props) {
     })
     return rows
   }, [day])
-  const ruleMinutes = useMemo(() => day.rules.map((r) => r.minute), [day])
+  const ruleMinutes = useMemo(() => allRuleDots.map((r) => r.minute), [allRuleDots])
   const aiMinutes = useMemo(() => day.cases.map((c) => c.candidate.minute), [day])
 
   const processed = processedUntil(minute)
-  const overflow = Math.max(0, day.ruleTotal - day.k)
   const clock = hhmm(minute)
 
-  // 평소 화면: 방금 들어온 순서대로 (AI는 마감 전까지 잠정)
+  // 평소 화면: 방금 들어온 순서대로 (상위 K 목록은 마감 전까지 잠정)
   const recent = [
-    ...seenRules.map((r) => ({ kind: 'rule' as const, id: r.id, minute: r.minute, label: r.rule, text: r.text, usd: r.txn.usd })),
+    ...seenRules.map((r) => ({
+      kind: 'rule' as const,
+      id: r.id,
+      minute: r.minute,
+      label: r.rule,
+      text: r.text,
+      usd: r.txn.usd,
+    })),
     ...seenCases.map((c) => ({
       kind: 'ai' as const,
       id: c.id,
       minute: c.candidate.minute,
       label: c.score.toFixed(2),
-      text: c.headline,
+      text: c.rule_hits.length ? `[${c.rule_hits.map((h) => h.rule_id).join(', ')}] ${c.headline}` : c.headline,
       usd: c.candidate.usd,
     })),
   ]
@@ -134,21 +162,13 @@ export default function FlowScroll({ onOpenReview }: Props) {
       </header>
 
       <p className="story serif">
-        지금까지 <b>{processed.toLocaleString()}건</b>이 지나갔습니다. 규칙이 <b>{seenRules.length}건</b>을 잡았고,{' '}
-        {day.cases.length ? (
-          <>
-            규칙이 통과시킨 거래 가운데 AI가 <b className="red">{seenCases.length}건</b>을 다시 골랐습니다.
-          </>
-        ) : (
-          'AI가 더 고를 여유는 없습니다.'
-        )}
+        지금까지 <b>{processed.toLocaleString()}건</b>이 지나갔습니다. 모델 위험 상위 K({day.k}) 통합 목록에{' '}
+        <b className="red">{seenCases.length}건</b>(샘플), 규칙 적중은 <b>{seenRules.length}건</b>입니다.
       </p>
       <p className="sub">
         {!closed
-          ? '아직 잠정입니다. 24시에 하루를 마감하면 확정됩니다.'
-          : overflow
-            ? `마감했습니다. 규칙 경보가 하루 처리량 ${day.k}건을 ${overflow}건 넘었습니다.`
-            : `마감했습니다. 확정된 AI 후보는 ${day.cases.length}건입니다.`}
+          ? '아직 잠정입니다. 24시에 하루를 마감하면 상위 K 통합 목록이 확정됩니다.'
+          : `마감했습니다. 상위 K(${day.k}) 통합 목록 ${day.cases.length}건과 목록 밖 규칙 경보 ${day.outOfListRules.length}건이 확정되었습니다.`}
       </p>
 
       {!presenting && <HourChart ruleMinutes={ruleMinutes} aiMinutes={aiMinutes} now={minute} />}
@@ -171,7 +191,7 @@ export default function FlowScroll({ onOpenReview }: Props) {
                   <button key={r.id} className="dot" style={{ left: pct(r.minute) }} title={`${hhmm(r.minute)} ${r.rule} ${r.text}`}>
                     <span className="tip">
                       {hhmm(r.minute)} {r.text}
-                      <small>{r.rule}, 모의 규칙</small>
+                      <small>{r.rule}, 규칙 적중</small>
                     </span>
                   </button>
                 ))}
@@ -200,8 +220,8 @@ export default function FlowScroll({ onOpenReview }: Props) {
           </div>
           <p className="legend">
             <span className="ldot" />
-            규칙이 잡은 거래 <span className="lseal" />
-            규칙은 통과했지만 AI가 다시 고른 거래
+            규칙 적중 거래 <span className="lseal" />
+            위험 점수 상위 K 통합 목록 거래
           </p>
         </>
       )}
@@ -213,8 +233,10 @@ export default function FlowScroll({ onOpenReview }: Props) {
           </p>
           <p className="h serif">{picked.headline}</p>
           <p className="m">
-            {picked.candidate.from} → {picked.candidate.to}, {usd(picked.candidate.usd)}. 검토 우선순위{' '}
-            {picked.score.toFixed(2)}.{!closed && ` ${clock}까지의 거래만 보고 판단한 값입니다.`}
+            {picked.candidate.from} → {picked.candidate.to}, {usd(picked.candidate.usd)}. 위험 점수{' '}
+            {picked.score.toFixed(2)} (순위 #{picked.rank_in_day}).
+            {picked.rule_hits.length > 0 && ` rule_hits: ${picked.rule_hits.map((h) => h.rule_id).join(', ')}.`}
+            {!closed && ` ${clock}까지의 거래만 보고 판단한 값입니다.`}
           </p>
           <div className="acts">
             <button className="open" onClick={() => onOpenReview(day.key, picked.id)}>
@@ -235,7 +257,7 @@ export default function FlowScroll({ onOpenReview }: Props) {
           <tbody>
             {recent.map((x) => (
               <tr key={x.id} className={x.kind}>
-                <td className="src">{x.kind === 'ai' ? (closed ? 'AI' : 'AI 잠정') : '규칙'}</td>
+                <td className="src">{x.kind === 'ai' ? (closed ? '상위 K' : '잠정 상위') : '규칙'}</td>
                 <td className="t serif">{hhmm(x.minute)}</td>
                 <td className="amt">{usd(x.usd)}</td>
                 <td className="lb">{x.label}</td>
