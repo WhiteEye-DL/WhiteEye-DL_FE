@@ -1,52 +1,62 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import BrushFlow from '../components/BrushFlow'
-import { CRITERIA, DAYS, OPINIONS, hhmm, historyOf, money, queueOf, usd } from '../data/sample'
+import { CRITERIA, DAYS, OPINIONS, hhmm, historyOf, money, usd } from '../data/sample'
 import { latest, record, seen, useReviewLog } from '../store/reviews'
-import type { Criterion, Opinion, QueueItem, Review } from '../types'
+import type { Criterion, Opinion, OutOfListRuleAlert, Review, UnifiedCase } from '../types'
 import './ReviewDesk.css'
 
-/** 今 오늘 검토 — 왼쪽 목록(S-01) + 오른쪽 상세 · 판단(S-02) */
-type Props = { dayKey: string; focusCase: string | null }
-type Filter = 'all' | 'ai' | 'rule' | 'todo'
+/** 今 오늘 검토 — (가) 모델 위험 점수 상위 K(500) 통합 목록 + 상세 · 판단 */
+type Props = {
+  dayKey: string
+  focusCase: string | null
+  onOpenReportReview: (caseId: string) => void
+}
+
+type Tab = 'unified' | 'todo' | 'rule_hit' | 'out_of_list'
 type Sort = 'score' | 'time'
 
 const ALL_CRITERIA: Criterion[] = [1, 2, 3, 4]
 
-// 계좌번호 · 금액 · 규칙 번호로 찾기 (AI 후보는 돈 흐름에 나온 계좌까지 본다)
-function accountsOf(x: QueueItem): string[] {
-  if (x.kind === 'rule') return [x.data.txn.from, x.data.txn.to]
-  return [x.data.candidate, ...x.data.evidence].flatMap((t) => [t.from, t.to])
-}
-function matches(x: QueueItem, q: string) {
+function matchesUnified(c: UnifiedCase, q: string): boolean {
   const digits = q.replace(/[,\s달러$]/g, '')
-  if (accountsOf(x).some((a) => a.includes(q))) return true
-  if (digits && /^\d+$/.test(digits) && String(Math.round(x.usd)).includes(digits)) return true
-  return x.kind === 'rule' && x.rule.toLowerCase().includes(q.toLowerCase())
+  const accounts = [c.candidate, ...c.evidence].flatMap((t) => [t.from, t.to])
+  if (accounts.some((a) => a.toLowerCase().includes(q.toLowerCase()))) return true
+  if (c.tx_id.includes(q) || c.case_id.toLowerCase().includes(q.toLowerCase())) return true
+  if (digits && /^\d+$/.test(digits) && String(Math.round(c.candidate.usd)).includes(digits)) return true
+  return c.rule_hits.some((h) => h.rule_id.toLowerCase().includes(q.toLowerCase()))
 }
 
-function buildList(
-  all: QueueItem[],
-  filter: Filter,
+function matchesOutOfList(r: OutOfListRuleAlert, q: string): boolean {
+  const digits = q.replace(/[,\s달러$]/g, '')
+  if ([r.txn.from, r.txn.to].some((a) => a.toLowerCase().includes(q.toLowerCase()))) return true
+  if (r.tx_id.includes(q)) return true
+  if (digits && /^\d+$/.test(digits) && String(Math.round(r.txn.usd)).includes(digits)) return true
+  return r.rule_hits.some((h) => h.rule_id.toLowerCase().includes(q.toLowerCase()))
+}
+
+function buildUnifiedList(
+  cases: UnifiedCase[],
+  tab: Exclude<Tab, 'out_of_list'>,
   sort: Sort,
   grouped: boolean,
   query: string,
   reviews: Record<string, Review>,
-) {
-  let xs = all
-  if (filter === 'ai') xs = xs.filter((x) => x.kind === 'ai')
-  if (filter === 'rule') xs = xs.filter((x) => x.kind === 'rule')
-  if (filter === 'todo') xs = xs.filter((x) => x.kind === 'ai' && !reviews[x.id])
+): UnifiedCase[] {
+  let xs = cases
+  if (tab === 'todo') xs = xs.filter((c) => !reviews[c.case_id])
+  if (tab === 'rule_hit') xs = xs.filter((c) => c.rule_hits.length > 0)
   const q = query.trim()
-  if (q) xs = xs.filter((x) => matches(x, q))
-  const byScore = (a: QueueItem, b: QueueItem) => {
-    if (a.kind !== b.kind) return a.kind === 'ai' ? -1 : 1
-    if (a.kind === 'ai' && b.kind === 'ai') return b.score - a.score
-    return a.minute - b.minute
-  }
-  const sorted = [...xs].sort(sort === 'score' ? byScore : (a, b) => a.minute - b.minute)
+  if (q) xs = xs.filter((c) => matchesUnified(c, q))
+
+  // D-B5: score 내림차순, 동점 tx_id 오름차순
+  const byScore = (a: UnifiedCase, b: UnifiedCase) =>
+    b.score - a.score || a.tx_id.localeCompare(b.tx_id, 'en', { numeric: true })
+  const byTime = (a: UnifiedCase, b: UnifiedCase) =>
+    a.candidate.minute - b.candidate.minute || b.score - a.score
+
+  const sorted = [...xs].sort(sort === 'score' ? byScore : byTime)
   if (!grouped) return sorted
-  const key = (x: QueueItem) => (x.kind === 'ai' ? x.cluster : '~')
-  return sorted.sort((a, b) => key(a).localeCompare(key(b), 'en', { numeric: true }))
+  return [...sorted].sort((a, b) => a.cluster.localeCompare(b.cluster, 'en', { numeric: true }))
 }
 
 function historyLine(account: string) {
@@ -54,72 +64,102 @@ function historyLine(account: string) {
   const alerts = h.pastAlerts ? `지난 경보 ${h.pastAlerts}회 (제외 ${h.pastExcluded}회).` : '지난 경보 없음.'
   return [`${h.firstSeen}부터 보임.`, alerts, h.note ? `${h.note}.` : ''].filter(Boolean).join(' ')
 }
-function rowDesc(x: QueueItem) {
-  if (x.kind === 'rule') return x.data.text
-  return `${x.data.criteria.map((c) => CRITERIA[c]).join(', ')}. 관계망 ${x.cluster}`
-}
+
 const opinionOf = (o: Opinion) => OPINIONS.find((x) => x.value === o)!
 const clockOf = (iso: string) => new Date(iso).toTimeString().slice(0, 5)
 const cx = (...names: (string | false | null | undefined)[]) => names.filter(Boolean).join(' ') || undefined
 
-export default function ReviewDesk(props: Props) {
-  const [dayKey, setDayKey] = useState(props.dayKey)
-  useEffect(() => setDayKey(props.dayKey), [props.dayKey])
+export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenReportReview }: Props) {
+  const [dayKey, setDayKey] = useState(initialDayKey)
+  useEffect(() => setDayKey(initialDayKey), [initialDayKey])
   const day = DAYS.find((d) => d.key === dayKey) ?? DAYS[0]
-  const all = useMemo(() => queueOf(day), [day])
-  const aiTotal = day.cases.length
-  const overflow = Math.max(0, day.ruleTotal - day.k)
-  const load = day.ruleTotal + aiTotal
 
-  // 거래별 마지막 의견 (기록 전체는 store/reviews.ts에 쌓인다)
+  const totalTopK = day.cases.length
+  const ruleHitInTopK = useMemo(() => day.cases.filter((c) => c.rule_hits.length > 0).length, [day])
+
+  // 거래별 마지막 의견 (key = case_id)
   const log = useReviewLog()
   const reviews = useMemo<Record<string, Review>>(
     () => Object.fromEntries(Object.entries(log).map(([id, l]) => [id, l[l.length - 1]])),
     [log],
   )
-  const done = day.cases.filter((c) => reviews[c.id]).length
-  const left = aiTotal - done
+  const done = day.cases.filter((c) => reviews[c.case_id]).length
+  const left = totalTopK - done
 
-  const [filter, setFilter] = useState<Filter>(aiTotal ? 'ai' : 'all')
+  const [tab, setTab] = useState<Tab>('unified')
   const [sort, setSort] = useState<Sort>('score')
   const [grouped, setGrouped] = useState(false)
   const [query, setQuery] = useState('')
   const searchBox = useRef<HTMLInputElement>(null)
 
-  const list = useMemo(
-    () => buildList(all, filter, sort, grouped, query, reviews),
-    [all, filter, sort, grouped, query, reviews],
+  const unifiedList = useMemo(
+    () => (tab === 'out_of_list' ? [] : buildUnifiedList(day.cases, tab, sort, grouped, query, reviews)),
+    [day.cases, tab, sort, grouped, query, reviews],
   )
-  const listRef = useRef(list)
-  listRef.current = list
 
-  const filters: { key: Filter; label: string; n: number }[] = [
-    { key: 'ai', label: 'AI가 다시 고른 거래', n: aiTotal },
-    { key: 'rule', label: '규칙 경보', n: day.rules.length },
-    { key: 'todo', label: '아직 안 본 AI 후보', n: day.cases.filter((c) => !reviews[c.id]).length },
-    { key: 'all', label: '전체', n: all.length },
+  const outOfList = useMemo(() => {
+    const q = query.trim()
+    const base = q ? day.outOfListRules.filter((r) => matchesOutOfList(r, q)) : day.outOfListRules
+    return [...base].sort((a, b) =>
+      sort === 'score' ? b.score - a.score || a.rank_in_day - b.rank_in_day : a.minute - b.minute,
+    )
+  }, [day.outOfListRules, query, sort])
+
+  const activeIds = useMemo(
+    () => (tab === 'out_of_list' ? outOfList.map((r) => r.id) : unifiedList.map((c) => c.id)),
+    [tab, unifiedList, outOfList],
+  )
+  const activeIdsRef = useRef(activeIds)
+  activeIdsRef.current = activeIds
+
+  const mainTabs: { key: Exclude<Tab, 'out_of_list'>; label: string; n: number }[] = [
+    { key: 'unified', label: `통합 목록 (상위 ${day.k})`, n: totalTopK },
+    { key: 'todo', label: '미검토', n: left },
+    { key: 'rule_hit', label: '규칙 적중 포함', n: ruleHitInTopK },
   ]
 
-  // 찾을 때는 탭과 상관없이 전체에서 찾는다
   function changeQuery(q: string) {
-    if (q.trim() && !query.trim()) setFilter('all')
+    if (q.trim() && !query.trim() && tab !== 'out_of_list') setTab('unified')
     setQuery(q)
   }
 
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const selected = all.find((x) => x.id === selectedId) ?? null
+  const selectedCase = useMemo(
+    () => (tab !== 'out_of_list' ? day.cases.find((c) => c.id === selectedId) ?? null : null),
+    [day.cases, selectedId, tab],
+  )
+  const selectedOutRule = useMemo(
+    () => (tab === 'out_of_list' ? day.outOfListRules.find((r) => r.id === selectedId) ?? null : null),
+    [day.outOfListRules, selectedId, tab],
+  )
 
-  // 날짜가 바뀌거나 거래 흐름 화면에서 고른 거래가 오면 처음 거래를 고른다
   useLayoutEffect(() => {
     const d = DAYS.find((x) => x.key === dayKey) ?? DAYS[0]
-    const f: Filter = d.cases.length ? 'ai' : 'all'
-    setFilter(f)
-    setSelectedId(props.focusCase ?? buildList(queueOf(d), f, sort, grouped, query, reviews)[0]?.id ?? null)
-    // 날짜 · 고른 거래가 바뀔 때만 다시 고른다
-  }, [dayKey, props.focusCase])
+    setTab('unified')
+    if (focusCase) {
+      const matched = d.cases.find((c) => c.id === focusCase || c.case_id === focusCase)
+      if (matched) {
+        setSelectedId(matched.id)
+        return
+      }
+    }
+    const first = buildUnifiedList(d.cases, 'unified', sort, grouped, '', reviews)[0]
+    setSelectedId(first?.id ?? null)
+  }, [dayKey, focusCase])
 
-  // 처음 여는 건만 붓 획을 그리고, 다시 보거나 빠르게 넘길 때는 바로 보여 준다
-  const firstLook = !!selectedId && !seen.has(selectedId)
+  function switchTab(nextTab: Tab) {
+    setTab(nextTab)
+    if (nextTab === 'out_of_list') {
+      setSelectedId(day.outOfListRules[0]?.id ?? null)
+    } else {
+      const nextList = buildUnifiedList(day.cases, nextTab, sort, grouped, query, reviews)
+      if (!nextList.some((c) => c.id === selectedId)) {
+        setSelectedId(nextList[0]?.id ?? null)
+      }
+    }
+  }
+
+  const firstLook = !!selectedCase && !seen.has(selectedCase.id)
   const [opinion, setOpinion] = useState<Opinion | null>(null)
   const [reason, setReason] = useState('')
   const prevSel = useRef<string | null>(null)
@@ -127,50 +167,48 @@ export default function ReviewDesk(props: Props) {
 
   useLayoutEffect(() => {
     const old = prevSel.current
-    if (old && old !== selectedId) seen.add(old)
-    prevSel.current = selectedId
-    const saved = selectedId ? latest(selectedId) : undefined
+    if (old && old !== selectedCase?.id) seen.add(old)
+    prevSel.current = selectedCase?.id ?? null
+    const saved = selectedCase ? latest(selectedCase.case_id) : undefined
     setOpinion(saved?.opinion ?? null)
     setReason(saved?.reason ?? '')
     if (selectedId) listEl.current?.querySelector(`[data-id="${selectedId}"]`)?.scrollIntoView({ block: 'nearest' })
-  }, [selectedId])
+  }, [selectedId, selectedCase])
 
   function move(step: number) {
-    const xs = listRef.current
-    const i = xs.findIndex((x) => x.id === selectedId)
-    const next = xs[Math.min(xs.length - 1, Math.max(0, i + step))]
-    if (next) setSelectedId(next.id)
+    const ids = activeIdsRef.current
+    const i = ids.findIndex((id) => id === selectedId)
+    const next = ids[Math.min(ids.length - 1, Math.max(0, i + step))]
+    if (next) setSelectedId(next)
   }
 
   const reasonBox = useRef<HTMLTextAreaElement>(null)
   const [justSaved, setJustSaved] = useState<string | null>(null)
-  const last = selected ? reviews[selected.id] : undefined
+  const last = selectedCase ? reviews[selectedCase.case_id] : undefined
   const changed = !last || last.opinion !== opinion || last.reason !== reason.trim()
-  const canSave = selected?.kind === 'ai' && opinion !== null && reason.trim().length > 0 && changed
+  const canSave = !!selectedCase && opinion !== null && reason.trim().length > 0 && changed
 
   function choose(o: Opinion) {
-    if (selected?.kind !== 'ai') return
+    if (!selectedCase) return
     setOpinion(o)
     window.setTimeout(() => reasonBox.current?.focus())
   }
 
   function save() {
-    const s = selected
+    const s = selectedCase
     if (!s || !canSave || !opinion) return
-    const kind = record(s.id, opinion, reason.trim())
+    const kind = record(s.case_id, opinion, reason.trim())
     setJustSaved(s.id)
     window.setTimeout(() => {
       setJustSaved(null)
-      // 고친 의견이면 그 자리에 머문다. 처음 저장했을 때만 다음 건으로 넘어간다
       if (kind === 'edit') return
-      const order = listRef.current.filter((x) => x.kind === 'ai')
+      const order = unifiedList
       const at = order.findIndex((x) => x.id === s.id)
-      const next = order.slice(at + 1).find((x) => !latest(x.id)) ?? order.find((x) => !latest(x.id))
+      const next = order.slice(at + 1).find((x) => !latest(x.case_id)) ?? order.find((x) => !latest(x.case_id))
       if (next) setSelectedId(next.id)
     }, 650)
   }
 
-  // 키보드: 최신 상태를 읽도록 핸들러를 ref에 둔다
   const onKey = (e: KeyboardEvent) => {
     const tag = (e.target as HTMLElement)?.tagName
     const typing = tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT'
@@ -210,13 +248,12 @@ export default function ReviewDesk(props: Props) {
     return () => window.removeEventListener('keydown', h)
   }, [])
 
-  const aiCase = selected?.kind === 'ai' ? selected.data : null
-  const ruleAlert = selected?.kind === 'rule' ? selected.data : null
-  const txn = aiCase?.candidate ?? ruleAlert?.txn ?? null
-  const timeline = aiCase ? [aiCase.candidate, ...aiCase.evidence].sort((a, b) => a.minute - b.minute) : []
-  const sameCluster = aiCase ? day.cases.filter((c) => c.cluster === aiCase.cluster).length : 0
-  const history = selected ? (log[selected.id] ?? []) : []
-  const rulePct = Math.min(100, (day.ruleTotal / day.k) * 100)
+  const txn = selectedCase?.candidate ?? selectedOutRule?.txn ?? null
+  const timeline = selectedCase
+    ? [selectedCase.candidate, ...selectedCase.evidence].sort((a, b) => a.minute - b.minute)
+    : []
+  const sameCluster = selectedCase ? day.cases.filter((c) => c.cluster === selectedCase.cluster).length : 0
+  const history = selectedCase ? (log[selectedCase.case_id] ?? []) : []
 
   return (
     <section className="desk">
@@ -236,56 +273,65 @@ export default function ReviewDesk(props: Props) {
               </button>
             ))}
           </div>
-          <p className="basis" title="거래 흐름 화면의 숫자는 재생 시각까지 본 잠정치입니다.">24시 마감 기준 확정 목록</p>
-          {aiTotal > 0 && (
-            <div className={cx('prog', !left && 'fin')}>
-              <p className="pline">
-                {left ? (
-                  <>
-                    AI 후보 <b className="serif">{aiTotal}</b>건 중 <b className="serif">{done}</b>건 검토, 남은{' '}
-                    <b className="serif red">{left}</b>건
-                  </>
-                ) : (
-                  `오늘 AI 후보 ${aiTotal}건을 모두 검토했습니다.`
-                )}
-              </p>
-              <div className="pbar" role="progressbar" aria-valuenow={done} aria-valuemin={0} aria-valuemax={aiTotal}>
-                <span style={{ width: `${(done / aiTotal) * 100}%` }} />
-              </div>
+          <p className="basis" title="D-F4: AI 후보/규칙 경보 분리 없이 위험 점수 내림차순 상위 K(500) 단일 통합 목록">
+            위험 점수 내림차순 상위 K({day.k}) 통합 목록 · 규칙은 배지로 병기
+          </p>
+
+          <div className={cx('prog', !left && 'fin')}>
+            <p className="pline">
+              {left ? (
+                <>
+                  통합 목록 <b className="serif">{totalTopK}</b>건 중 <b className="serif">{done}</b>건 검토, 남은{' '}
+                  <b className="serif red">{left}</b>건
+                </>
+              ) : (
+                `오늘 통합 목록 ${totalTopK}건을 모두 검토했습니다.`
+              )}
+            </p>
+            <div className="pbar" role="progressbar" aria-valuenow={done} aria-valuemin={0} aria-valuemax={totalTopK}>
+              <span style={{ width: totalTopK ? `${(done / totalTopK) * 100}%` : '0%' }} />
             </div>
-          )}
-          <div className="gauge" title={`하루 처리량 ${day.k}건 중 ${load}건`}>
-            <span className="rule" style={{ width: `${rulePct}%` }} />
-            <span className="ai" style={{ width: `${Math.min(100 - rulePct, (aiTotal / day.k) * 100)}%` }} />
           </div>
+
           <p className="cap">
-            하루 처리량 {day.k}건 중 {Math.min(load, day.k)}건
-            {overflow > 0 && <span className="over">규칙 경보가 {overflow}건 넘침. 오늘은 AI 후보 없음</span>}
+            목록 내 규칙 적중 <b>{ruleHitInTopK}</b>건 · 목록 밖 규칙 경보 <b>{day.outOfListRules.length}</b>건(보조 탭 분리)
           </p>
         </header>
 
         <div className="tools">
-          <div className="tabs" role="tablist">
-            {filters.map((f) => (
+          <div className="tabs" role="tablist" aria-label="통합 목록 필터">
+            {mainTabs.map((f) => (
               <button
                 key={f.key}
                 role="tab"
-                aria-selected={filter === f.key}
-                className={cx(filter === f.key && 'on')}
-                onClick={() => setFilter(f.key)}
+                aria-selected={tab === f.key}
+                className={cx(tab === f.key && 'on')}
+                onClick={() => switchTab(f.key)}
               >
                 {f.label} <span>{f.n}</span>
               </button>
             ))}
           </div>
+
+          <div className="aux-tabs" role="tablist" aria-label="보조 목록">
+            <button
+              role="tab"
+              aria-selected={tab === 'out_of_list'}
+              className={cx('aux-btn', tab === 'out_of_list' && 'on')}
+              onClick={() => switchTab('out_of_list')}
+            >
+              보조 · 목록 밖 규칙 경보 <span>{day.outOfListRules.length}</span>
+            </button>
+          </div>
+
           <div className="find">
             <input
               ref={searchBox}
               value={query}
               onChange={(e) => changeQuery(e.target.value)}
               type="search"
-              aria-label="계좌번호, 금액, 규칙 번호로 찾기"
-              placeholder="계좌번호, 금액, 규칙 번호로 찾기"
+              aria-label="계좌번호, 금액, 거래 ID, 규칙 번호로 찾기"
+              placeholder="계좌번호, 금액, 거래 ID, 규칙(R-01) 찾기"
             />
             {query ? (
               <button type="button" className="clear" onClick={() => setQuery('')}>
@@ -297,62 +343,106 @@ export default function ReviewDesk(props: Props) {
           </div>
           {query.trim() && (
             <p className="found">
-              「{query.trim()}」 {list.length}건
+              「{query.trim()}」 {tab === 'out_of_list' ? outOfList.length : unifiedList.length}건
             </p>
           )}
           <div className="opts">
             <label>
               정렬
               <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
-                <option value="score">우선순위</option>
-                <option value="time">시각</option>
+                <option value="score">위험 점수(score)</option>
+                <option value="time">거래 시각</option>
               </select>
             </label>
-            <label className="chk">
-              <input type="checkbox" checked={grouped} onChange={(e) => setGrouped(e.target.checked)} /> 관계망끼리 모으기
-            </label>
+            {tab !== 'out_of_list' && (
+              <label className="chk">
+                <input type="checkbox" checked={grouped} onChange={(e) => setGrouped(e.target.checked)} /> 관계망끼리 모으기
+              </label>
+            )}
           </div>
         </div>
 
         <div ref={listEl} className="rows" role="listbox" aria-label="거래 목록">
           <div className="thead" aria-hidden="true">
-            <span>구분</span>
+            <span>순위</span>
             <span>시각</span>
             <span className="r">금액(달러)</span>
-            <span className="r">우선순위 / 규칙</span>
+            <span className="r">점수(score)</span>
             <span />
           </div>
-          {list.map((x) => {
-            const r = reviews[x.id]
-            return (
-              <button
-                key={x.id}
-                data-id={x.id}
-                role="option"
-                aria-selected={x.id === selectedId}
-                className={cx('row', x.id === selectedId && 'on', !!r && 'done', x.kind === 'ai' && 'ai')}
-                onClick={() => setSelectedId(x.id)}
-              >
-                <span className="src">{x.kind === 'ai' ? 'AI 후보' : '규칙'}</span>
-                <span className="t">{hhmm(x.minute)}</span>
-                <span className="amt">{money(x.usd)}</span>
-                <span className="tag">{x.kind === 'ai' ? x.score.toFixed(2) : x.rule}</span>
-                <span className="st">
-                  {r && (
-                    <i
-                      className={`mini serif ${r.opinion}`}
-                      title={opinionOf(r.opinion).label}
-                      aria-label={opinionOf(r.opinion).label}
-                    >
-                      {opinionOf(r.opinion).mark}
-                    </i>
-                  )}
-                </span>
-                <span className="desc">{rowDesc(x)}</span>
-              </button>
-            )
-          })}
-          {!list.length && (
+
+          {tab !== 'out_of_list'
+            ? unifiedList.map((c) => {
+                const r = reviews[c.case_id]
+                return (
+                  <button
+                    key={c.id}
+                    data-id={c.id}
+                    role="option"
+                    aria-selected={c.id === selectedId}
+                    className={cx('row ai', c.id === selectedId && 'on', !!r && 'done')}
+                    onClick={() => setSelectedId(c.id)}
+                  >
+                    <span className="rank serif">#{c.rank_in_day}</span>
+                    <span className="t">{hhmm(c.candidate.minute)}</span>
+                    <span className="amt">{money(c.candidate.usd)}</span>
+                    <span className="tag">{c.score.toFixed(2)}</span>
+                    <span className="st">
+                      {r && (
+                        <i
+                          className={`mini serif ${r.opinion}`}
+                          title={opinionOf(r.opinion).label}
+                          aria-label={opinionOf(r.opinion).label}
+                        >
+                          {opinionOf(r.opinion).mark}
+                        </i>
+                      )}
+                    </span>
+                    <span className="desc-wrap">
+                      {c.rule_hits.length > 0 && (
+                        <span className="rule-badges" aria-label="rule_hits">
+                          {c.rule_hits.map((h) => (
+                            <span key={h.rule_id} className="rule-badge" title={`${h.rule_id}: ${h.reason_text}`}>
+                              {h.rule_id}
+                            </span>
+                          ))}
+                        </span>
+                      )}
+                      <span className="desc">
+                        {c.criteria.map((cr) => CRITERIA[cr]).join(', ')}. 관계망 {c.cluster}
+                      </span>
+                    </span>
+                  </button>
+                )
+              })
+            : outOfList.map((r) => (
+                <button
+                  key={r.id}
+                  data-id={r.id}
+                  role="option"
+                  aria-selected={r.id === selectedId}
+                  className={cx('row out-rule', r.id === selectedId && 'on')}
+                  onClick={() => setSelectedId(r.id)}
+                >
+                  <span className="rank out">#{r.rank_in_day}</span>
+                  <span className="t">{hhmm(r.minute)}</span>
+                  <span className="amt">{money(r.txn.usd)}</span>
+                  <span className="tag">{r.score.toFixed(2)}</span>
+                  <span className="st" />
+                  <span className="desc-wrap">
+                    <span className="rule-badges">
+                      {r.rule_hits.map((h) => (
+                        <span key={h.rule_id} className="rule-badge out" title={h.reason_text}>
+                          {h.rule_id}
+                        </span>
+                      ))}
+                    </span>
+                    <span className="desc">{r.rule_hits.map((h) => h.reason_text).join(' · ')}</span>
+                  </span>
+                </button>
+              ))}
+
+          {activeIds.length === 0 && (
             <p className="none">
               이 조건에 맞는 거래가 없습니다.{' '}
               {query && (
@@ -368,10 +458,12 @@ export default function ReviewDesk(props: Props) {
 
       {/* 상세 */}
       <div className="detail">
-        <p className="demo">과거 거래 재생 시연. 점수는 검토 우선순위이며 확정 판정이 아닙니다.</p>
+        <p className="demo">
+          과거 거래 재생 시연. 모델 점수(score)는 검토 우선순위이며 확정 판정이 아닙니다. (D-D4: 규칙은 순위를 바꾸지 않음)
+        </p>
 
-        {selected && txn ? (
-          <div key={selected.id} className="body">
+        {txn && (selectedCase || selectedOutRule) ? (
+          <div key={selectedId} className="body">
             <header className="facts">
               <div className="money">
                 <span className="n serif">{money(txn.usd)}</span>
@@ -391,28 +483,54 @@ export default function ReviewDesk(props: Props) {
                 <span className="k">방식</span>
                 <span className="v">{txn.format}</span>
               </div>
-              {aiCase && (
-                <div className="seal" title="검토 순서를 정하는 점수입니다. 확정 판정이 아닙니다.">
-                  <span className="v serif">{aiCase.score.toFixed(2)}</span>
-                  <span className="k">검토 우선순위</span>
+              {selectedCase && (
+                <div className="seal-group">
+                  <div className="seal" title={`모델: ${selectedCase.model_run_id} / 일별 순위 #${selectedCase.rank_in_day}`}>
+                    <span className="v serif">{selectedCase.score.toFixed(2)}</span>
+                    <span className="k">위험 점수 · #{selectedCase.rank_in_day}</span>
+                  </div>
+                  <button
+                    type="button"
+                    className="go-report"
+                    onClick={() => onOpenReportReview(selectedCase.case_id)}
+                  >
+                    심사 결과 · 보고서 검토 →
+                  </button>
                 </div>
               )}
-              {justSaved === selected.id && (
+              {justSaved === selectedCase?.id && (
                 <div className="stamp serif" aria-hidden="true">
                   審
                 </div>
               )}
             </header>
 
-            {aiCase && (
+            {selectedCase && (
               <>
                 <p className="why">
-                  규칙은 통과했고 AI가 다시 고른 거래입니다. 관계망 <b>{aiCase.cluster}</b>에 오늘 {sameCluster}건이
-                  있습니다. <span className="sum2">요약: {aiCase.headline}</span>
+                  상위 K({day.k}) 통합 목록 <b>#{selectedCase.rank_in_day}위</b> · 케이스{' '}
+                  <code>{selectedCase.case_id}</code> · 모델 <code>{selectedCase.model_run_id}</code> · 관계망{' '}
+                  <b>{selectedCase.cluster}</b> (오늘 {sameCluster}건).{' '}
+                  <span className="sum2">요약: {selectedCase.headline}</span>
                 </p>
+
+                {selectedCase.rule_hits.length > 0 && (
+                  <div className="rule-hit-box" role="note" aria-label="규칙 적중 내역">
+                    <span className="rh-label">rule_hits (조사 근거 · 순위 영향 없음)</span>
+                    <ul>
+                      {selectedCase.rule_hits.map((h) => (
+                        <li key={h.rule_id}>
+                          <span className="rule-badge">{h.rule_id}</span>
+                          <span>{h.reason_text}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
                 <ul className="crit" aria-label="심사 기준">
                   {ALL_CRITERIA.map((cr) => {
-                    const hit = aiCase.criteria.includes(cr)
+                    const hit = selectedCase.criteria.includes(cr)
                     return (
                       <li key={cr} className={hit ? 'hit' : 'miss'}>
                         <span className="mark">{hit ? '해당' : '아님'}</span>
@@ -423,12 +541,12 @@ export default function ReviewDesk(props: Props) {
                 </ul>
 
                 <div className="evidence">
-                  <BrushFlow candidate={aiCase.candidate} evidence={aiCase.evidence} instant={!firstLook} />
+                  <BrushFlow candidate={selectedCase.candidate} evidence={selectedCase.evidence} instant={!firstLook} />
                   <table className="tl">
                     <caption>돈이 움직인 순서</caption>
                     <tbody>
                       {timeline.map((t) => (
-                        <tr key={t.id} className={cx(t.id === aiCase.candidate.id && 'cand')}>
+                        <tr key={t.id} className={cx(t.id === selectedCase.candidate.id && 'cand')}>
                           <td className="t serif">{hhmm(t.minute)}</td>
                           <td>
                             {t.from} → {t.to}
@@ -443,11 +561,24 @@ export default function ReviewDesk(props: Props) {
               </>
             )}
 
-            {ruleAlert && (
-              <p className="why">
-                모의 규칙 <b>{ruleAlert.rule}</b>가 잡은 거래입니다({ruleAlert.text}). 규칙 경보는 기존 시스템에서
-                처리하며, 여기서는 AI 후보와 비교하려고 보여 줍니다.
-              </p>
+            {selectedOutRule && (
+              <div className="out-rule-detail">
+                <p className="why">
+                  <b>상위 K({day.k}) 목록 밖 규칙 경보</b>입니다 (일별 위험 순위 #{selectedOutRule.rank_in_day}, 점수{' '}
+                  {selectedOutRule.score.toFixed(2)}). 통합 우선순위 목록에 포함되지 않아 보조 탭으로 분리되었습니다.
+                </p>
+                <div className="rule-hit-box" role="note">
+                  <span className="rh-label">적중 규칙 (rule_hits)</span>
+                  <ul>
+                    {selectedOutRule.rule_hits.map((h) => (
+                      <li key={h.rule_id}>
+                        <span className="rule-badge out">{h.rule_id}</span>
+                        <span>{h.reason_text}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
             )}
 
             <section className="hist" aria-label="계좌의 지난 기록">
@@ -489,7 +620,7 @@ export default function ReviewDesk(props: Props) {
         )}
 
         {/* 판단: 화면 아래에 늘 고정 */}
-        {aiCase ? (
+        {selectedCase ? (
           <form
             className="decide"
             onSubmit={(e) => {
@@ -532,7 +663,9 @@ export default function ReviewDesk(props: Props) {
             </p>
           </form>
         ) : (
-          ruleAlert && <p className="decide note">규칙 경보는 기존 시스템에서 처리합니다.</p>
+          selectedOutRule && (
+            <p className="decide note">목록 밖 규칙 경보는 보조 참고용이며, 필요 시 기존 규칙 경보 절차로 확인합니다.</p>
+          )
         )}
       </div>
     </section>
