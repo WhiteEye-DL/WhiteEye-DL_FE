@@ -18,7 +18,7 @@
 
 > ⚠️ 점수는 **검토 우선순위용**이에요. 최종 판단은 담당자가 합니다.
 
-현재 시안은 `src/data/sample.ts`의 예시 데이터로 동작해요. BE API는 `main`에 반영됐고, 화면 연동을 준비 중이에요.
+현재 화면은 `src/data/sample.ts`의 예시 데이터로 동작해요. 로컬에서 BE API를 연결할 수 있도록 API 클라이언트와 WebSocket 재접속을 준비했어요.
 
 ## 🧭 화면과 BE 연동 기준
 
@@ -29,8 +29,11 @@
 | 거래 흐름 | 재생 날짜·시작 시각·배속, 처리 시각과 잠정 목록 | `GET /api/days` · `POST /api/replay/load` · `POST /api/replay/play` · `POST /api/replay/pause` · `POST /api/replay/speed` · `GET /api/replay/state` · `WS /ws/replay` |
 | 오늘 검토 | 상위 K 확정 목록 · 목록 밖 규칙 경보 | `GET /api/days/{day}/queue` · `GET /api/days/{day}/rule-outside` |
 | 거래 상세·의견 | 관련 거래와 2D 관계망 · 의견·사유 · 변경 이력 | `GET /api/transactions/{tx_id}/related` · `POST /api/reviews` · `GET /api/reviews?day={day}` · `GET /api/reviews/{tx_id}/history` |
+| 준법감시 | Grafana 준법감시 대시보드 새 탭 | `VITE_GRAFANA_URL` |
 
 [BE API 계약 v2.1](https://github.com/WhiteEye-DL/WhiteEye-DL_BE/blob/main/docs/API.md) · [응답 예시](https://github.com/WhiteEye-DL/WhiteEye-DL_BE/tree/main/docs/mock)
+
+로컬 개발 서버는 기본적으로 `http://127.0.0.1:8000`으로 `/api`와 `/ws`를 전달해요. 다른 주소의 BE를 사용하면 `.env.local`에 `WHITEEYE_API_TARGET`을 설정하세요. 준법감시 메뉴를 활성화하려면 `VITE_GRAFANA_URL`에 대시보드 주소(예: `http://localhost:3000/d/whiteeye-compliance`)를 넣으세요. 테스트는 `npm test`로 실행해요.
 
 ## 🎨 화면 톤
 
