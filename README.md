@@ -18,15 +18,17 @@
 
 > ⚠️ 점수는 **검토 우선순위용**이에요. 최종 판단은 담당자가 합니다.
 
+현재 시안은 `src/data/sample.ts`의 예시 데이터로 동작해요. BE API는 `main`에 반영됐고, 화면 연동을 준비 중이에요.
+
 ## 🧭 화면과 BE 연동 기준
 
 과거 거래를 재생하면 처리된 시각까지의 잠정 목록을 보여 줘요. 하루 마감 후에는 모델 위험도 상위 K건 확정 목록을 보고, 모의 규칙에 해당하지만 상위 K 밖에 있는 거래는 별도 탭에서 확인해요.
 
 | 화면 | 표시·조작 | 연결할 API |
 |---|---|---|
-| 거래 흐름 | 날짜·시작 시각·배속, 진행 중인 재생과 잠정 목록 | `GET /api/days` · `POST /api/replay/{load,play,pause,speed}` · `GET /api/replay/state` · `WS /ws/replay` |
+| 거래 흐름 | 재생 날짜·시작 시각·배속, 처리 시각과 잠정 목록 | `GET /api/days` · `POST /api/replay/load` · `POST /api/replay/play` · `POST /api/replay/pause` · `POST /api/replay/speed` · `GET /api/replay/state` · `WS /ws/replay` |
 | 오늘 검토 | 상위 K 확정 목록 · 목록 밖 규칙 경보 | `GET /api/days/{day}/queue` · `GET /api/days/{day}/rule-outside` |
-| 거래 상세·의견 | 관련 거래와 2D 관계망 · 의견·사유 · 변경 이력 | `GET /api/transactions/{tx_id}/related` · `POST /api/reviews` · `GET /api/reviews/{tx_id}/history` |
+| 거래 상세·의견 | 관련 거래와 2D 관계망 · 의견·사유 · 변경 이력 | `GET /api/transactions/{tx_id}/related` · `POST /api/reviews` · `GET /api/reviews?day={day}` · `GET /api/reviews/{tx_id}/history` |
 
 [BE API 계약 v2.1](https://github.com/WhiteEye-DL/WhiteEye-DL_BE/blob/main/docs/API.md) · [응답 예시](https://github.com/WhiteEye-DL/WhiteEye-DL_BE/tree/main/docs/mock)
 
@@ -45,15 +47,15 @@
 | 화면 | **React + TypeScript** (Vite) | 확정 |
 | 관계망 그리기 | SVG 직접 그리기 | 시안 |
 | 3D (발표) | 검토 중 | 계획 |
-| 배포 | [Vercel 모니터링 시안](https://whiteeye-six.vercel.app/) | 가짜 데이터 시안 배포 |
+| 배포 | [Vercel 모니터링 시안](https://whiteeye-six.vercel.app/) | 예시 데이터 시안 배포 |
 
 > main에 합치면 Vercel이 자동으로 다시 배포해요.
 >
-> 실행: `npm install` → `npm run dev` (http://localhost:5173). 현재 시안은 `src/data/sample.ts`의 가짜 데이터를 사용해요. BE API가 `main`에 올라와 있고 화면 연동을 준비 중이에요.
+> 실행: `npm install` → `npm run dev` (http://localhost:5173).
 
 ## 🌿 브랜치 · PR
 
-- 브랜치는 **`main` 하나**만 둬요. 작업 브랜치를 `main`에서 따서 **PR로** 합쳐요 (직접 push 막힘, 승인은 필요 없음).
+- 기본 브랜치는 `main`이에요. 작업 브랜치에서 변경하고 PR로 `main`에 반영합니다.
 - 브랜치는 `종류/내용`(예: `feat/evidence-highlight`) — 종류(`feat` `fix` `docs` `refactor` `design`)대로 PR 라벨이 자동으로 붙어요.
 - PR 제목은 **`[종류/이름] 내용`** — 예: `[feat/seongjin] 관계망 근거 거래 강조`
 - 커밋 예: `feat: S-02 관계망에 근거 거래 강조`
