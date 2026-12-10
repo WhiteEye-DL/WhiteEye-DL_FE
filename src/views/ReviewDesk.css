@@ -362,10 +362,10 @@
   .rule-badge {
     display: inline-block;
     padding: 1px 7px;
-    border: 1px solid #5794f266;
+    border: 1px solid var(--we-line-strong);
     border-radius: 4px;
-    background: var(--we-rule-soft);
-    color: #a8c6f7;
+    background: var(--we-glass-hi);
+    color: var(--we-ink);
     font-weight: 700;
     font-size: 14px;
     font-weight: 700;

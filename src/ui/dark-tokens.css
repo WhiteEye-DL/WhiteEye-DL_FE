@@ -1,35 +1,26 @@
 .whiteeye-dark {
-  /* 심청 — 어둠 속 눈동자 같은 푸른 남흑. Grafana 어두운 테마(#111217 · #181b1f)와 이어지게 맞췄다.
-     순검정 위 순백 글씨는 번져 보여 눈이 피곤하므로, 바탕에 푸른 기를 두고 글씨는 회백색으로 낮춘다. */
-  --we-bg: #0b0f16;          /* 바깥 틀(사이드바 · 머리줄) */
-  --we-desk: #111723;        /* 작업면 */
-  --we-surface: #161e2c;     /* 패널 */
-  --we-surface-2: #1c2536;   /* 패널 속 칸 · 표 머리 */
-  --we-ink: #dde5ef;
-  --we-ink-soft: #b4bfce;
-  --we-label: #a9b5c6;       /* 이름표 · 보조 값 */
-  --we-sub: #8d9ab0;         /* 안내 문구 */
-  --we-line: #26324a;
-  --we-line-soft: #1d2638;
-  --we-line-strong: #3a4865;
-  --we-glass: #ffffff08;
-  --we-glass-hi: #ffffff10;
-  --we-select: #1f2a3e;      /* 고른 줄 */
+  /* 어둠 속 흰 눈 — 검은 바탕에 흰 빛. 침침함을 덜려고
+     ① 바탕을 순검정 대신 아주 옅게 띄우고 ② 패널을 바탕보다 한 단계 밝게 ③ 글씨를 한 단계 밝게 둔다. */
+  --we-bg: #0d0e11;
+  --we-surface: #17191e;     /* 패널 — 바탕과 구분되게 한 단계 위 */
+  --we-surface-2: #1e2127;   /* 패널 속 칸 */
+  --we-ink: #f3f5f8;         /* 본문 */
+  --we-ink-soft: #dde1e7;
+  --we-label: #cbd0d8;       /* 이름표 · 보조 값 */
+  --we-sub: #a9b0bb;         /* 안내 문구 */
+  --we-line: #ffffff24;
+  --we-line-soft: #ffffff10;
+  --we-line-strong: #ffffff42;
+  --we-glass: #ffffff0a;
+  --we-glass-hi: #ffffff1a;
+  --we-select: #ffffff17;
   --we-panel: var(--we-surface);
-  --we-hi: #edf2f8;          /* 흰 눈 — 지금 보는 것 · AI가 고른 것 */
-  --we-glow: 0 0 0 0 transparent;
-  --we-glow-color: transparent;
-
-  /* 데이터 색 — Grafana 기본 팔레트와 같은 계열 */
-  --we-rule: #5794f2;        /* 규칙 경보 (Grafana 파랑) */
-  --we-rule-soft: #5794f224;
-  --we-ok: #73bf69;          /* 정상 · 해결됨 (Grafana 초록) */
-  --we-ok-soft: #73bf6922;
-  --we-warn: #ff9830;        /* 주의 (Grafana 주황) */
-  --we-risk: #f2495c;        /* 위험 · AI만 찾은 거래 · 진행 중 경보 (Grafana 빨강) */
-  --we-risk-ink: #ff8794;
-  --we-risk-soft: #f2495c22;
-
+  --we-hi: #ffffff;
+  --we-glow-color: #ffffffb3;
+  --we-glow: 0 0 14px #ffffff66;
+  --we-risk: #ff5a4e;
+  --we-risk-ink: #ff9e95;
+  --we-risk-soft: #ff5a4e24;
   --we-ease: cubic-bezier(.22, .8, .24, 1);
 
   color-scheme: dark;

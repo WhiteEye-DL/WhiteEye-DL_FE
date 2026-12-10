@@ -17,7 +17,6 @@ export function WhiteEyeBackground({ dim = false }: { dim?: boolean }) {
   const glint = useId()
   return (
     <div className={styles.background} data-dim={dim} aria-hidden="true">
-      <div className={styles.indigo} />
       <div className={styles.silver} />
       <svg className={styles.eye} viewBox="0 0 1000 560" fill="none">
         <defs>
@@ -33,11 +32,8 @@ export function WhiteEyeBackground({ dim = false }: { dim?: boolean }) {
         </defs>
         <path d="M20 280C150 90 320 20 500 20s350 70 480 260C850 470 680 540 500 540S150 470 20 280Z" stroke="white" strokeOpacity=".09" strokeWidth="2" />
         <path className={styles.breath} d="M150 280C250 160 370 110 500 110s250 50 350 170C750 400 630 450 500 450S250 400 150 280Z" fill={'url(#' + iris + ')'} stroke="white" strokeOpacity=".13" strokeWidth="1.5" />
-        <path className={styles.veins} d="M150 280c-40-30-70-40-120-38M160 262c-30-60-60-90-110-110M168 300c-30 40-60 70-108 86M850 280c40-30 70-40 120-38M840 262c30-60 60-90 110-110M832 300c30 40 60 70 108 86M380 128c-20-40-30-70-26-110M620 128c20-40 30-70 26-110" />
         <ellipse className={styles.glint} cx="500" cy="280" rx="140" ry="90" fill={'url(#' + glint + ')'} />
       </svg>
-      <div className={styles.vignette} />
-      <div className={styles.grain} />
     </div>
   )
 }

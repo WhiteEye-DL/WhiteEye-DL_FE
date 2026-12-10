@@ -45,11 +45,11 @@
   }
 
   .sw.rule {
-    background: var(--we-rule);
+    background: #9aa3af;
   }
 
   .sw.ai {
-    background: var(--we-hi);
+    background: var(--we-ink-soft);
   }
 
   .wrap {
@@ -75,12 +75,12 @@
   }
 
   .m-rule {
-    fill: var(--we-rule);
+    fill: #9aa3af;
     transition: opacity 0.15s;
   }
 
   .m-ai {
-    fill: var(--we-hi);
+    fill: var(--we-ink-soft);
     transition: opacity 0.15s;
   }
 
