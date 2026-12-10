@@ -23,14 +23,14 @@
 
 .gaze { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 16px; }
 .lanes { position: relative; isolation: isolate; min-height: clamp(228px, 36vh, 400px); overflow: hidden; container-type: inline-size; }
-.lanes::before, .lanes::after { content: ''; position: absolute; left: 58%; right: 0; border-top: 1px dashed #ffffff3a; }
+.lanes::before, .lanes::after { content: ''; position: absolute; left: 58%; right: 0; border-top: 1px dashed var(--we-line-strong); }
 .lanes::before { top: 25%; }
 .lanes::after { top: 78%; }
 .incoming, .upperLabel, .lowerLabel { position: absolute; color: var(--we-sub); font-size: 14px; }
 .incoming { left: 0; top: 44%; }
 .upperLabel { top: 8%; right: 0; color: var(--we-ink-soft); }
 .lowerLabel { top: 82%; right: 0; }
-.beam { position: absolute; width: 2px; left: 58%; top: 15%; height: 70%; background: linear-gradient(transparent, #fff 38% 60%, transparent); box-shadow: var(--we-glow); }
+.beam { position: absolute; width: 2px; left: 58%; top: 15%; height: 70%; background: linear-gradient(transparent, var(--we-hi) 38% 60%, transparent); }
 .beam svg { position: absolute; width: 30px; height: 18px; top: -8px; left: -14px; color: var(--we-hi); overflow: visible; }
 
 .caseDot, .ruleDot { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; }
@@ -39,7 +39,7 @@
 .caseDot:hover::after, .caseDot:focus-visible::after { scale: 1.3; }
 .caseDot[data-ai-only='true'] { color: var(--we-risk); }
 .overview[data-playing='true'] .caseDot[data-ai-only='true']::before { content: ''; position: absolute; width: 10px; height: 10px; border: 1px solid currentColor; border-radius: 50%; animation: ripple 2s ease-out infinite; }
-.ruleDot { top: 78%; width: 7px; height: 7px; background: var(--we-sub); }
+.ruleDot { top: 78%; width: 8px; height: 8px; background: var(--we-rule); }
 .particle { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: var(--we-sub); left: 0; opacity: 0; animation: approach calc(var(--stream-speed) * 3) linear infinite; animation-delay: calc(var(--index) * -.27s); }
 @keyframes ripple { from { scale: 1; opacity: .8; } to { scale: 2.7; opacity: 0; } }
 @keyframes approach { 10%, 70% { opacity: .6; } 100% { left: 58%; opacity: 0; } }

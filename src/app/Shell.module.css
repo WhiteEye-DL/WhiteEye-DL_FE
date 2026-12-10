@@ -15,8 +15,7 @@
   overflow-y: auto;
   padding: 18px 12px;
   border-right: 1px solid var(--we-line);
-  background: #ffffff06;
-  backdrop-filter: blur(20px);
+  background: var(--we-bg);
 }
 
 .brand {
@@ -62,7 +61,7 @@
 
 a.link:hover, .link[aria-current='page'] { background: var(--we-glass-hi); color: var(--we-hi); }
 .link[aria-current='page'] { font-weight: 700; }
-.link[aria-current='page'] svg { filter: drop-shadow(0 0 6px #ffffff91); }
+
 
 .link[aria-current='page']::before {
   content: '';
@@ -80,6 +79,7 @@ a.link:hover, .link[aria-current='page'] { background: var(--we-glass-hi); color
 .role { margin: auto 0 0; padding: 7px 10px; font-size: 13px; }
 
 .main {
+  background: var(--we-desk);
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   min-width: 0;
@@ -100,10 +100,11 @@ a.link:hover, .link[aria-current='page'] { background: var(--we-glass-hi); color
 .workspace {
   --paper: var(--we-surface);
   --paper-deep: var(--we-surface-2);
+  --seal-risk: var(--we-risk);
   --ink: var(--we-ink);
   --ink-2: var(--we-ink-soft);
   --wash: var(--we-label);
-  --wash-2: #ffffff33;
+  --wash-2: var(--we-line-strong);
   --hair: var(--we-line);
   --seal: var(--we-hi);
   --seal-deep: var(--we-ink-soft);

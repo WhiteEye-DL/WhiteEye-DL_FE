@@ -33,7 +33,7 @@
   background: var(--we-sub);
 }
 
-.pill[data-active='true']::before { background: var(--we-risk); box-shadow: 0 0 10px var(--we-risk); }
+.pill[data-active='true']::before { background: var(--we-risk); }
 
 .grafana {
   border: 1px solid var(--we-hi);
@@ -73,9 +73,8 @@
   min-height: 136px;
   padding: 14px 16px;
   border: 1px solid var(--we-line);
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--we-surface) 92%, transparent);
-  backdrop-filter: blur(22px);
+  border-radius: 12px;
+  background: var(--we-surface);
   animation: whiteeye-rise .55s var(--we-ease) both;
 }
 .kpi:nth-child(2) { animation-delay: .05s; }
@@ -124,7 +123,7 @@
 }
 .bucket { display: grid; grid-template-rows: 108px auto; text-align: center; }
 .barSlot { display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid var(--we-line); }
-.bar { width: 74%; border-radius: 3px 3px 0 0; background: var(--we-ink-soft); transform-origin: bottom; animation: grow .75s var(--we-ease) both; }
+.bar { width: 74%; border-radius: 3px 3px 0 0; background: var(--we-rule); transform-origin: bottom; animation: grow .75s var(--we-ease) both; }
 .bucket[data-over='true'] .bar { background: var(--we-risk); box-shadow: 0 0 7px var(--we-risk-soft); }
 .bucket[data-over='false'] + .bucket[data-over='true'] .barSlot { border-left: 1px dashed var(--we-risk); }
 .bin { padding-top: 4px; white-space: nowrap; }
@@ -135,7 +134,7 @@
 .alert time, .alert small { color: var(--we-sub); font-size: 14px; }
 .alert strong { font-size: 15px; font-weight: 650; }
 .alert small { display: block; overflow-wrap: anywhere; }
-.badge { background: var(--we-glass-hi); color: var(--we-ink-soft); padding: 3px 9px; border-radius: 6px; font-size: 14px; white-space: nowrap; }
+.badge { background: var(--we-ok-soft); color: var(--we-ok); padding: 3px 9px; border-radius: 6px; font-size: 14px; white-space: nowrap; }
 .badge[data-active='true'] { background: var(--we-risk-soft); color: var(--we-risk-ink); font-weight: 700; }
 .srOnly { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
 
