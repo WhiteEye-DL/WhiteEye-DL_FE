@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { grafanaUrl } from '../../app/Shell'
+import { Brand } from '../../app/Brand'
 import { Glass } from '../../ui/Glass'
 import {
   demoOpsSource, FRESHNESS_TARGET_SECONDS, OPS_REFRESH_MS, REVIEW_TARGET_SECONDS,
@@ -44,6 +45,7 @@ export function OpsPage() {
   return (
     <>
       <header className={styles.topbar}>
+        <Brand />
         <h1>운영 상태</h1>
         <p>재생 1회 기준 · 시연 데이터 · 5초마다 갱신</p>
         <div className={styles.actions}>
@@ -55,25 +57,25 @@ export function OpsPage() {
       </header>
       <div className={styles.content}>
         <dl className={styles.kpis} aria-label="주요 운영 지표">
-          <div className={styles.kpi + ' we-light'}>
+          <div className={styles.kpi}>
             <dt>신선도 오류 예산 남음 · SLO</dt>
             <dd className={styles.value}>{snapshot.freshnessBudget}<small>%</small></dd>
             <IrisGauge percent={snapshot.freshnessBudget} />
             <dd className={styles.state}>틱 99%가 {FRESHNESS_TARGET_SECONDS}초 이내 목표</dd>
           </div>
-          <div className={styles.kpi + ' we-light'}>
+          <div className={styles.kpi}>
             <dt>정합성</dt>
             <dd className={styles.value}>{reconcileCount}<small>건</small></dd>
             <Sparkline values={[0, 0]} max={1} />
             <dd className={styles.state}>누락 {snapshot.reconcile.missing} · 중복 {snapshot.reconcile.duplicate} · 예상 밖 {snapshot.reconcile.unexpected}</dd>
           </div>
-          <div className={styles.kpi + ' we-light'}>
+          <div className={styles.kpi}>
             <dt>Kafka 소비 그룹 lag</dt>
             <dd className={styles.value}>{lag}<small>개</small></dd>
             <Sparkline values={snapshot.transactionLag} max={Math.max(70, ...snapshot.transactionLag)} />
             <dd className={styles.state}>transactions {lag} · alerts {snapshot.alertLag}</dd>
           </div>
-          <div className={styles.kpi + ' we-light'}>
+          <div className={styles.kpi}>
             <dt>의견 저장 p95</dt>
             <dd className={styles.value}>{(p95 * 1000).toFixed(0)}<small>ms</small></dd>
             <Sparkline values={snapshot.reviewP95} max={Math.max(REVIEW_TARGET_SECONDS, ...snapshot.reviewP95)} warning={p95 > REVIEW_TARGET_SECONDS} />

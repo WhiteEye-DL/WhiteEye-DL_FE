@@ -4,11 +4,13 @@ import { screenHref, useHashRoute } from './app/useHashRoute'
 import { DAYS } from './data/sample'
 import { OpsPage } from './features/ops/OpsPage'
 import { FlowPage } from './features/flow/FlowPage'
+import { useFlowReplay } from './features/flow/useFlowReplay'
 import ReportReview from './views/ReportReview'
 import ReviewDesk from './views/ReviewDesk'
 
 export default function App() {
   const { screen, caseId, day, entryId } = useHashRoute()
+  const flowReplay = useFlowReplay()
   const [lastDay, setLastDay] = useState(DAYS[0].key)
   const requestedDay = DAYS.find((item) => item.key === day)
   const focusId = screen === 'today' ? entryId ?? caseId : caseId
@@ -29,8 +31,8 @@ export default function App() {
   }
 
   return (
-    <Shell screen={screen}>
-      {screen === 'flow' && <FlowPage onOpenReview={openReview} />}
+    <Shell screen={screen} reviewDay={flowReplay.day.key}>
+      {screen === 'flow' && <FlowPage onOpenReview={openReview} controls={flowReplay} />}
       {screen === 'today' && (
         <ReviewDesk key={dayKey} dayKey={dayKey} focusCase={focusId} onOpenReportReview={openReportReview} />
       )}

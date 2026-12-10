@@ -1,14 +1,15 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, renderHook, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Row } from '../src/api'
 import { DAYS } from '../src/data/sample'
 import { FlowOverview } from '../src/features/flow/FlowOverview'
+import { useFlowReplay } from '../src/features/flow/useFlowReplay'
 
 afterEach(cleanup)
 
-describe('시선과 파이프라인', () => {
+describe('레이더와 파이프라인', () => {
   const [day] = DAYS
   const sorted = [...day.cases].sort((a, b) => a.candidate.minute - b.candidate.minute)
 
@@ -37,13 +38,14 @@ describe('시선과 파이프라인', () => {
       amount_usd: 1234, payment_format: 'ACH', score: 2, rank: 1, criteria: [],
       cluster_id: null, rule_hits: [], review: null,
     }
+    const future: Row = { ...row, tx_id: '102', timestamp: '2022-09-07T09:00:01' }
     const alert: Row = {
       ...row, tx_id: '101', score: null, rank: null,
       rule_hits: [{ rule_id: 'R-01', reason: '금액 기준 초과' }],
     }
     render(
       <FlowOverview
-        replay={{ day: day.key, dayLabel: day.label, minute: 540, playing: false, speed: 10, processed: 1500, cases: [row], outOfListRules: [alert] }}
+        replay={{ day: day.key, dayLabel: day.label, minute: 540, playing: false, speed: 10, processed: 1500, cases: [row, future], outOfListRules: [alert] }}
         savedOpinions={0}
         onOpenCase={vi.fn()}
       />,
@@ -52,5 +54,37 @@ describe('시선과 파이프라인', () => {
     const lanes = screen.getByLabelText('처리한 거래와 검토 목록의 흐름')
     expect(within(lanes).getByRole('button', { name: '거래 100 오늘 검토 열기' })).toBeTruthy()
     expect(within(lanes).getByTitle('R-01')).toBeTruthy()
+    expect(within(lanes).queryByRole('button', { name: '거래 102 오늘 검토 열기' })).toBeNull()
+  })
+})
+
+describe('새 검토 경보', () => {
+  it('재생 시각을 처음 넘어선 거래를 모으고 이전 거래의 경보는 초기화 때 올리지 않는다', () => {
+    vi.useFakeTimers()
+    try {
+      const { result, unmount } = renderHook(() => useFlowReplay())
+      const day = result.current.day
+      const events = [
+        ...day.cases.map((entry) => ({ id: entry.id, minute: entry.candidate.minute })),
+        ...day.outOfListRules,
+      ]
+      const firstMinute = Math.min(...events.filter((entry) => entry.minute > 0).map((entry) => entry.minute))
+      const expected = events.filter((entry) => entry.minute === firstMinute).map((entry) => entry.id).sort()
+      expect(result.current.alerts).toEqual([])
+      act(() => result.current.restart(firstMinute - 1))
+      act(() => result.current.setPlaying(true))
+      act(() => { vi.advanceTimersByTime(100) })
+      expect(result.current.alerts.map((entry) => entry.id).sort()).toEqual(expected)
+      act(() => result.current.acknowledgeAlert(expected[0]))
+      expect(result.current.alerts.map((entry) => entry.id)).not.toContain(expected[0])
+      act(() => result.current.restart(firstMinute))
+      expect(result.current.alerts).toEqual([])
+      act(() => result.current.setPlaying(true))
+      act(() => { vi.advanceTimersByTime(100) })
+      expect(result.current.alerts.some((entry) => expected.includes(entry.id))).toBe(false)
+      unmount()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

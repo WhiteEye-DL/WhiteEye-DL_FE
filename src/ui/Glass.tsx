@@ -9,7 +9,7 @@ export function Glass({ title, detail, source, tone = 'light', children }: {
   children: ReactNode
 }) {
   return (
-    <section className={styles.panel + (tone === 'light' ? ' we-light' : '')} data-tone={tone}>
+    <section className={styles.panel} data-tone={tone}>
       <header className={styles.header}>
         <h2>{title}</h2>
         {detail && <span>{detail}</span>}
