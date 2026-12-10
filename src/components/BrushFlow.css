@@ -24,7 +24,7 @@
   .stroke.cand {
     stroke: var(--we-hi);
     stroke-width: 3.2;
-    filter: drop-shadow(0 0 5px #ffffff80);
+    filter: drop-shadow(0 0 5px var(--we-glow-color));
   }
 
   .when,
