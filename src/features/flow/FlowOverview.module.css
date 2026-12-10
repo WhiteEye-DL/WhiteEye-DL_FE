@@ -1,6 +1,7 @@
 .overview { display: grid; gap: 16px; }
 .overview[data-presenting='true'] .lanes { min-height: clamp(330px, 53vh, 600px); }
-.overview[data-presenting='true'] .tally dd:not(.aiCount) { font-size: clamp(30px, 4vw, 56px); }
+.overview[data-presenting='true'] .gaze { grid-template-columns: minmax(0, 1fr) minmax(190px, 24%); }
+.overview[data-presenting='true'] .tally dd:not(.aiCount) { font-size: clamp(30px, 3.2vw, 52px); }
 .overview[data-risk-passing='true'] .stages li[data-kind='selected'] .stage {
   border-color: var(--we-risk);
   box-shadow: 0 0 18px var(--we-risk-soft);
@@ -40,10 +41,10 @@
 .particle { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: var(--we-sub); left: 0; opacity: 0; animation: approach calc(var(--stream-speed) * 3) linear infinite; animation-delay: calc(var(--index) * -.27s); }
 @keyframes ripple { from { scale: 1; opacity: .8; } to { scale: 2.7; opacity: 0; } }
 @keyframes approach { 10%, 70% { opacity: .6; } 100% { left: 58%; opacity: 0; } }
-.tally { display: grid; align-content: start; gap: 8px; margin: 0; }
+.tally { display: grid; align-content: start; gap: 8px; margin: 0; min-width: 0; }
 .tally div { border-top: 1px solid var(--we-line); padding: 8px 0 10px; }
 .tally dt { font-size: 13px; color: var(--we-sub); }
-.tally dd { margin: 0; font-size: 26px; font-weight: 800; }
+.tally dd { margin: 0; font-size: 26px; font-weight: 800; overflow-wrap: anywhere; }
 .tally .aiCount { color: var(--we-risk-ink); font-size: 13px; font-weight: 600; }
 
 .caseDot[data-arriving='true'] { animation: emerge .65s var(--we-ease) both; }

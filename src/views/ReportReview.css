@@ -258,6 +258,7 @@
 
   .cf-criteria small {
     color: var(--wash);
+    font-size: 13px;
     font-variant-numeric: tabular-nums;
   }
 
@@ -742,7 +743,7 @@
 
   .role-box .rk {
     display: block;
-    font-size: 11px;
+    font-size: 13px;
     color: var(--wash);
   }
 
