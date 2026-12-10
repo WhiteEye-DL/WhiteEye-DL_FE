@@ -4,6 +4,7 @@ import { DAYS, SPEEDS, hhmm, processedUntil, usd } from '../../data/sample'
 import { useReviewLog } from '../../store/reviews'
 import { Glass } from '../../ui/Glass'
 import { FlowOverview } from './FlowOverview'
+import { toReplayRow, toReviewView } from './replayRows'
 import styles from './FlowPage.module.css'
 
 const TICK_MS = 100
@@ -80,12 +81,17 @@ export function FlowPage({ onOpenReview }: {
     })),
   ].filter((entry) => entry.minute <= minute).sort((a, b) => b.minute - a.minute).slice(0, 60)
 
-  const caseIds = new Set(day.cases.map((entry) => entry.case_id))
-  const savedOpinions = Object.entries(reviews).reduce((count, [caseId, log]) =>
-    count + (caseIds.has(caseId) ? log.length : 0), 0)
+  const savedOpinions = useMemo(() => {
+    const cases = new Map(day.cases.map((entry) => [entry.case_id, toReplayRow(entry, day.key)]))
+    return Object.entries(reviews).reduce((count, [caseId, history]) => {
+      const row = cases.get(caseId)
+      return row ? count + history.filter((review) => toReviewView(review, row) !== null).length : count
+    }, 0)
+  }, [day, reviews])
   const seconds = Math.min(59, Math.floor((minute - Math.floor(minute)) * 60))
   const clock = hhmm(minute) + ':' + String(seconds).padStart(2, '0')
   const replay = {
+    day: day.key,
     dayLabel: day.label,
     minute,
     speed,

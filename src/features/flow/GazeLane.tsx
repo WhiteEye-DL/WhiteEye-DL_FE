@@ -1,12 +1,12 @@
 import type { CSSProperties } from 'react'
-import type { OutOfListRuleAlert, UnifiedCase } from '../../types'
+import type { ReplayRowView } from './replayRows'
 import { Glass } from '../../ui/Glass'
 import { EyeMark } from '../../ui/WhiteEye'
 import styles from './FlowOverview.module.css'
 
 export function GazeLane({ visibleCases, visibleAlerts, aiOnlyCount, processed, minute, speed, playing, onOpenCase }: {
-  visibleCases: UnifiedCase[]
-  visibleAlerts: OutOfListRuleAlert[]
+  visibleCases: ReplayRowView[]
+  visibleAlerts: ReplayRowView[]
   aiOnlyCount: number
   processed: number
   minute: number
@@ -16,7 +16,7 @@ export function GazeLane({ visibleCases, visibleAlerts, aiOnlyCount, processed, 
 }) {
   const number = (value: number) => value.toLocaleString('ko-KR')
   const plottedCases = [...visibleCases].sort((a, b) => a.candidate.minute - b.candidate.minute).slice(-12)
-  const plottedAlerts = [...visibleAlerts].sort((a, b) => a.minute - b.minute).slice(-12)
+  const plottedAlerts = [...visibleAlerts].sort((a, b) => a.candidate.minute - b.candidate.minute).slice(-12)
   const position = (index: number, size: number) => 59 + ((index + 1) / (size + 1)) * 39
 
   return (

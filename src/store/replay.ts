@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { replaySocketUrl } from '../api'
 import type { Snapshot } from '../api'
 
 type Socket = Pick<WebSocket, 'onopen' | 'onmessage' | 'onclose' | 'close'>
@@ -41,8 +42,7 @@ export function createReplayStore() {
 
   function connect(factory: SocketFactory = (url) => new WebSocket(url)) {
     stopConnection?.()
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
-    const url = `${protocol}//${window.location.host}/ws/replay`
+    const url = replaySocketUrl()
     let socket: Socket | undefined
     let retry: ReturnType<typeof setTimeout> | undefined
     let delay = 1000
