@@ -74,7 +74,7 @@ export function Shell({ screen, children }: { screen: Screen; children: ReactNod
         <p className={styles.role}>담당자로 보는 중</p>
       </aside>
       <main className={styles.main} aria-label={labels[screen]}>
-        {screen === 'ops' ? children : (
+        {screen === 'ops' || screen === 'flow' ? children : (
           <>
             <header className={styles.header}>
               <h1>{labels[screen]}</h1>

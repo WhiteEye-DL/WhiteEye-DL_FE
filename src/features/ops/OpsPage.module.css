@@ -125,7 +125,8 @@
 .bucket { display: grid; grid-template-rows: 108px auto; text-align: center; }
 .barSlot { display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid var(--we-line); }
 .bar { width: 74%; border-radius: 3px 3px 0 0; background: #f2f3f5d9; transform-origin: bottom; animation: grow .75s var(--we-ease) both; }
-.bucket[data-over='true'] .bar { background: var(--we-risk); }
+.bucket[data-over='true'] .bar { background: var(--we-risk); box-shadow: 0 0 7px var(--we-risk-soft); }
+.bucket[data-over='false'] + .bucket[data-over='true'] .barSlot { border-left: 1px dashed var(--we-risk); }
 .bin { padding-top: 4px; white-space: nowrap; }
 @keyframes grow { from { transform: scaleY(0); } }
 
