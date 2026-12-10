@@ -2,9 +2,8 @@
   min-width: 0;
   padding: 14px 16px;
   border: 1px solid var(--we-line);
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--we-surface) 92%, transparent);
-  backdrop-filter: blur(22px) saturate(1.2);
+  border-radius: 6px;
+  background: var(--we-surface);
   box-shadow: inset 0 1px 0 var(--we-line-soft);
   animation: whiteeye-rise .55s var(--we-ease) both;
 }

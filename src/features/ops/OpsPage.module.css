@@ -73,9 +73,8 @@
   min-height: 136px;
   padding: 14px 16px;
   border: 1px solid var(--we-line);
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--we-surface) 92%, transparent);
-  backdrop-filter: blur(22px);
+  border-radius: 6px;
+  background: var(--we-surface);
   animation: whiteeye-rise .55s var(--we-ease) both;
 }
 .kpi:nth-child(2) { animation-delay: .05s; }
@@ -91,12 +90,12 @@
 .iris { width: 58px; height: 58px; position: absolute; right: 16px; top: 33px; }
 .iris circle { fill: none; stroke-width: 4.5; }
 .gaugeTrack { stroke: var(--we-line); }
-.gaugeFill { stroke: var(--we-hi); stroke-linecap: round; transform: rotate(-90deg); transform-origin: center; filter: drop-shadow(0 0 5px var(--we-glow-color)); }
+.gaugeFill { stroke: var(--we-accent); stroke-linecap: round; transform: rotate(-90deg); transform-origin: center; }
 .gaugeEye { fill: var(--we-glass-hi); stroke: var(--we-line-strong); }
 
 .spark { width: 100%; height: 28px; display: block; overflow: visible; }
-.spark polygon { fill: var(--we-glass); }
-.spark polyline { fill: none; stroke: var(--we-hi); stroke-width: 1.6; stroke-linejoin: round; }
+.spark polygon { fill: var(--we-accent-soft); }
+.spark polyline { fill: none; stroke: var(--we-accent); stroke-width: 1.6; stroke-linejoin: round; }
 .spark polyline.over { stroke: var(--we-risk); }
 .charts { display: grid; grid-template-columns: 1.24fr 1fr; gap: 14px; }
 
@@ -111,7 +110,7 @@
 .axis, .legend, .bin { color: var(--we-sub); font-size: 14px; }
 .plot { border-bottom: 1px solid var(--we-line); background: repeating-linear-gradient(to bottom, var(--we-line-soft) 0 1px, transparent 1px 50%); }
 .plot .spark { height: 100%; }
-.plot polyline { filter: drop-shadow(0 0 5px var(--we-glow-color)); }
+.plot polyline { filter: drop-shadow(0 0 5px #3fb8dc80); }
 .legend { grid-column: 2; display: flex; justify-content: space-between; padding-top: 4px; }
 
 .histogram {
@@ -124,7 +123,7 @@
 }
 .bucket { display: grid; grid-template-rows: 108px auto; text-align: center; }
 .barSlot { display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid var(--we-line); }
-.bar { width: 74%; border-radius: 3px 3px 0 0; background: var(--we-ink-soft); transform-origin: bottom; animation: grow .75s var(--we-ease) both; }
+.bar { width: 74%; border-radius: 3px 3px 0 0; background: var(--we-accent); transform-origin: bottom; animation: grow .75s var(--we-ease) both; }
 .bucket[data-over='true'] .bar { background: var(--we-risk); box-shadow: 0 0 7px var(--we-risk-soft); }
 .bucket[data-over='false'] + .bucket[data-over='true'] .barSlot { border-left: 1px dashed var(--we-risk); }
 .bin { padding-top: 4px; white-space: nowrap; }

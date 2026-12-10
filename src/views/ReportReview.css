@@ -14,7 +14,7 @@
     background: var(--we-panel);
     margin: 18px 24px 0;
     border: 1px solid var(--we-line);
-    border-radius: 16px;
+    border-radius: 6px;
     backdrop-filter: blur(18px);
   }
 
@@ -135,7 +135,7 @@
   .rcard {
     padding: 16px 17px;
     border: 1px solid var(--we-line);
-    border-radius: 16px;
+    border-radius: 6px;
     background: var(--we-panel);
     backdrop-filter: blur(18px);
   }

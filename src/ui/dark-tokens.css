@@ -1,23 +1,27 @@
 .whiteeye-dark {
-  /* 어둠 속 흰 눈 — 검은 바탕에 흰 빛. 침침함을 덜려고
-     ① 바탕을 순검정 대신 아주 옅게 띄우고 ② 패널을 바탕보다 한 단계 밝게 ③ 글씨를 한 단계 밝게 둔다. */
-  --we-bg: #0d0e11;
-  --we-surface: #17191e;     /* 패널 — 바탕과 구분되게 한 단계 위 */
-  --we-surface-2: #1e2127;   /* 패널 속 칸 */
-  --we-ink: #f3f5f8;         /* 본문 */
-  --we-ink-soft: #dde1e7;
-  --we-label: #cbd0d8;       /* 이름표 · 보조 값 */
-  --we-sub: #a9b0bb;         /* 안내 문구 */
-  --we-line: #ffffff24;
-  --we-line-soft: #ffffff10;
-  --we-line-strong: #ffffff42;
-  --we-glass: #ffffff0a;
-  --we-glass-hi: #ffffff1a;
-  --we-select: #ffffff17;
+  /* 검은 바탕 + 차콜 상자 + 청록 포인트.
+     바탕은 검정, 상자는 차콜로 한 단계 띄워 칸이 또렷하게 보이게 한다.
+     청록은 그래프 · 진행 같은 데이터에, 빨강은 위험에만, 흰 빛은 백안 눈과 지금 보는 것에만 쓴다. */
+  --we-bg: #0c0c0d;          /* 대시보드 바탕 */
+  --we-rail: #161617;        /* 사이드바 */
+  --we-surface: #252527;     /* 상자 — 차콜 */
+  --we-surface-2: #2e2e31;   /* 상자 속 칸 · 표 머리 */
+  --we-ink: #f4f4f5;
+  --we-ink-soft: #dcdcdf;
+  --we-label: #c6c6cb;
+  --we-sub: #a3a3aa;
+  --we-line: #ffffff1c;
+  --we-line-soft: #ffffff0d;
+  --we-line-strong: #ffffff38;
+  --we-glass: #ffffff08;
+  --we-glass-hi: #ffffff14;
+  --we-select: #ffffff12;
   --we-panel: var(--we-surface);
   --we-hi: #ffffff;
   --we-glow-color: #ffffffb3;
   --we-glow: 0 0 14px #ffffff66;
+  --we-accent: #3fb8dc;      /* 청록 — 데이터 포인트 */
+  --we-accent-soft: #3fb8dc26;
   --we-risk: #ff5a4e;
   --we-risk-ink: #ff9e95;
   --we-risk-soft: #ff5a4e24;

@@ -8,7 +8,7 @@
 }
 .stages { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 24px; padding: 6px 0 11px; margin: 0; list-style: none; text-align: center; }
 .stages li { position: relative; min-width: 0; }
-.stage { position: relative; padding: 9px 4px; display: grid; gap: 2px; border: 1px solid var(--we-line-strong); border-radius: 10px; background: var(--we-glass); }
+.stage { position: relative; padding: 9px 4px; display: grid; gap: 2px; border: 1px solid var(--we-line-strong); border-radius: 4px; background: var(--we-surface-2); }
 .stages li[data-kind='kafka'] .stage { border-style: dashed; }
 .stages li[data-kind='selected'] .stage { border-color: var(--we-hi); box-shadow: var(--we-glow); }
 .stages small { display: block; font-size: 14px; color: var(--we-sub); }
