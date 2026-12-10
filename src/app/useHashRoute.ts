@@ -12,9 +12,12 @@ function getHash() {
   return window.location.hash
 }
 
-export function screenHref(screen: Screen, caseId?: string | null, day?: string) {
+export function screenHref(screen: Screen, caseId?: string | null, day?: string, entryId?: string) {
   const target = caseId ? '/' + encodeURIComponent(caseId) : ''
-  const query = day ? '?' + new URLSearchParams({ day }) : ''
+  const params = new URLSearchParams()
+  if (day) params.set('day', day)
+  if (entryId) params.set('entry', entryId)
+  const query = params.size ? '?' + params.toString() : ''
   return '#/' + screen + target + query
 }
 
@@ -31,5 +34,6 @@ export function useHashRoute() {
       // 잘못 인코딩된 상세 링크는 해당 화면의 기본 목록을 연다.
     }
   }
-  return { screen, caseId, day: new URLSearchParams(query).get('day') }
+  const params = new URLSearchParams(query)
+  return { screen, caseId, day: params.get('day'), entryId: params.get('entry') }
 }

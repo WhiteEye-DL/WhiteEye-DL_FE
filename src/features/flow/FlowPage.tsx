@@ -11,7 +11,7 @@ const DAY_END = 1440
 const INITIAL_MINUTE = 9 * 60
 
 export function FlowPage({ onOpenReview }: {
-  onOpenReview: (day: string, caseId: string | null) => void
+  onOpenReview: (day: string, entryId: string | null) => void
 }) {
   const [dayKey, setDayKey] = useState(DAYS[0].key)
   const day = DAYS.find((entry) => entry.key === dayKey) ?? DAYS[0]
@@ -38,7 +38,6 @@ export function FlowPage({ onOpenReview }: {
 
   const caseEvents = useMemo(() => day.cases.map((entry) => ({
     id: entry.id,
-    caseId: entry.case_id,
     minute: entry.candidate.minute,
     amount: entry.candidate.usd,
     text: entry.headline,
@@ -49,6 +48,7 @@ export function FlowPage({ onOpenReview }: {
   const ruleEvents = useMemo(() => [
     ...day.outOfListRules.map((entry) => ({
       id: entry.id,
+      reviewId: entry.id,
       minute: entry.minute,
       amount: entry.txn.usd,
       text: entry.rule_hits.map(({ reason_text }) => reason_text).join(' · '),
@@ -56,6 +56,7 @@ export function FlowPage({ onOpenReview }: {
     })),
     ...caseEvents.filter((entry) => entry.ruleIds).map((entry) => ({
       id: 'hit-' + entry.id,
+      reviewId: entry.id,
       minute: entry.minute,
       amount: entry.amount,
       text: entry.text,
@@ -67,6 +68,7 @@ export function FlowPage({ onOpenReview }: {
     ...caseEvents.map((entry) => ({
       ...entry,
       key: 'case-' + entry.id,
+      reviewId: entry.id,
       label: closed ? '상위 K' : '잠정 상위',
       detail: entry.score.toFixed(2),
     })),
@@ -75,7 +77,6 @@ export function FlowPage({ onOpenReview }: {
       key: 'rule-' + entry.id,
       label: '규칙',
       detail: entry.ruleIds,
-      caseId: null,
     })),
   ].filter((entry) => entry.minute <= minute).sort((a, b) => b.minute - a.minute).slice(0, 60)
 
@@ -122,7 +123,7 @@ export function FlowPage({ onOpenReview }: {
           replay={replay}
           savedOpinions={savedOpinions}
           presenting={presenting}
-          onOpenCase={(caseId) => onOpenReview(day.key, caseId)}
+          onOpenCase={(id) => onOpenReview(day.key, id)}
         />
 
         <div className={styles.toolbar}>
@@ -163,11 +164,9 @@ export function FlowPage({ onOpenReview }: {
                         <td>{usd(entry.amount)}</td>
                         <td>{entry.detail}</td>
                         <td className={styles.detailCell}>
-                          {entry.caseId ? (
-                            <button type="button" className={styles.caseLink} onClick={() => onOpenReview(day.key, entry.caseId)}>
-                              {entry.text} ↗
-                            </button>
-                          ) : entry.text}
+                          <button type="button" className={styles.caseLink} onClick={() => onOpenReview(day.key, entry.reviewId)}>
+                            {entry.text || '거래 열기'} ↗
+                          </button>
                         </td>
                       </tr>
                     ))}

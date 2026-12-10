@@ -135,14 +135,24 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
 
   useLayoutEffect(() => {
     const d = DAYS.find((x) => x.key === dayKey) ?? DAYS[0]
-    setTab('unified')
     if (focusCase) {
-      const matched = d.cases.find((c) => c.id === focusCase || c.case_id === focusCase)
+      const rule = d.outOfListRules.find((entry) => entry.id === focusCase)
+      if (rule) {
+        setQuery('')
+        setTab('out_of_list')
+        setSelectedId(rule.id)
+        return
+      }
+      const matched = d.cases.find((entry) => entry.id === focusCase)
+        ?? d.cases.find((entry) => entry.case_id === focusCase)
       if (matched) {
+        setQuery('')
+        setTab('unified')
         setSelectedId(matched.id)
         return
       }
     }
+    setTab('unified')
     const first = buildUnifiedList(d.cases, 'unified', sort, grouped, '', reviews)[0]
     setSelectedId(first?.id ?? null)
   }, [dayKey, focusCase])
