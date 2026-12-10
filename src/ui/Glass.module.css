@@ -1,0 +1,26 @@
+.panel {
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--we-line);
+  border-radius: 16px;
+  background: linear-gradient(var(--we-glass), var(--we-glass)), #08090c80;
+  backdrop-filter: blur(22px) saturate(1.2);
+  box-shadow: inset 0 1px 0 var(--we-line-soft);
+  animation: whiteeye-rise .55s var(--we-ease) both;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 0 0 12px;
+}
+
+.header h2 { color: var(--we-ink); margin: 0; font-size: 16px; }
+.header span, .header small { color: var(--we-sub); font-size: 13px; }
+.source { margin-left: auto; overflow-wrap: anywhere; }
+
+@media (prefers-reduced-motion: reduce) {
+  .panel { animation: none; }
+}

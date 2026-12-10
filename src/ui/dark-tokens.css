@@ -1,0 +1,32 @@
+.whiteeye-dark {
+  --we-bg: #08090c;
+  --we-ink: #f2f3f5;
+  --we-ink-soft: #c9cdd4;
+  --we-sub: #8f96a1;
+  --we-line: #ffffff17;
+  --we-line-soft: #ffffff0d;
+  --we-glass: #ffffff09;
+  --we-glass-hi: #ffffff12;
+  --we-hi: #fff;
+  --we-risk: #ff5a4e;
+  --we-risk-ink: #ff9e95;
+  --we-risk-soft: #ff5a4e24;
+  --we-glow: 0 0 18px #ffffff60;
+  --we-ease: cubic-bezier(.22, .8, .24, 1);
+
+  color-scheme: dark;
+  color: var(--we-ink);
+  background: var(--we-bg);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.whiteeye-dark :focus-visible {
+  outline: 2px solid var(--we-hi);
+  outline-offset: 3px;
+}
+
+@keyframes whiteeye-rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}

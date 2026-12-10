@@ -1,0 +1,53 @@
+.overview { display: grid; gap: 16px; }
+.stages { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 24px; padding: 6px 0 0; margin: 0; list-style: none; text-align: center; }
+.stages li { position: relative; min-width: 0; }
+.stage { position: relative; padding: 9px 4px; display: grid; gap: 2px; border: 1px solid #ffffff32; border-radius: 10px; background: var(--we-glass); }
+.stages li[data-kind='kafka'] .stage { border-style: dashed; }
+.stages li[data-kind='selected'] .stage { border-color: var(--we-hi); box-shadow: var(--we-glow); }
+.stages small { display: block; font-size: 13px; color: var(--we-sub); }
+.stage strong { font-size: 15px; overflow-wrap: anywhere; }
+.metric { display: block; margin-top: 8px; color: var(--we-ink); font-size: 15px; }
+.metric[data-warning='true'] { color: var(--we-risk-ink); }
+.stages li:not(:last-child) .stage::before { content: ''; position: absolute; top: 50%; left: 100%; width: 26px; height: 1px; background: #ffffff37; }
+.overview[data-playing='true'] .stages li:not(:last-child) .stage::after { content: ''; position: absolute; width: 5px; height: 5px; border-radius: 50%; background: var(--we-ink-soft); top: calc(50% - 2px); left: 100%; box-shadow: 0 0 5px #ffffff88; animation: wire var(--stream-speed) linear infinite; }
+@keyframes wire { to { transform: translateX(24px); } }
+
+.gaze { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 16px; }
+.lanes { position: relative; isolation: isolate; min-height: 215px; overflow: hidden; }
+.lanes::before, .lanes::after { content: ''; position: absolute; left: 58%; right: 0; border-top: 1px dashed #ffffff3a; }
+.lanes::before { top: 25%; }
+.lanes::after { top: 78%; }
+.incoming, .upperLabel, .lowerLabel { position: absolute; color: var(--we-sub); font-size: 13px; }
+.incoming { left: 0; top: 44%; }
+.upperLabel { top: 8%; right: 0; color: var(--we-ink-soft); }
+.lowerLabel { top: 82%; right: 0; }
+.beam { position: absolute; width: 2px; left: 58%; top: 15%; height: 70%; background: linear-gradient(transparent, #fff 38% 60%, transparent); box-shadow: var(--we-glow); }
+.beam svg { position: absolute; width: 30px; height: 18px; top: -8px; left: -14px; color: var(--we-hi); overflow: visible; }
+
+.caseDot, .ruleDot { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; }
+.caseDot { top: 25%; z-index: 1; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; background: none; border: 0; color: var(--we-hi); cursor: pointer; }
+.caseDot::after { content: ''; width: 9px; height: 9px; background: currentColor; border-radius: 50%; box-shadow: 0 0 9px currentColor; }
+.caseDot:hover::after, .caseDot:focus-visible::after { scale: 1.3; }
+.caseDot[data-ai-only='true'] { color: var(--we-risk); }
+.overview[data-playing='true'] .caseDot[data-ai-only='true']::before { content: ''; position: absolute; width: 10px; height: 10px; border: 1px solid currentColor; border-radius: 50%; animation: ripple 2s ease-out infinite; }
+.ruleDot { top: 78%; width: 7px; height: 7px; background: var(--we-sub); }
+.particle { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: var(--we-sub); left: 0; opacity: 0; animation: approach calc(var(--stream-speed) * 3) linear infinite; animation-delay: calc(var(--index) * -.27s); }
+@keyframes ripple { from { scale: 1; opacity: .8; } to { scale: 2.7; opacity: 0; } }
+@keyframes approach { 10%, 70% { opacity: .6; } 100% { left: 58%; opacity: 0; } }
+.tally { display: grid; align-content: start; gap: 8px; margin: 0; }
+.tally div { border-top: 1px solid var(--we-line); padding: 6px 0 0; }
+.tally dt { font-size: 13px; color: var(--we-sub); }
+.tally dd { margin: 0; font-size: 26px; font-weight: 800; }
+
+@media (max-width: 970px) {
+  .stages { gap: 10px; }
+  .stages li:not(:last-child) .stage::before, .stages li:not(:last-child) .stage::after { display: none; }
+}
+@media (max-width: 650px) {
+  .stages { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .gaze { grid-template-columns: 1fr; }
+  .tally { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .particle, .overview[data-playing='true'] .stages li:not(:last-child) .stage::after, .overview[data-playing='true'] .caseDot[data-ai-only='true']::before { display: none; }
+}
