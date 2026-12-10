@@ -1,0 +1,88 @@
+.overview { display: grid; gap: 16px; min-width: 0; }
+.dashboard {
+  display: grid;
+  grid-template-columns: minmax(210px, .9fr) minmax(310px, 1.6fr) minmax(210px, .85fr);
+  grid-template-areas: "feed radar queue" "feed chart queue";
+  gap: 12px;
+  min-width: 0;
+}
+.dashboard[data-feed='false'] {
+  grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr);
+  grid-template-areas: "radar queue" "chart queue";
+}
+.feed { grid-area: feed; min-width: 0; }
+.radarPanel { grid-area: radar; min-width: 0; }
+.queuePanel { grid-area: queue; min-width: 0; }
+.chart { grid-area: chart; min-width: 0; }
+.feed > section, .queuePanel > section { height: 100%; }
+.chart :global(.hc) { margin: 0; }
+.chart :global(.hc .m-ai), .chart :global(.hc .sw.ai) { fill: var(--we-risk); background-color: var(--we-risk); }
+.queueList { display: grid; gap: 8px; max-height: 540px; overflow: auto; padding: 2px; }
+.queueCard {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 5px 8px;
+  min-width: 0;
+  padding: 9px 11px;
+  text-align: left;
+  cursor: pointer;
+  color: var(--we-ink);
+  background: var(--we-surface-2);
+  border: 1px solid var(--we-line);
+  border-radius: 5px;
+}
+.queueCard::before {
+  content: '';
+  position: absolute;
+  inset: 8px auto 8px 2px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--we-accent);
+  box-shadow: 0 0 7px var(--we-accent);
+  opacity: 0;
+  transition: opacity .16s;
+}
+.queueCard:is(:hover, :focus-visible) { border-color: var(--we-accent); outline-offset: -2px; }
+.queueCard:is(:hover, :focus-visible)::before { opacity: 1; }
+.queueCard strong { font-size: 15px; color: var(--we-accent); }
+.cardAmount { font-weight: 750; overflow-wrap: anywhere; }
+.cardMeta { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 5px; color: var(--we-label); font-size: 13px; }
+.ruleBadge, .aiBadge { padding: 1px 5px; border-radius: 3px; background: var(--we-glass-hi); }
+.aiBadge { color: var(--we-risk-ink); background: var(--we-risk-soft); }
+.empty { margin: 0; color: var(--we-sub); font-size: 14px; }
+
+.tally { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; align-self: center; margin: 0; background: var(--we-line); border: 1px solid var(--we-line); border-radius: 6px; overflow: hidden; }
+.tally > div { min-width: 0; padding: 9px 11px; background: var(--we-surface); }
+.tally dt { font-size: 13px; color: var(--we-label); }
+.tally dd { margin: 2px 0 0; font-size: clamp(17px, 1.8vw, 22px); font-weight: 750; overflow-wrap: anywhere; }
+.overview[data-presenting='true'] .tally dd { font-size: clamp(17px, 2.6vw, 30px); }
+
+.stages { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 24px; padding: 6px 0 11px; margin: 0; list-style: none; text-align: center; container-type: inline-size; }
+.stages li { position: relative; min-width: 0; }
+.stage { position: relative; padding: 9px 4px; display: grid; gap: 2px; border: 1px solid var(--we-line-strong); border-radius: 4px; background: var(--we-surface-2); }
+.stages li[data-kind='kafka'] .stage { border-style: dashed; }
+.stages li[data-kind='selected'] .stage { border-color: var(--we-hi); box-shadow: var(--we-glow); }
+.stages small { display: block; font-size: 14px; color: var(--we-sub); }
+.stage strong { font-size: clamp(13px, 2.1cqw, 16px); overflow-wrap: anywhere; }
+.metric { display: block; margin-top: 8px; color: var(--we-ink); font-size: 16px; }
+.metric[data-warning='true'] { color: var(--we-risk-ink); }
+.stages li:not(:last-child) .stage::before { content: ''; position: absolute; top: 50%; left: 100%; width: 26px; height: 1px; background: var(--we-line-strong); }
+.overview[data-playing='true'] .stages li:not(:last-child) .stage::after { content: ''; position: absolute; width: 5px; height: 5px; border-radius: 50%; background: var(--we-ink-soft); top: calc(50% - 2px); left: 100%; box-shadow: 0 0 5px var(--we-glow-color); animation: wire var(--stream-speed) linear infinite; }
+@keyframes wire { to { transform: translateX(24px); } }
+
+@media (max-width: 1100px) {
+  .dashboard { grid-template-columns: minmax(0, 1.45fr) minmax(200px, 1fr); grid-template-areas: "radar queue" "chart queue" "feed feed"; }
+}
+@media (max-width: 660px) {
+  .dashboard, .dashboard[data-feed='false'] { grid-template-columns: minmax(0, 1fr); grid-template-areas: "radar" "queue" "chart" "feed"; }
+  .queueList { max-height: 320px; }
+  .tally { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stages { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .stages li .stage::before, .stages li .stage::after { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .overview[data-playing='true'] .stages li .stage::after { animation: none; }
+  .queueCard::before { transition: none; }
+}

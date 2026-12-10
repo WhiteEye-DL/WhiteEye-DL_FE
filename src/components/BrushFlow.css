@@ -1,16 +1,20 @@
-/* 돈이 움직인 순서 (붓 획) */
+/* 돈이 움직인 순서 */
 
 .brushflow {
   & {
     width: 100%;
+    /* 그래프가 넓어져도 글씨가 지나치게 커지지 않게 폭을 묶는다 (글씨는 14 ~ 19px로 보임) */
+    max-width: 440px;
+    margin-inline: auto;
+    display: block;
     height: auto;
     overflow: visible;
   }
 
   .stroke {
     fill: none;
-    stroke: var(--ink);
-    stroke-width: 3.4;
+    stroke: var(--we-sub);
+    stroke-width: 2.5;
     stroke-linecap: round;
     stroke-dasharray: 1;
     stroke-dashoffset: 1;
@@ -18,32 +22,15 @@
   }
 
   .stroke.cand {
-    stroke: var(--seal);
-    stroke-width: 4.6;
-  }
-
-  .when,
-  .amt {
-    opacity: 0;
-    animation: bleed 0.3s var(--ease-ink) calc(var(--d) + 0.2s) forwards;
-  }
-
-  .when {
-    font-family: var(--serif);
-    font-size: 17px;
-    font-weight: 700;
-    fill: var(--ink);
-  }
-
-  .amt {
-    font-size: 16px;
-    fill: var(--wash);
+    stroke: var(--we-hi);
+    stroke-width: 3.2;
+    filter: drop-shadow(0 0 5px var(--we-glow-color));
   }
 
   .blot {
-    fill: var(--paper);
-    stroke: var(--ink);
-    stroke-width: 2.4;
+    fill: var(--paper-deep);
+    stroke: var(--we-ink-soft);
+    stroke-width: 1.5;
   }
 
   .node {
@@ -54,23 +41,60 @@
   }
 
   .acct {
-    font-size: 16px;
+    font-size: 19px;
     font-weight: 700;
     fill: var(--ink);
     font-variant-numeric: tabular-nums;
   }
   &.instant .stroke,
-  &.instant .when,
-  &.instant .amt,
   &.instant .node {
     animation: none;
     opacity: 1;
     stroke-dashoffset: 0;
   }
+
+  .step {
+    opacity: 0;
+    animation: bleed 0.3s var(--ease-ink) calc(var(--d) + 0.2s) forwards;
+  }
+
+  .step circle {
+    fill: var(--paper);
+    stroke: var(--we-line-strong);
+    stroke-width: 1.5;
+  }
+
+  .step text {
+    font-size: 18px;
+    font-weight: 800;
+    fill: var(--ink);
+  }
+
+  .step.cand circle {
+    fill: var(--ink);
+    stroke: var(--ink);
+  }
+
+  .step.cand text {
+    fill: var(--paper);
+  }
+
+  &.instant .step {
+    animation: none;
+    opacity: 1;
+  }
 }
 
 @keyframes draw {
   to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brushflow :is(.stroke, .node, .step) {
+    animation: none;
+    opacity: 1;
     stroke-dashoffset: 0;
   }
 }

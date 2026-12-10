@@ -39,8 +39,9 @@ export default function BrushFlow({ candidate, evidence, instant = false }: Prop
       t,
       order: i,
       d: `M${a.x},${a.y} Q${mx + (dx / len) * bend},${my + (dy / len) * bend} ${b.x},${b.y}`,
-      lx: mx + (dx / len) * (bend + 18),
-      ly: my + (dy / len) * (bend + 18),
+      // 선 위 가운데(휜 곡선의 꼭짓점 근처)에 순서 번호를 단다
+      lx: mx + (dx / len) * (bend / 2),
+      ly: my + (dy / len) * (bend / 2),
       isCandidate: t.id === candidate.id,
     }
   })
@@ -71,16 +72,15 @@ export default function BrushFlow({ candidate, evidence, instant = false }: Prop
             d={e.d}
             pathLength={1}
             className={`stroke${e.isCandidate ? ' cand' : ''}`}
-            filter="url(#brush)"
             markerEnd={e.isCandidate ? 'url(#tip-red)' : 'url(#tip)'}
             data-order={e.order}
           />
-          <text x={e.lx} y={e.ly - 8} className="when" textAnchor="middle">
-            {e.order + 1}. {hhmm(e.t.minute)}
-          </text>
-          <text x={e.lx} y={e.ly + 12} className="amt" textAnchor="middle">
-            {usd(e.t.usd)}
-          </text>
+          {/* 시각 · 금액은 옆 「돈이 움직인 순서」 표에 있다. 그래프에는 순서 번호만 둬서 글자가 겹치지 않게 한다. */}
+          <g className={`step${e.isCandidate ? ' cand' : ''}`}>
+            <title>{`${e.order + 1}. ${hhmm(e.t.minute)} ${e.t.from} → ${e.t.to} ${usd(e.t.usd)}`}</title>
+            <circle cx={e.lx} cy={e.ly} r={16} />
+            <text x={e.lx} y={e.ly + 6} textAnchor="middle">{e.order + 1}</text>
+          </g>
         </g>
       ))}
 

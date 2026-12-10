@@ -1,77 +1,43 @@
 import { useState } from 'react'
-import FlowScroll from './views/FlowScroll'
+import { Shell } from './app/Shell'
+import { screenHref, useHashRoute } from './app/useHashRoute'
+import { DAYS } from './data/sample'
+import { OpsPage } from './features/ops/OpsPage'
+import { FlowPage } from './features/flow/FlowPage'
+import { useFlowReplay } from './features/flow/useFlowReplay'
 import ReportReview from './views/ReportReview'
 import ReviewDesk from './views/ReviewDesk'
-import './App.css'
-
-type Screen = 'flow' | 'today' | 'report'
-
-const complianceUrl = import.meta.env.VITE_GRAFANA_URL?.trim()
-const MENU: { key: Screen | 'compliance' | 'log' | 'decide'; char: string; label: string; ready: boolean }[] = [
-  { key: 'flow', char: '流', label: '거래 흐름', ready: true },
-  { key: 'today', char: '今', label: '오늘 검토', ready: true },
-  { key: 'report', char: '報', label: '심사·보고', ready: true },
-  { key: 'compliance', char: '監', label: '준법감시', ready: Boolean(complianceUrl) },
-  { key: 'log', char: '記', label: '지난 기록', ready: false },
-  { key: 'decide', char: '決', label: '보고책임자', ready: false },
-]
 
 export default function App() {
-  const [screen, setScreen] = useState<Screen>('flow')
-  const [dayKey, setDayKey] = useState('2022-09-07')
-  const [focusCase, setFocusCase] = useState<string | null>(null)
-  const [reportCaseId, setReportCaseId] = useState<string | null>(null)
+  const { screen, caseId, day, entryId } = useHashRoute()
+  const flowReplay = useFlowReplay()
+  const [lastDay, setLastDay] = useState(DAYS[0].key)
+  const requestedDay = DAYS.find((item) => item.key === day)
+  const focusId = screen === 'today' ? entryId ?? caseId : caseId
+  const caseDay = focusId && DAYS.find((item) =>
+    item.cases.some((entry) => entry.id === focusId || entry.case_id === focusId) ||
+    item.outOfListRules.some((entry) => entry.id === focusId),
+  )
+  const dayKey = requestedDay?.key || (caseDay && caseDay.key) || lastDay
 
-  function go(key: string) {
-    if (key === 'compliance' && complianceUrl) {
-      window.open(complianceUrl, '_blank', 'noopener,noreferrer')
-      return
-    }
-    if (key === 'flow' || key === 'today' || key === 'report') {
-      if (key === 'today') setFocusCase(null)
-      setScreen(key)
-    }
+  function openReview(nextDay: string, nextEntryId: string | null) {
+    setLastDay(nextDay)
+    const sampleCase = DAYS.find((item) => item.key === nextDay)?.cases.find((entry) => entry.id === nextEntryId)
+    window.location.hash = screenHref('today', sampleCase?.case_id ?? nextEntryId, nextDay, sampleCase?.id)
   }
 
-  function openReview(day: string, caseId: string | null) {
-    setDayKey(day)
-    setFocusCase(caseId)
-    setScreen('today')
-  }
-
-  function openReportReview(caseId: string) {
-    setReportCaseId(caseId)
-    setScreen('report')
+  function openReportReview(nextCaseId: string) {
+    window.location.hash = screenHref('report', nextCaseId)
   }
 
   return (
-    <div className="shell">
-      <nav className="rail" aria-label="메뉴">
-        <img className="mark" src="/logo.svg" alt="WhiteEye" width={44} height={44} />
-        {MENU.map((item) => (
-          <button
-            key={item.key}
-            className={item.key === screen ? 'item on' : 'item'}
-            disabled={!item.ready}
-            title={item.ready ? item.label : `${item.label} (준비 중)`}
-            onClick={() => go(item.key)}
-          >
-            <span className="char serif">{item.char}</span>
-            <span className="label">{item.label}</span>
-          </button>
-        ))}
-        <p className="role">담당자로 보는 중</p>
-      </nav>
-
-      <main className="page">
-        <div className="turn" key={screen}>
-          {screen === 'flow' && <FlowScroll onOpenReview={openReview} />}
-          {screen === 'today' && (
-            <ReviewDesk dayKey={dayKey} focusCase={focusCase} onOpenReportReview={openReportReview} />
-          )}
-          {screen === 'report' && <ReportReview focusCaseId={reportCaseId} onBackToDesk={openReview} />}
-        </div>
-      </main>
-    </div>
+    <Shell screen={screen} reviewDay={flowReplay.day.key}>
+      {screen === 'flow' && <FlowPage onOpenReview={openReview} controls={flowReplay} />}
+      {screen === 'today' && (
+        <ReviewDesk key={dayKey} dayKey={dayKey} focusCase={focusId} onOpenReportReview={openReportReview} />
+      )}
+      {screen === 'report' && <ReportReview key={caseId} focusCaseId={caseId} onBackToDesk={openReview} />}
+      {screen === 'ops' && <OpsPage />}
+    </Shell>
   )
 }

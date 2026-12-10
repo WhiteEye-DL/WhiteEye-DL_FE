@@ -2,8 +2,13 @@
 
 .hc {
   & {
-    margin: 20px 0 0;
-    max-width: 1100px;
+    margin: 14px 0 0;
+    max-width: none;
+    padding: 14px 16px;
+    border: 1px solid var(--we-line);
+    border-radius: 6px;
+    background: var(--we-panel);
+    backdrop-filter: blur(18px);
   }
 
   figcaption {
@@ -15,7 +20,8 @@
   }
 
   .title {
-    font-size: 16px;
+    font-family: var(--sans);
+    font-size: 17px;
     font-weight: 700;
   }
 
@@ -23,8 +29,8 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 14px;
-    color: var(--ink-2);
+    font-size: 15px;
+    color: var(--we-ink-soft);
   }
 
   .sw {
@@ -39,11 +45,11 @@
   }
 
   .sw.rule {
-    background: #3a3936;
+    background: #9aa3af;
   }
 
   .sw.ai {
-    background: #e0473b;
+    background: var(--we-accent);
   }
 
   .wrap {
@@ -57,24 +63,24 @@
   }
 
   .grid line {
-    stroke: var(--hair);
+    stroke: var(--we-line);
     stroke-width: 1;
   }
 
   .grid text,
   .xl {
-    font-size: 15px;
-    fill: var(--wash);
+    font-size: 16px;
+    fill: var(--we-sub);
     font-variant-numeric: tabular-nums;
   }
 
   .m-rule {
-    fill: #3a3936;
+    fill: #9aa3af;
     transition: opacity 0.15s;
   }
 
   .m-ai {
-    fill: #e0473b;
+    fill: var(--we-accent);
     transition: opacity 0.15s;
   }
 
@@ -87,7 +93,7 @@
   }
 
   .now {
-    stroke: var(--ink);
+    stroke: var(--we-hi);
     stroke-width: 2;
   }
 
@@ -98,12 +104,13 @@
     display: grid;
     gap: 2px;
     padding: 8px 10px;
-    background: var(--ink);
-    color: var(--paper);
-    font-size: 14px;
+    background: var(--we-surface);
+    color: var(--we-ink);
+    font-size: 15px;
     white-space: nowrap;
-    border-radius: 4px;
+    border-radius: 8px;
     pointer-events: none;
+    border: 1px solid var(--we-line);
   }
 
   .tip .sw {
