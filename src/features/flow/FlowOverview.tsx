@@ -19,7 +19,7 @@ type Replay = {
 export function FlowOverview({ replay, savedOpinions, onOpenCase, presenting = false, source = demoOpsSource }: {
   replay: Replay
   savedOpinions: number
-  onOpenCase: (caseId: string) => void
+  onOpenCase: (entryId: string) => void
   presenting?: boolean
   source?: OpsSource
 }) {

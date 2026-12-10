@@ -12,7 +12,7 @@ export function GazeLane({ visibleCases, visibleAlerts, aiOnlyCount, processed, 
   minute: number
   speed: number
   playing: boolean
-  onOpenCase: (caseId: string) => void
+  onOpenCase: (entryId: string) => void
 }) {
   const number = (value: number) => value.toLocaleString('ko-KR')
   const plottedCases = [...visibleCases].sort((a, b) => a.candidate.minute - b.candidate.minute).slice(-12)
@@ -41,7 +41,7 @@ export function GazeLane({ visibleCases, visibleAlerts, aiOnlyCount, processed, 
                 left: position(index, plottedCases.length) + '%',
                 '--arrival-offset': (58 - position(index, plottedCases.length)) + 'cqw',
               } as CSSProperties}
-              onClick={() => onOpenCase(entry.case_id)}
+              onClick={() => onOpenCase(entry.id)}
               title={entry.name}
               aria-label={entry.name + ' 오늘 검토 열기'}
             />
