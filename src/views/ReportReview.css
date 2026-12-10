@@ -1,18 +1,21 @@
-/* 報 심사 결과 및 보고서 검토 (D-I4, D-I5, D-I6, D-I7) */
+/* 심사 결과 및 보고서 검토 */
 
 .rview {
   & {
     display: grid;
-    grid-template-rows: auto 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
     height: 100%;
     overflow: hidden;
-    background: var(--paper);
+    background: transparent;
   }
 
   .rhead {
-    padding: 16px 28px 12px;
-    border-bottom: 1px solid var(--wash-2);
-    background: var(--paper-deep);
+    padding: 14px 16px;
+    background: var(--we-panel);
+    margin: 18px 24px 0;
+    border: 1px solid var(--we-line);
+    border-radius: 16px;
+    backdrop-filter: blur(18px);
   }
 
   .rhead-main {
@@ -25,15 +28,16 @@
 
   .eyebrow {
     margin: 0 0 2px;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 700;
     color: var(--seal-deep);
     letter-spacing: 0.02em;
+    display: none;
   }
 
   .rhead h1 {
     margin: 0;
-    font-size: 26px;
+    font-size: 22px;
     font-weight: 900;
     line-height: 1.2;
   }
@@ -56,17 +60,18 @@
   .case-picker select {
     padding: 6px 10px;
     border: 1.5px solid var(--wash-2);
-    border-radius: 4px;
-    background: #fff;
+    border-radius: 8px;
+    background: var(--paper);
     font: inherit;
     font-size: 14px;
+    max-width: min(100%, 320px);
   }
 
   .back-btn {
     padding: 7px 12px;
     border: 1.5px solid var(--ink);
-    border-radius: 4px;
-    background: #fff;
+    border-radius: 8px;
+    background: var(--paper);
     font-size: 14px;
     font-weight: 600;
     cursor: pointer;
@@ -97,26 +102,27 @@
   .sim-bar button {
     padding: 4px 10px;
     border: 1px solid var(--wash-2);
-    border-radius: 4px;
-    background: #fff;
+    border-radius: 8px;
+    background: var(--paper);
     font-size: 13px;
     cursor: pointer;
   }
 
   .sim-bar button.on {
-    border-color: var(--seal-deep);
-    background: var(--seal);
-    color: #fff;
+    border-color: var(--we-line);
+    background: var(--we-glass-hi);
+    color: var(--we-ink);
     font-weight: 700;
   }
 
   .rgrid {
     display: grid;
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-    gap: 20px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 14px;
     min-height: 0;
     overflow-y: auto;
-    padding: 20px 28px 32px;
+    padding: 14px 24px 24px;
+    scrollbar-gutter: stable;
   }
 
   .rcol {
@@ -127,10 +133,11 @@
   }
 
   .rcard {
-    padding: 18px 20px;
-    border: 1px solid var(--wash-2);
-    border-radius: 6px;
-    background: #fff;
+    padding: 16px 17px;
+    border: 1px solid var(--we-line);
+    border-radius: 16px;
+    background: var(--we-panel);
+    backdrop-filter: blur(18px);
   }
 
   .rcard-head {
@@ -140,13 +147,13 @@
     align-items: center;
     gap: 8px;
     padding-bottom: 10px;
-    border-bottom: 2px solid var(--ink);
+    border-bottom: 1px solid var(--we-line);
   }
 
   .rcard-head h2 {
     margin: 0;
-    font-size: 19px;
-    font-weight: 900;
+    font-size: 17px;
+    font-weight: 750;
   }
 
   .sub-note {
@@ -157,9 +164,9 @@
 
   .meta-pill {
     padding: 3px 8px;
-    border-radius: 4px;
+    border-radius: 8px;
     background: var(--paper-deep);
-    font-size: 12px;
+    font-size: 13px;
     color: var(--ink-2);
   }
 
@@ -167,7 +174,7 @@
     padding: 1px 5px;
     border-radius: 3px;
     background: var(--paper-deep);
-    font-size: 12px;
+    font-size: 13px;
   }
 
   /* CaseFacts */
@@ -180,7 +187,7 @@
 
   .cf-grid .k {
     display: block;
-    font-size: 12px;
+    font-size: 13px;
     color: var(--wash);
   }
 
@@ -190,7 +197,7 @@
   }
 
   .cf-grid .v.red {
-    color: var(--seal-deep);
+    color: var(--we-ink);
   }
 
   .cf-criteria,
@@ -230,18 +237,18 @@
   .cbadge {
     padding: 1px 6px;
     border-radius: 3px;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 700;
   }
 
   .cf-criteria li.met .cbadge {
-    background: rgba(255, 90, 78, 0.14);
+    background: var(--we-glass-hi);
     color: var(--seal-deep);
   }
 
   .cf-criteria li.unk .cbadge {
-    background: #f4ece0;
-    color: #8a5300;
+    background: var(--paper-deep);
+    color: var(--we-ink-soft);
   }
 
   .cf-criteria li.unmet .cbadge {
@@ -270,7 +277,7 @@
     padding: 1px 5px;
     border-radius: 3px;
     background: var(--paper-deep);
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 700;
   }
 
@@ -280,11 +287,11 @@
 
   .after-tag {
     padding: 1px 6px;
-    border: 1px solid #d4a359;
+    border: 1px solid var(--we-line);
     border-radius: 3px;
-    background: #fff8eb;
-    color: #8a5300;
-    font-size: 12px;
+    background: var(--paper-deep);
+    color: var(--we-ink-soft);
+    font-size: 13px;
     font-weight: 700;
   }
 
@@ -292,22 +299,23 @@
   .state-box {
     margin-top: 14px;
     padding: 16px;
-    border-radius: 4px;
+    border-radius: 8px;
     background: var(--paper-deep);
     font-size: 15px;
   }
 
   .state-box.failed {
-    border-left: 4px solid var(--seal);
-    background: #fff5f4;
+    border-left: 3px solid var(--we-risk);
+    background: var(--we-risk-soft);
+    color: var(--we-risk-ink);
   }
 
   .retry-btn {
     margin-top: 8px;
     padding: 6px 12px;
     border: 1.5px solid var(--ink);
-    border-radius: 4px;
-    background: #fff;
+    border-radius: 8px;
+    background: var(--paper);
     font-size: 14px;
     font-weight: 700;
     cursor: pointer;
@@ -317,10 +325,11 @@
     margin-top: 14px;
     padding: 12px 14px;
     border: 1.5px solid var(--seal);
-    border-radius: 4px;
-    background: #fff4f2;
-    color: var(--seal-deep);
+    border-radius: 8px;
+    background: var(--we-risk-soft);
+    color: var(--we-risk-ink);
     font-size: 14px;
+    border-color: var(--we-risk);
   }
 
   .val-banner-top {
@@ -335,11 +344,12 @@
     padding: 3px 8px;
     border: 1px solid var(--seal-deep);
     border-radius: 3px;
-    background: #fff;
-    color: var(--seal-deep);
-    font-size: 12px;
+    background: var(--paper);
+    color: var(--we-risk-ink);
+    font-size: 13px;
     font-weight: 700;
     cursor: pointer;
+    border-color: var(--we-risk);
   }
 
   .fallback-note {
@@ -362,7 +372,7 @@
 
   .fi-sec {
     padding: 12px 14px;
-    border-radius: 4px;
+    border-radius: 8px;
     background: var(--paper);
     border: 1px solid var(--hair);
   }
@@ -378,10 +388,10 @@
   .tpl-badge {
     padding: 2px 6px;
     border-radius: 3px;
-    background: #fff0ed;
+    background: var(--we-risk-soft);
     border: 1px solid var(--seal);
     color: var(--seal-deep);
-    font-size: 12px;
+    font-size: 13px;
   }
 
   .fi-sec ul {
@@ -424,12 +434,12 @@
   .cit-group {
     padding: 10px 12px;
     border: 1px solid var(--hair);
-    border-radius: 4px;
+    border-radius: 8px;
     background: var(--paper);
   }
 
   .cit-group.foreign {
-    background: #faf9f6;
+    background: var(--paper-deep);
     border-style: dashed;
   }
 
@@ -465,7 +475,7 @@
 
   .kb-meta {
     margin: 2px 0 0;
-    font-size: 12px;
+    font-size: 13px;
     color: var(--wash);
   }
 
@@ -501,15 +511,15 @@
   .ai-rec-box {
     padding: 12px 14px;
     border: 1px dashed var(--wash-2);
-    border-radius: 4px;
+    border-radius: 8px;
     background: var(--paper);
   }
 
   .human-dec-box {
     padding: 12px 14px;
     border: 1.5px solid var(--ink);
-    border-radius: 4px;
-    background: #fff;
+    border-radius: 8px;
+    background: var(--paper);
   }
 
   .box-label {
@@ -534,7 +544,7 @@
 
   .rec-note {
     margin: 0;
-    font-size: 12px;
+    font-size: 13px;
     color: var(--wash);
   }
 
@@ -548,8 +558,8 @@
   .dec-ops button {
     padding: 7px 10px;
     border: 1.5px solid var(--ink);
-    border-radius: 4px;
-    background: #fff;
+    border-radius: 8px;
+    background: var(--paper);
     font-size: 14px;
     font-weight: 600;
     cursor: pointer;
@@ -564,7 +574,7 @@
     width: 100%;
     padding: 7px 9px;
     border: 1.5px solid var(--wash-2);
-    border-radius: 4px;
+    border-radius: 8px;
     font-size: 14px;
     resize: vertical;
   }
@@ -580,9 +590,9 @@
   .save-op {
     padding: 8px 14px;
     border: 0;
-    border-radius: 4px;
+    border-radius: 8px;
     background: var(--seal);
-    color: #fff;
+    color: var(--paper);
     font-size: 14px;
     font-weight: 700;
     cursor: pointer;
@@ -601,16 +611,16 @@
   .ok-msg {
     font-size: 13px;
     font-weight: 700;
-    color: #166534;
+    color: var(--we-ink-soft);
   }
 
   /* D-I5 Report Draft */
   .create-v1 {
     padding: 8px 14px;
     border: 0;
-    border-radius: 4px;
+    border-radius: 8px;
     background: var(--seal);
-    color: #fff;
+    color: var(--paper);
     font-size: 14px;
     font-weight: 700;
     cursor: pointer;
@@ -623,7 +633,7 @@
 
   .ver-badge {
     padding: 4px 10px;
-    border-radius: 4px;
+    border-radius: 8px;
     background: var(--ink);
     color: var(--paper);
     font-size: 13px;
@@ -635,7 +645,7 @@
     padding: 9px 12px;
     border: 1px solid var(--wash-2);
     border-left: 4px solid var(--ink);
-    border-radius: 4px;
+    border-radius: 8px;
     background: var(--paper-deep);
     font-size: 13px;
     color: var(--ink);
@@ -644,9 +654,9 @@
   .msg-err {
     margin: 10px 0 0;
     padding: 8px 12px;
-    border-radius: 4px;
-    background: #fff2f0;
-    color: var(--seal-deep);
+    border-radius: 8px;
+    background: var(--we-risk-soft);
+    color: var(--we-risk-ink);
     font-size: 13px;
     font-weight: 700;
   }
@@ -654,9 +664,9 @@
   .msg-ok {
     margin: 10px 0 0;
     padding: 8px 12px;
-    border-radius: 4px;
-    background: #f0fdf4;
-    color: #166534;
+    border-radius: 8px;
+    background: var(--we-glass-hi);
+    color: var(--we-ink-soft);
     font-size: 13px;
     font-weight: 700;
   }
@@ -688,7 +698,7 @@
     width: 100%;
     padding: 8px 10px;
     border: 1px solid var(--wash-2);
-    border-radius: 4px;
+    border-radius: 8px;
     background: var(--paper);
     font-size: 13px;
     text-align: left;
@@ -696,9 +706,9 @@
   }
 
   .ver-history li.on button {
-    border-color: var(--seal);
-    background: #fff;
-    box-shadow: inset 3px 0 0 var(--seal);
+    border-color: var(--we-line);
+    background: var(--we-glass-hi);
+    box-shadow: inset 3px 0 0 var(--we-hi);
   }
 
   .vnum {
@@ -725,7 +735,7 @@
     align-items: center;
     margin-top: 14px;
     padding: 10px;
-    border-radius: 4px;
+    border-radius: 8px;
     background: var(--paper);
     border: 1px solid var(--hair);
   }
@@ -764,12 +774,12 @@
   .rsec {
     padding: 10px 12px;
     border: 1px solid var(--hair);
-    border-radius: 4px;
+    border-radius: 8px;
   }
 
   .rsec.highlight {
-    border-color: var(--ink-2);
-    background: var(--paper);
+    border-color: var(--we-line);
+    background: var(--we-glass-hi);
   }
 
   .rsec h4 {
@@ -785,7 +795,7 @@
 
   .rsec small {
     color: var(--wash);
-    font-size: 12px;
+    font-size: 13px;
   }
 
   .rsec ul {
@@ -806,7 +816,7 @@
   .narrative {
     padding: 8px 10px;
     border-radius: 3px;
-    background: #fff;
+    background: var(--paper);
     border: 1px solid var(--hair);
     line-height: 1.55;
   }
@@ -826,7 +836,7 @@
     gap: 10px;
     margin-top: 16px;
     padding-top: 14px;
-    border-top: 2px solid var(--ink);
+    border-top: 1px solid var(--we-line);
   }
 
   .revise-form h3 {
@@ -848,8 +858,8 @@
   .revise-form textarea {
     padding: 7px 9px;
     border: 1.5px solid var(--wash-2);
-    border-radius: 4px;
-    background: #fff;
+    border-radius: 8px;
+    background: var(--paper);
     font: inherit;
     font-size: 14px;
     font-weight: 400;
@@ -871,7 +881,7 @@
   .save-ver {
     padding: 9px 16px;
     border: 0;
-    border-radius: 4px;
+    border-radius: 8px;
     background: var(--ink);
     color: var(--paper);
     font-size: 14px;
@@ -880,7 +890,7 @@
   }
 
   .old-view-note {
-    font-size: 12px;
+    font-size: 13px;
     color: var(--seal-deep);
   }
 
@@ -902,4 +912,9 @@
       grid-template-columns: 1fr;
     }
   }
+}
+
+@media (max-width: 800px) {
+  .rview .rhead { margin: 12px 12px 0; }
+  .rview .rgrid { padding: 12px; }
 }

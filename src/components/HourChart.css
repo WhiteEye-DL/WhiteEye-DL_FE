@@ -2,8 +2,13 @@
 
 .hc {
   & {
-    margin: 20px 0 0;
-    max-width: 1100px;
+    margin: 14px 0 0;
+    max-width: none;
+    padding: 14px 16px;
+    border: 1px solid var(--we-line);
+    border-radius: 16px;
+    background: var(--we-panel);
+    backdrop-filter: blur(18px);
   }
 
   figcaption {
@@ -39,11 +44,11 @@
   }
 
   .sw.rule {
-    background: #3a3936;
+    background: #7a8594;
   }
 
   .sw.ai {
-    background: #e0473b;
+    background: var(--we-ink-soft);
   }
 
   .wrap {
@@ -69,12 +74,12 @@
   }
 
   .m-rule {
-    fill: #3a3936;
+    fill: #7a8594;
     transition: opacity 0.15s;
   }
 
   .m-ai {
-    fill: #e0473b;
+    fill: var(--we-ink-soft);
     transition: opacity 0.15s;
   }
 
@@ -98,12 +103,13 @@
     display: grid;
     gap: 2px;
     padding: 8px 10px;
-    background: var(--ink);
-    color: var(--paper);
+    background: var(--paper);
+    color: var(--we-ink);
     font-size: 14px;
     white-space: nowrap;
-    border-radius: 4px;
+    border-radius: 8px;
     pointer-events: none;
+    border: 1px solid var(--we-line);
   }
 
   .tip .sw {

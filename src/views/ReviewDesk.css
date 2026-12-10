@@ -1,10 +1,13 @@
-/* 今 오늘 검토 */
+/* 오늘 검토 */
 
 .desk {
   & {
     display: grid;
-    grid-template-columns: minmax(340px, 400px) 1fr;
+    grid-template-columns: minmax(330px, 36%) minmax(0, 1fr);
     height: 100%;
+    grid-template-rows: minmax(0, 1fr);
+    gap: 14px;
+    padding: 18px 24px 20px;
   }
 
   /* ── 목록 ── */
@@ -12,33 +15,39 @@
     display: grid;
     grid-template-rows: auto auto 1fr auto;
     min-height: 0;
-    background: var(--paper-deep);
+    background: var(--we-panel);
+    border: 1px solid var(--we-line);
+    border-radius: 16px;
+    overflow: hidden;
+    backdrop-filter: blur(18px);
   }
 
   .sum {
-    padding: 20px 20px 12px;
+    padding: 16px 16px 8px;
   }
 
   .date {
     display: flex;
-    gap: 14px;
+    gap: 6px;
     align-items: baseline;
   }
 
   .date button {
-    padding: 0;
-    border: 0;
+    padding: 5px 8px;
+    border: 1px solid var(--we-line);
     background: none;
-    font-size: 18px;
+    font-size: 14px;
     font-weight: 700;
     color: var(--wash);
     cursor: pointer;
+    border-radius: 7px;
   }
 
   .date button.on {
-    font-size: 26px;
-    font-weight: 900;
+    font-size: 14px;
+    font-weight: 700;
     color: var(--ink);
+    background: var(--we-glass-hi);
   }
 
   .basis {
@@ -48,7 +57,7 @@
   }
 
   .prog {
-    margin-bottom: 12px;
+    margin-bottom: 8px;
   }
 
   .pline {
@@ -67,7 +76,7 @@
   .pbar {
     height: 8px;
     border-radius: 4px;
-    background: #e2ddd1;
+    background: var(--we-line);
     overflow: hidden;
   }
 
@@ -106,7 +115,7 @@
   }
 
   .gauge .rule {
-    background: var(--ink);
+    background: var(--we-sub);
   }
 
   .gauge .ai {
@@ -127,7 +136,7 @@
   }
 
   .tools {
-    padding: 0 20px 8px;
+    padding: 0 16px 10px;
     border-bottom: 1px solid var(--hair);
   }
 
@@ -246,7 +255,7 @@
     width: 100%;
     padding: 8px 14px 8px 20px;
     border: 0;
-    border-bottom: 1px solid #e2ddd1;
+    border-bottom: 1px solid var(--we-line);
     background: none;
     font-size: 15px;
     text-align: left;
@@ -254,11 +263,11 @@
   }
 
   .row:hover {
-    background: rgba(255, 255, 255, 0.55);
+    background: var(--we-glass);
   }
 
   .row.on {
-    background: #fff;
+    background: var(--we-glass-hi);
   }
 
   .row.on::before {
@@ -267,9 +276,10 @@
     left: 0;
     top: 6px;
     bottom: 6px;
-    width: 4px;
-    border-radius: 1px 3px 2px 1px;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
     background: var(--seal);
+    box-shadow: var(--we-glow);
   }
 
   .row .rank {
@@ -277,6 +287,18 @@
     font-weight: 700;
     color: var(--seal-deep);
     font-variant-numeric: tabular-nums;
+  }
+
+  .row.ai:not(:has(.rule-badge)) .rank::before {
+    content: '';
+    display: inline-block;
+    vertical-align: middle;
+    margin-right: 5px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--we-risk);
+    box-shadow: 0 0 8px var(--we-risk);
   }
 
   .row .rank.out {
@@ -334,11 +356,11 @@
   .rule-badge {
     display: inline-block;
     padding: 1px 6px;
-    border: 1px solid var(--seal);
+    border: 1px solid var(--we-line);
     border-radius: 3px;
-    background: rgba(255, 90, 78, 0.08);
-    color: var(--seal-deep);
-    font-size: 11px;
+    background: var(--we-glass-hi);
+    color: var(--we-ink-soft);
+    font-size: 13px;
     font-weight: 700;
     line-height: 1.4;
     font-variant-numeric: tabular-nums;
@@ -370,15 +392,17 @@
     --rot: -8deg;
     display: grid;
     place-items: center;
-    width: 20px;
-    height: 20px;
-    border: 1.5px solid var(--seal);
-    border-radius: 3px;
+    width: 11px;
+    height: 11px;
+    border: 0;
+    border-radius: 50%;
     color: var(--seal);
     font-style: normal;
-    font-size: 13px;
+    font-size: 0;
     font-weight: 900;
-    animation: stamp 0.35s var(--ease-stamp) both;
+    animation: none;
+    background: currentColor;
+    margin-inline: auto;
   }
 
   .mini.investigate {
@@ -411,14 +435,17 @@
     display: grid;
     grid-template-rows: auto 1fr auto;
     min-height: 0;
-    border-left: 1px solid var(--wash-2);
-    background: #fff;
-    box-shadow: -14px 0 28px -18px rgba(10, 10, 10, 0.28);
+    background: var(--we-panel);
+    min-width: 0;
+    border: 1px solid var(--we-line);
+    border-radius: 16px;
+    overflow: hidden;
+    backdrop-filter: blur(18px);
   }
 
   .demo {
     margin: 0;
-    padding: 10px 32px 0;
+    padding: 12px 18px 0;
     font-size: 13px;
     color: var(--wash);
   }
@@ -426,26 +453,31 @@
   .body {
     overflow-y: auto;
     min-height: 0;
-    padding: 10px 32px 20px;
+    padding: 12px 18px 20px;
     animation: fade 0.18s ease-out;
+    scrollbar-gutter: stable;
   }
 
   .facts {
     position: relative;
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-end;
-    gap: 10px 34px;
+    align-items: center;
+    gap: 12px 20px;
     padding-bottom: 14px;
-    border-bottom: 2px solid var(--ink);
+    background: var(--we-glass);
+    border: 1px solid var(--we-line);
+    border-radius: 12px;
+    padding: 13px 14px;
   }
 
   .money .n {
-    font-size: clamp(44px, 4.4vw, 64px);
+    font-size: clamp(28px, 3.1vw, 49px);
     font-weight: 900;
     line-height: 1;
     letter-spacing: -0.03em;
     font-variant-numeric: tabular-nums;
+    text-shadow: 0 0 18px #ffffff25;
   }
 
   .money .u {
@@ -465,14 +497,15 @@
   }
 
   .cell .v {
-    font-size: 24px;
+    font-size: 17px;
     font-weight: 700;
     line-height: 1.15;
     font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
   }
 
   .cell .v:not(.serif) {
-    font-size: 18px;
+    font-size: 15px;
     font-weight: 500;
   }
 
@@ -488,10 +521,10 @@
     display: grid;
     justify-items: center;
     padding: 8px 12px 6px;
-    border: 3px solid var(--seal);
-    border-radius: 6px;
-    color: var(--seal);
-    transform: rotate(-5deg);
+    border: 1px solid var(--we-line);
+    border-radius: 9px;
+    color: var(--we-ink);
+    background: var(--we-glass-hi);
   }
 
   .go-report {
@@ -514,8 +547,8 @@
     margin-top: 12px;
     padding: 10px 14px;
     border: 1px solid var(--wash-2);
-    border-left: 3px solid var(--seal);
-    border-radius: 4px;
+    border-left: 1px solid var(--we-line);
+    border-radius: 9px;
     background: var(--paper);
   }
 
@@ -550,7 +583,7 @@
   }
 
   .seal .v {
-    font-size: 32px;
+    font-size: 24px;
     font-weight: 900;
     line-height: 1;
   }
@@ -561,21 +594,7 @@
   }
 
   .stamp {
-    --rot: -10deg;
-    position: absolute;
-    right: 130px;
-    top: -6px;
-    display: grid;
-    place-items: center;
-    width: 92px;
-    height: 92px;
-    border: 5px solid var(--seal);
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.88);
-    color: var(--seal);
-    font-size: 62px;
-    font-weight: 900;
-    animation: stamp 0.4s var(--ease-stamp) both;
+    display: none;
   }
 
   .why {
@@ -599,16 +618,19 @@
   .crit {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px 22px;
+    gap: 6px;
     margin: 12px 0 0;
     padding: 0;
     list-style: none;
-    font-size: 16px;
+    font-size: 14px;
   }
 
   .crit .mark {
     margin-right: 6px;
     font-size: 13px;
+    padding: 2px 5px;
+    border-radius: 5px;
+    background: var(--we-glass-hi);
   }
 
   .crit .hit {
@@ -625,10 +647,14 @@
 
   .evidence {
     display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr);
-    gap: 24px;
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 1fr);
+    gap: 14px;
     align-items: center;
-    margin-top: 6px;
+    margin-top: 12px;
+    padding: 10px 13px;
+    background: var(--we-glass);
+    border: 1px solid var(--we-line);
+    border-radius: 12px;
   }
 
   .evidence .brushflow {
@@ -649,10 +675,17 @@
   }
 
   .tl td {
-    padding: 7px 10px 7px 0;
+    padding: 6px 8px 6px 0;
     border-top: 1px solid var(--hair);
-    white-space: nowrap;
+    white-space: normal;
     font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+    font-size: 13px;
+  }
+
+  .tl :is(.t, .amt, .fmt) {
+    white-space: nowrap;
+    overflow-wrap: normal;
   }
 
   .tl .t {
@@ -766,14 +799,13 @@
   /* 판단 막대 */
   .decide {
     display: grid;
-    grid-template-columns: auto 1fr auto;
-    gap: 14px;
+    grid-template-columns: auto minmax(120px, 1fr) auto;
+    gap: 8px;
     align-items: center;
     margin: 0;
-    padding: 12px 32px;
+    padding: 10px 16px;
     border-top: 1px solid var(--wash-2);
     background: var(--paper);
-    box-shadow: 0 -10px 20px -16px rgba(10, 10, 10, 0.22);
   }
 
   .decide.note {
@@ -790,12 +822,12 @@
   .ops button {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 11px 14px;
-    border: 1.5px solid var(--ink);
-    border-radius: 4px;
-    background: #fff;
-    font-size: 16px;
+    gap: 5px;
+    padding: 7px 8px;
+    border: 1px solid var(--we-line);
+    border-radius: 8px;
+    background: var(--paper);
+    font-size: 14px;
     font-weight: 600;
     white-space: nowrap;
     cursor: pointer;
@@ -818,11 +850,11 @@
 
   .decide textarea {
     width: 100%;
-    min-width: 160px;
+    min-width: 0;
     padding: 8px 10px;
     border: 1.5px solid var(--wash-2);
-    border-radius: 4px;
-    background: #fff;
+    border-radius: 8px;
+    background: var(--paper);
     font-size: 15px;
     resize: none;
   }
@@ -833,12 +865,12 @@
   }
 
   .save {
-    padding: 12px 22px;
+    padding: 10px 14px;
     border: 0;
-    border-radius: 4px;
-    background: var(--seal);
-    color: #fff;
-    font-size: 16px;
+    border-radius: 8px;
+    background: var(--we-hi);
+    color: var(--paper);
+    font-size: 14px;
     font-weight: 700;
     white-space: nowrap;
     cursor: pointer;
@@ -847,6 +879,7 @@
   .save:disabled {
     background: var(--wash-2);
     cursor: not-allowed;
+    color: var(--we-sub);
   }
 
   .warn {
@@ -872,6 +905,16 @@
     font-weight: 900;
   }
 
+  .ju {
+    font-size: 0;
+    border-radius: 50%;
+  }
+
+  .ju::before {
+    content: '!';
+    font-size: 13px;
+  }
+
   .find {
     position: relative;
     margin-top: 8px;
@@ -881,8 +924,8 @@
     width: 100%;
     padding: 7px 64px 7px 10px;
     border: 1.5px solid var(--wash-2);
-    border-radius: 4px;
-    background: #fff;
+    border-radius: 8px;
+    background: var(--paper);
     font: inherit;
     font-size: 15px;
   }
@@ -933,6 +976,39 @@
     margin: 6px 0 0;
     font-size: 14px;
     font-weight: 700;
+  }
+
+  @media (max-width: 1300px) {
+    .decide {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .ops {
+      grid-column: 1 / -1;
+      flex-wrap: wrap;
+    }
+  }
+
+  @media (max-width: 1000px) {
+    & {
+      grid-template-columns: 1fr;
+      grid-template-rows: auto auto;
+      overflow: auto;
+      padding: 12px;
+    }
+
+    .side {
+      max-height: 54vh;
+      min-height: 360px;
+    }
+
+    .detail {
+      overflow: visible;
+    }
+
+    .body {
+      overflow: visible;
+    }
   }
 
   @media (max-width: 1280px) {
