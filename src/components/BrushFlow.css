@@ -77,6 +77,37 @@
     opacity: 1;
     stroke-dashoffset: 0;
   }
+
+  .step {
+    opacity: 0;
+    animation: bleed 0.3s var(--ease-ink) calc(var(--d) + 0.2s) forwards;
+  }
+
+  .step circle {
+    fill: var(--paper);
+    stroke: var(--we-line-strong);
+    stroke-width: 1.5;
+  }
+
+  .step text {
+    font-size: 18px;
+    font-weight: 800;
+    fill: var(--ink);
+  }
+
+  .step.cand circle {
+    fill: var(--ink);
+    stroke: var(--ink);
+  }
+
+  .step.cand text {
+    fill: var(--paper);
+  }
+
+  &.instant .step {
+    animation: none;
+    opacity: 1;
+  }
 }
 
 @keyframes draw {
@@ -86,7 +117,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .brushflow :is(.stroke, .when, .amt, .node) {
+  .brushflow :is(.stroke, .when, .amt, .node, .step) {
     animation: none;
     opacity: 1;
     stroke-dashoffset: 0;
