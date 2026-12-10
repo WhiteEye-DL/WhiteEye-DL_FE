@@ -126,6 +126,14 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
     setQuery(q)
   }
 
+  function changeCriterion(value: string) {
+    const next = value === '' ? null : Number(value) as Criterion
+    setCriterion(next)
+    if (tab === 'out_of_list') return
+    const matches = buildUnifiedList(day.cases, tab, sort, grouped, query, reviews, next)
+    if (!matches.some((entry) => entry.id === selectedId)) setSelectedId(matches[0]?.id ?? null)
+  }
+
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const selectedCase = useMemo(
     () => (tab !== 'out_of_list' ? day.cases.find((c) => c.id === selectedId) ?? null : null),
@@ -171,14 +179,6 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
         setSelectedId(nextList[0]?.id ?? null)
       }
     }
-  }
-
-  function changeCriterion(value: string) {
-    const next = value === '' ? null : Number(value) as Criterion
-    setCriterion(next)
-    if (tab === 'out_of_list') return
-    const matches = buildUnifiedList(day.cases, tab, sort, grouped, query, reviews, next)
-    if (!matches.some((entry) => entry.id === selectedId)) setSelectedId(matches[0]?.id ?? null)
   }
 
   const firstLook = !!selectedCase && !seen.has(selectedCase.id)
