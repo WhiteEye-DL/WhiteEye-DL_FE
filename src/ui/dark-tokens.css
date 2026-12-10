@@ -1,19 +1,22 @@
 .whiteeye-dark {
-  --we-bg: #08090c;
-  --we-ink: #f2f3f5;
-  --we-ink-soft: #c9cdd4;
+  /* 아주 까만 바탕(#08090c)은 흰 글씨가 번져 보여 눈이 피곤하다 → 짙은 남회색 */
+  --we-bg: #161a21;
+  --we-surface: #1e232b;     /* 패널 */
+  --we-surface-2: #262b34;   /* 패널 속 칸 · 표 머리 */
+  --we-ink: #e6e9ee;         /* 순백 대신 살짝 낮춘 회백색 */
+  --we-ink-soft: #cdd2da;
   --we-sub: #b4bbc6;        /* 안내 문구 같은 가장 약한 글씨 */
   --we-label: #d0d5dd;      /* 이름표 · 보조 값 */
   --we-line: #ffffff26;
   --we-line-soft: #ffffff0d;
   --we-glass: #ffffff0d;
   --we-glass-hi: #ffffff1f;
-  --we-panel: linear-gradient(var(--we-glass), var(--we-glass)), #08090cb3;
+  --we-panel: var(--we-surface);
   --we-hi: #fff;
   --we-risk: #ff5a4e;
   --we-risk-ink: #ff9e95;
   --we-risk-soft: #ff5a4e24;
-  --we-glow: 0 0 18px #ffffff60;
+  --we-glow: 0 0 12px #ffffff38;
   --we-ease: cubic-bezier(.22, .8, .24, 1);
 
   color-scheme: dark;

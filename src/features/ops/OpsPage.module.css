@@ -74,7 +74,7 @@
   padding: 14px 16px;
   border: 1px solid var(--we-line);
   border-radius: 16px;
-  background: linear-gradient(var(--we-glass), var(--we-glass)), #08090c80;
+  background: color-mix(in srgb, var(--we-surface) 92%, transparent);
   backdrop-filter: blur(22px);
   animation: whiteeye-rise .55s var(--we-ease) both;
 }

@@ -24,7 +24,7 @@
   font: inherit;
   font-size: 14px;
 }
-.date option { background: #17191e; color: var(--we-ink); }
+.date option { background: var(--we-surface); color: var(--we-ink); }
 .clock { font-size: 26px; font-weight: 800; line-height: 1; letter-spacing: -.025em; text-shadow: 0 0 22px #ffffff60; }
 
 .status {

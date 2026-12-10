@@ -31,7 +31,7 @@
   .amt {
     /* 선 · 계좌 원과 겹쳐도 읽히게 글씨 둘레에 바탕색 테두리 */
     paint-order: stroke;
-    stroke: #101216;
+    stroke: var(--we-surface);
     stroke-width: 5px;
     stroke-linejoin: round;
     opacity: 0;

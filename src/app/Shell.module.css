@@ -98,8 +98,8 @@ a.link:hover, .link[aria-current='page'] { background: var(--we-glass-hi); color
 .header span { color: var(--we-label); font-size: 15px; }
 
 .workspace {
-  --paper: #14161b;
-  --paper-deep: #1b1e24;
+  --paper: var(--we-surface);
+  --paper-deep: var(--we-surface-2);
   --ink: var(--we-ink);
   --ink-2: var(--we-ink-soft);
   --wash: var(--we-label);
