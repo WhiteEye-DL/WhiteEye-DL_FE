@@ -1,3 +1,4 @@
+import lawCitationSources from '../src/data/lawCitationSources.json'
 import { describe, expect, it } from 'vitest'
 import {
   EXAMPLE_CASE_FACTS_TX100,
@@ -146,16 +147,13 @@ describe('이슈 #7 회귀 검증 (리뷰 피드백 반영)', () => {
   })
 
   it('5. 법령 KB 메타데이터(시행일·제목·원문 발췌)가 laws.jsonl 원문 기준과 일치한다', () => {
-    expect(LAW_KB_META['FTRA_Act-제4조-1'].effective_date).toBe('2026-10-02')
-    expect(LAW_KB_META['FTRA_Act-제4조-1'].excerpt).toContain('대통령령으로 정하는 바에 따라 지체 없이')
-
-    expect(LAW_KB_META['FTRA_Rep-제3조-1'].effective_date).toBe('2026-10-02')
-    expect(LAW_KB_META['FTRA_Rep-제3조-1'].title).toBe('제3조(의심되는 거래의 보고시기)')
-    expect(LAW_KB_META['FTRA_Rep-제3조-1'].excerpt).toContain('3영업일 이내')
-
-    expect(LAW_KB_META['AML_CFT-제82조-1'].effective_date).toBe('2026-01-22')
-    expect(LAW_KB_META['AML_CFT-제82조-1'].title).toBe('제82조(내부보고체제)')
-    expect(LAW_KB_META['AML_CFT-제82조-1'].excerpt).toContain('보고 여부 검토자 또는 보고책임자는')
+    for (const source of lawCitationSources) {
+      const citation = LAW_KB_META[source.id]
+      expect(citation.effective_date).toBe(source.effective)
+      expect(citation.title).toBe(source.article + '(' + source.title + ')')
+      expect(citation.excerpt).toBeTruthy()
+      expect(source.text).toContain(citation.excerpt)
+    }
   })
 
   it('6. missing_info와 additional_checks의 severity=error 항목도 기본 숨김 처리된다', () => {

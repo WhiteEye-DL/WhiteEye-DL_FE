@@ -1,3 +1,4 @@
+import lawCitationSources from './lawCitationSources.json'
 import { AI_RECOMMENDATIONS, CRITERIA, DAYS, OPINIONS } from './sample'
 import type {
   CaseFacts,
@@ -28,30 +29,17 @@ export const LAW_KB_META: Record<
     url?: string
   }
 > = {
-  'FTRA_Act-제4조-1': {
-    kind: 'domestic_law',
-    law_name: '특정 금융거래정보의 보고 및 이용 등에 관한 법률(특금법)',
-    effective_date: '2026-10-02',
-    title: '제4조(불법재산등으로 의심되는 거래의 보고 등)',
-    excerpt:
-      '금융회사등은 다음 각 호의 어느 하나에 해당하는 경우에는 대통령령으로 정하는 바에 따라 지체 없이 그 사실을 금융정보분석원장에게 보고하여야 한다. 1. 금융거래등과 관련하여 수수한 재산이 불법재산이라고 의심되는 합당한 근거가 있는 경우 2. 금융거래등의 상대방이 「공중 등 협박목적 및 대량살상무기확산을 위한 자금조달행위의 금지에 관한 법률」 제2조제3호에 따른 금융거래등 제한대상자이거나 「형법」 제114조에 따른 범죄단체등의 구성원으로서 그 거래가 불법재산의 수수 또는 자금세탁행위나 공중협박자금조달행위와 관련된다고 의심되는 합당한 근거가 있는 경우',
-  },
-  'FTRA_Rep-제3조-1': {
-    kind: 'domestic_law',
-    law_name: '특정 금융거래정보 보고 및 감독규정',
-    effective_date: '2026-10-02',
-    title: '제3조(의심되는 거래의 보고시기)',
-    excerpt:
-      '금융회사등은 법 제4조제1항에 따라 의심되는 거래를 보고하는 경우 보고책임자가 의심되는 거래로 결정한 날부터 3영업일 이내에 금융정보분석원장에게 보고하여야 한다.',
-  },
-  'AML_CFT-제82조-1': {
-    kind: 'domestic_law',
-    law_name: '자금세탁방지 및 공중협박자금조달금지에 관한 업무규정',
-    effective_date: '2026-01-22',
-    title: '제82조(내부보고체제)',
-    excerpt:
-      '보고 여부 검토자 또는 보고책임자는 당해 의심거래의 보고서 작성자가 될 수 없다.',
-  },
+  ...Object.fromEntries(lawCitationSources.map((source) => {
+    const title = source.article + '(' + source.title + ')'
+    const body = source.text.slice(source.text.indexOf(title) + title.length).trimStart()
+    return [source.id, {
+      kind: 'domestic_law',
+      law_name: source.law,
+      effective_date: source.effective,
+      title,
+      excerpt: body.split('\n').slice(0, source.lines).join('\n'),
+    }] as const
+  })),
   FFIEC_APPX_F: {
     kind: 'foreign_ref',
     law_name: 'FFIEC BSA/AML Examination Manual — Appendix F',

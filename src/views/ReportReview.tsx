@@ -113,6 +113,9 @@ export default function ReportReview({ focusCaseId, onBackToDesk }: Props) {
   const [narrativeEdit, setNarrativeEdit] = useState('')
   const [reviewerNoteEdit, setReviewerNoteEdit] = useState('')
   const [nextStatus, setNextStatus] = useState<Exclude<ReportVersionStatus, 'draft'>>('reviewed')
+  const reviewPreservesNarrative = nextStatus === 'reviewed'
+  const editedNarrativeNeedsRevision = reviewPreservesNarrative && latestDraft !== null &&
+    narrativeEdit.trim() !== latestDraft.sections['5_suspicion_basis'].narrative.trim()
   const [reportError, setReportError] = useState<string | null>(null)
   const [reportSuccess, setReportSuccess] = useState<string | null>(null)
 
@@ -194,6 +197,10 @@ export default function ReportReview({ focusCaseId, onBackToDesk }: Props) {
     setReportError(null)
     setReportSuccess(null)
     if (!latestDraft) return
+    if (editedNarrativeNeedsRevision) {
+      setReportError('변경한 서술은 수정본으로 먼저 저장해 주세요.')
+      return
+    }
     const res = saveNextReportVersion({
       caseId: caseFacts.case_id,
       reviewer: reviewerName,
@@ -857,8 +864,17 @@ export default function ReportReview({ focusCaseId, onBackToDesk }: Props) {
                       <textarea
                         rows={3}
                         value={narrativeEdit}
+                        readOnly={reviewPreservesNarrative}
+                        aria-describedby={reviewPreservesNarrative ? 'review-narrative-help' : undefined}
                         onChange={(e) => setNarrativeEdit(e.target.value)}
                       />
+                      {reviewPreservesNarrative && (
+                        <small id="review-narrative-help">
+                          {editedNarrativeNeedsRevision
+                            ? '변경한 서술은 수정본으로 먼저 저장해 주세요.'
+                            : '검토 완료는 기존 서술을 유지합니다. 서술을 바꾸려면 수정본을 선택해 주세요.'}
+                        </small>
+                      )}
                     </label>
                     <label>
                       6. 검토자 추가 메모 (선택)
@@ -870,7 +886,7 @@ export default function ReportReview({ focusCaseId, onBackToDesk }: Props) {
                       />
                     </label>
                     <div className="rf-actions">
-                      <button type="submit" className="save-ver">
+                      <button type="submit" className="save-ver" disabled={editedNarrativeNeedsRevision}>
                         v{(latestDraft?.version ?? 1) + 1} 새 버전으로 보존 저장
                       </button>
                       {viewingVersion !== null && latestDraft && viewingVersion !== latestDraft.version && (
