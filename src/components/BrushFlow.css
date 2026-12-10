@@ -27,29 +27,6 @@
     filter: drop-shadow(0 0 5px var(--we-glow-color));
   }
 
-  .when,
-  .amt {
-    /* 선 · 계좌 원과 겹쳐도 읽히게 글씨 둘레에 바탕색 테두리 */
-    paint-order: stroke;
-    stroke: var(--we-surface);
-    stroke-width: 5px;
-    stroke-linejoin: round;
-    opacity: 0;
-    animation: bleed 0.3s var(--ease-ink) calc(var(--d) + 0.2s) forwards;
-  }
-
-  .when {
-    font-family: var(--serif);
-    font-size: 20px;
-    font-weight: 700;
-    fill: var(--ink);
-  }
-
-  .amt {
-    font-size: 18px;
-    fill: var(--wash);
-  }
-
   .blot {
     fill: var(--paper-deep);
     stroke: var(--we-ink-soft);
@@ -70,8 +47,6 @@
     font-variant-numeric: tabular-nums;
   }
   &.instant .stroke,
-  &.instant .when,
-  &.instant .amt,
   &.instant .node {
     animation: none;
     opacity: 1;
@@ -117,7 +92,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .brushflow :is(.stroke, .when, .amt, .node, .step) {
+  .brushflow :is(.stroke, .node, .step) {
     animation: none;
     opacity: 1;
     stroke-dashoffset: 0;
