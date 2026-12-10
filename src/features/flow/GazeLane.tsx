@@ -20,7 +20,7 @@ export function GazeLane({ visibleCases, visibleAlerts, aiOnlyCount, processed, 
   const position = (index: number, size: number) => 59 + ((index + 1) / (size + 1)) * 39
 
   return (
-    <Glass title="시선" detail="거래가 흰 눈을 지나면 검토 목록과 규칙 경보로 갈라집니다">
+    <Glass tone="dark" title="시선" detail="거래가 흰 눈을 지나면 검토 목록과 규칙 경보로 갈라집니다">
       <div className={styles.gaze}>
         <div className={styles.lanes} aria-label="처리한 거래와 검토 목록의 흐름">
           <span className={styles.incoming}>들어오는 거래</span>

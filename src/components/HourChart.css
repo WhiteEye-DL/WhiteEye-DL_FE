@@ -6,7 +6,7 @@
     max-width: none;
     padding: 14px 16px;
     border: 1px solid var(--we-line);
-    border-radius: 16px;
+    border-radius: 6px;
     background: var(--we-panel);
     backdrop-filter: blur(18px);
   }
@@ -21,7 +21,7 @@
 
   .title {
     font-family: var(--sans);
-    font-size: 16px;
+    font-size: 17px;
     font-weight: 700;
   }
 
@@ -29,7 +29,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 14px;
+    font-size: 15px;
     color: var(--we-ink-soft);
   }
 
@@ -45,11 +45,11 @@
   }
 
   .sw.rule {
-    background: #7a8594;
+    background: #9aa3af;
   }
 
   .sw.ai {
-    background: var(--we-ink-soft);
+    background: var(--we-accent);
   }
 
   .wrap {
@@ -69,18 +69,18 @@
 
   .grid text,
   .xl {
-    font-size: 15px;
+    font-size: 16px;
     fill: var(--we-sub);
     font-variant-numeric: tabular-nums;
   }
 
   .m-rule {
-    fill: #7a8594;
+    fill: #9aa3af;
     transition: opacity 0.15s;
   }
 
   .m-ai {
-    fill: var(--we-ink-soft);
+    fill: var(--we-accent);
     transition: opacity 0.15s;
   }
 
@@ -104,9 +104,9 @@
     display: grid;
     gap: 2px;
     padding: 8px 10px;
-    background: #14161b;
+    background: var(--we-surface);
     color: var(--we-ink);
-    font-size: 14px;
+    font-size: 15px;
     white-space: nowrap;
     border-radius: 8px;
     pointer-events: none;

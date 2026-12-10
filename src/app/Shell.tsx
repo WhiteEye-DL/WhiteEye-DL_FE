@@ -49,7 +49,8 @@ export function Shell({ screen, children }: { screen: Screen; children: ReactNod
       event.currentTarget.style.removeProperty('--pointer-x')
       event.currentTarget.style.removeProperty('--pointer-y')
     }}>
-      <WhiteEyeBackground />
+      {/* 오래 읽고 쓰는 화면에서는 배경 눈을 눌러 글씨가 먼저 보이게 한다 */}
+      <WhiteEyeBackground dim={screen === 'today' || screen === 'report'} />
       <aside className={styles.sidebar}>
         <a className={styles.brand} href={screenHref('flow')}><EyeMark />WhiteEye</a>
         <nav aria-label="메뉴" className={styles.nav}>

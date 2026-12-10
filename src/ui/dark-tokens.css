@@ -1,24 +1,36 @@
 .whiteeye-dark {
-  --we-bg: #08090c;
-  --we-ink: #f2f3f5;
-  --we-ink-soft: #c9cdd4;
-  --we-sub: #a9b0bb;
-  --we-line: #ffffff17;
+  /* 검은 바탕 + 차콜 상자 + 청록 포인트.
+     바탕은 검정, 상자는 차콜로 한 단계 띄워 칸이 또렷하게 보이게 한다.
+     청록은 그래프 · 진행 같은 데이터에, 빨강은 위험에만, 흰 빛은 백안 눈과 지금 보는 것에만 쓴다. */
+  --we-bg: #0c0c0d;          /* 대시보드 바탕 */
+  --we-rail: #161617;        /* 사이드바 */
+  --we-surface: #252527;     /* 상자 — 차콜 */
+  --we-surface-2: #2e2e31;   /* 상자 속 칸 · 표 머리 */
+  --we-ink: #f4f4f5;
+  --we-ink-soft: #dcdcdf;
+  --we-label: #c6c6cb;
+  --we-sub: #a3a3aa;
+  --we-line: #ffffff1c;
   --we-line-soft: #ffffff0d;
-  --we-glass: #ffffff09;
-  --we-glass-hi: #ffffff12;
-  --we-panel: linear-gradient(var(--we-glass), var(--we-glass)), #08090cb3;
-  --we-hi: #fff;
+  --we-line-strong: #ffffff38;
+  --we-glass: #ffffff08;
+  --we-glass-hi: #ffffff14;
+  --we-select: #ffffff12;
+  --we-panel: var(--we-surface);
+  --we-hi: #ffffff;
+  --we-glow-color: #ffffffb3;
+  --we-glow: 0 0 14px #ffffff66;
+  --we-accent: #3fb8dc;      /* 청록 — 데이터 포인트 */
+  --we-accent-soft: #3fb8dc26;
   --we-risk: #ff5a4e;
   --we-risk-ink: #ff9e95;
   --we-risk-soft: #ff5a4e24;
-  --we-glow: 0 0 18px #ffffff60;
   --we-ease: cubic-bezier(.22, .8, .24, 1);
 
   color-scheme: dark;
   color: var(--we-ink);
   background: var(--we-bg);
-  font-size: 15px;
+  font-size: 16px;
   font-variant-numeric: tabular-nums;
 }
 

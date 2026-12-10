@@ -11,7 +11,8 @@
   --seal: #ff5a4e;
   --seal-deep: #c7372c;
 
-  --serif: 'Noto Serif KR', 'Nanum Myeongjo', Batang, serif;
+  /* 명조체는 어둠 속 흰 눈 개편에서 뺐다. 옛 화면의 .serif도 고딕으로 보인다. */
+  --serif: 'Pretendard Variable', Pretendard, 'Malgun Gothic', sans-serif;
   --sans: 'Pretendard Variable', Pretendard, 'Malgun Gothic', sans-serif;
 
   --ease-ink: cubic-bezier(0.22, 0.8, 0.24, 1);

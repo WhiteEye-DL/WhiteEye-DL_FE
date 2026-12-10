@@ -7,6 +7,7 @@
 }
 
 .background > * { position: absolute; }
+.background[data-dim='true'] { opacity: .6; transition: opacity .4s var(--we-ease); }
 
 .indigo,
 .silver {
@@ -58,7 +59,7 @@
 
 .vignette {
   inset: 0;
-  background: radial-gradient(120% 90% at 50% 45%, transparent 38%, #000b 100%);
+  background: radial-gradient(120% 90% at 50% 45%, transparent 45%, #0000004d 100%);
 }
 
 .grain {
