@@ -1,0 +1,78 @@
+export const OPS_REFRESH_MS = 5_000
+export const FRESHNESS_TARGET_SECONDS = 5
+export const REVIEW_TARGET_SECONDS = .3
+
+type OpsAlert = {
+  time: string
+  title: string
+  rule: string
+  detail?: string
+  active: boolean
+}
+
+type ReplayContext = {
+  playing: boolean
+  speed: number
+  minute: number
+}
+
+export type OpsSnapshot = {
+  throughput: number[]
+  transactionLag: number[]
+  alertLag: number
+  scorerP95: number
+  reviewP95: number[]
+  freshnessBudget: number
+  reconcile: { missing: number; duplicate: number; unexpected: number }
+  delayBuckets: { label: string; count: number; overTarget: boolean }[]
+  alerts: OpsAlert[]
+}
+
+export interface OpsSource {
+  snapshot(context?: ReplayContext): OpsSnapshot
+}
+
+const alerts: OpsAlert[] = [
+  { time: '09:28', title: '점수 붙이기가 밀림', rule: 'WhiteEyeScorerLag', detail: '처리 지연 300초 초과가 1분 지속', active: true },
+  { time: '09:12', title: '목록 밖 규칙 경보 미검토', rule: 'WhiteEyeRuleOutsideUnreviewed', active: false },
+  { time: '08:54', title: '마감 목록에 미검토 거래가 남음', rule: 'WhiteEyePendingAfterClose', active: false },
+]
+
+function series(length: number, baseline: number, spread: number, phase: number) {
+  return Array.from({ length }, (_, index) =>
+    baseline + (Math.sin((index + phase) * 1.27) + Math.cos((index + phase) * .48)) * spread / 2,
+  )
+}
+
+export const demoOpsSource: OpsSource = {
+  snapshot({ playing, speed, minute } = { playing: true, speed: 10, minute: 9 * 60 + 31 }) {
+    const phase = Math.floor(minute)
+    const factor = speed / 10
+    const throughput = series(36, 410 * factor, 68 * factor, phase).map(Math.round)
+    if (!playing) throughput[throughput.length - 1] = 0
+
+    return {
+      throughput,
+      transactionLag: series(24, 55, 15, phase).map(Math.round),
+      alertLag: 4,
+      scorerP95: .21,
+      reviewP95: series(24, .18, .045, phase),
+      freshnessBudget: 92,
+      reconcile: { missing: 0, duplicate: 0, unexpected: 0 },
+      delayBuckets: [
+        { label: '≤0.25', count: 46, overTarget: false },
+        { label: '≤0.5', count: 82, overTarget: false },
+        { label: '≤1', count: 64, overTarget: false },
+        { label: '≤2', count: 38, overTarget: false },
+        { label: '≤3', count: 22, overTarget: false },
+        { label: '≤5', count: 12, overTarget: false },
+        { label: '≤8', count: 3, overTarget: true },
+        { label: '≤13', count: 1, overTarget: true },
+        { label: '≤30', count: 0, overTarget: true },
+        { label: '≤60', count: 0, overTarget: true },
+        { label: '>60', count: 1, overTarget: true },
+      ],
+      alerts,
+    }
+  },
+}
