@@ -47,9 +47,10 @@ export const LAW_KB_META: Record<
   'AML_CFT-제82조-1': {
     kind: 'domestic_law',
     law_name: '자금세탁방지 및 공중협박자금조달금지에 관한 업무규정',
-    effective_date: '2026-10-02',
-    title: '제82조(보고서 작성 및 검토)',
-    excerpt: '의심거래 보고서의 작성자와 검토자는 동일인이 아니어야 하며 변경 이력을 보존하여야 한다.',
+    effective_date: '2026-01-22',
+    title: '제82조(내부보고체제)',
+    excerpt:
+      '보고 여부 검토자 또는 보고책임자는 당해 의심거래의 보고서 작성자가 될 수 없다.',
   },
   FFIEC_APPX_F: {
     kind: 'foreign_ref',
@@ -202,7 +203,7 @@ export const EXAMPLE_REVIEW_OPINION_TX100: ReviewOpinion = {
     },
   ],
   missing_info: ['거래 목적 · 고객 직업 정보 없음'],
-  additional_checks: ['받는 계좌의 이후 거래를 확인하세요.'],
+  additional_checks: ['받는 계좌의 후속 거래를 확인하세요.'],
   ai_recommendation: 'recommend_investigation',
   generator: {
     mode: 'mock',
@@ -230,7 +231,7 @@ export function caseFactsFor(dayKey: string, c: UnifiedCase): CaseFacts {
     return EXAMPLE_CASE_FACTS_TX100
   }
   const txTime = minuteToIso(dayKey, c.candidate.minute)
-  // 3번 수정: 대상 거래 이전(e.minute < c.candidate.minute) 거래만 집계 및 심사 기준 근거에 포함
+  // 3번 수정: 대상 거래 이전(e.minute < c.candidate.minute) 거래만 집계 및 심사 기준 근거에 포함 (같은 분 제외)
   const priorEvidence = c.evidence.filter((e) => e.minute < c.candidate.minute)
   const inSum = priorEvidence.filter((e) => e.to === c.candidate.from).reduce((s, e) => s + e.usd, 0)
   const outSum =
@@ -293,7 +294,7 @@ export function caseFactsFor(dayKey: string, c: UnifiedCase): CaseFacts {
       direction: e.to === c.candidate.from ? 'in' : 'out',
       method: c.criteria.includes(3) ? 'criterion_chain' : 'simple_direct',
       relation: e.to === c.candidate.from ? '사전 입금 거래' : '연관 송금 거래',
-      after_target: e.minute > c.candidate.minute,
+      after_target: e.minute >= c.candidate.minute,
     })),
     aggregates: {
       sender_out_24h_usd_sum: outSum,
@@ -436,7 +437,6 @@ export function buildReviewAssistScenario(
     }
   }
   if (scenario === 'partial_error') {
-    // 2번째 사실 문장과 추론 문장에 검증 오류 주입
     const polluted: ReviewOpinion = {
       ...baseOpinion,
       facts: [

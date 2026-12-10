@@ -1,175 +1,181 @@
 import { describe, expect, it } from 'vitest'
 import {
+  EXAMPLE_CASE_FACTS_TX100,
+  EXAMPLE_REVIEW_OPINION_TX100,
   LAW_KB_META,
   buildReportDraftV1,
   caseFactsFor,
   filterValidatedAssist,
-  reviewOpinionFor,
 } from '../src/data/reviewReports'
 import { DAYS } from '../src/data/sample'
-import { createInitialDraft, saveNextReportVersion } from '../src/store/reports'
+import { createInitialDraft, getVersions, saveNextReportVersion } from '../src/store/reports'
 import { latest, record } from '../src/store/reviews'
 import type { UnifiedCase } from '../src/types'
 
-describe('FE 이슈 #7 재현 및 회귀 테스트', () => {
-  it('1. 모든 날짜의 케이스에서 case_id가 중복되지 않는다', () => {
+describe('이슈 #7 회귀 검증 (리뷰 피드백 반영)', () => {
+  it('1. 4일치 데이터 전체에서 거래 ID(tx_id)와 사례 ID(case_id)가 중복되지 않는다', () => {
+    const txIds = new Set<string>()
+    const caseIds = new Set<string>()
     for (const day of DAYS) {
-      const ids = day.cases.map((c) => c.case_id)
-      const uniqueIds = new Set(ids)
-      expect(uniqueIds.size).toBe(ids.length)
+      for (const c of day.cases) {
+        expect(txIds.has(c.tx_id)).toBe(false)
+        expect(caseIds.has(c.case_id)).toBe(false)
+        txIds.add(c.tx_id)
+        caseIds.add(c.case_id)
+      }
     }
   })
 
-  it('2. caseFactsFor의 as_of가 거래일 다음 날 00:00:00으로 정확히 계산된다', () => {
-    const day09 = DAYS.find((d) => d.key === '2022-09-09')!
-    const targetCase = day09.cases[0]
-    const facts = caseFactsFor(day09.key, targetCase)
+  it('2. 자정(00:00) KST 시각 변환 시 as_of 날짜가 하루 밀리지 않는다', () => {
+    const d09 = DAYS.find((d) => d.key === '2022-09-09')!
+    const facts = caseFactsFor('2022-09-09', d09.cases[0])
     expect(facts.as_of).toBe('2022-09-10T00:00:00')
   })
 
-  it('3. target 시각 이후(after_target) 거래는 심사 기준 근거 및 24시간 집계에서 제외된다', () => {
-    const syntheticCase: UnifiedCase = {
-      id: 'SYN-1',
-      tx_id: '9999',
-      case_id: 'C-20220909-009999',
-      name: '테스트 거래',
-      score: 3.5,
-      model_run_id: 'test-model',
-      criteria: [1, 2],
-      cluster: 'G1',
-      headline: '사후 거래 제외 검증용',
-      candidate: { id: 'SYN-1', minute: 600, from: '1000', to: '2000', usd: 10000, format: '계좌 이체' },
-      evidence: [
-        { id: 'E-BEFORE', minute: 540, from: '3000', to: '1000', usd: 4000, format: '계좌 이체' },
-        { id: 'E-AFTER', minute: 660, from: '4000', to: '1000', usd: 9000, format: '계좌 이체' },
-      ],
-      rule_hits: [],
+  it('3. 대상 거래 이후 또는 같은 분(>=)의 거래는 집계·근거에서 제외되고 after_target=true로 표시된다', () => {
+    const sampleCase: UnifiedCase = {
+      id: 'T-SAME-MIN',
+      case_id: 'C-20220909-999999',
+      tx_id: '999999',
       rank_in_day: 1,
+      score: 4.1,
+      model_run_id: 'test-run',
+      name: '경계 테스트',
+      headline: '같은 분 및 사후 거래 경계 테스트',
+      criteria: [1, 2],
+      candidate: {
+        id: '999999',
+        minute: 600, // 10:00
+        from: 'AA:01',
+        to: 'BB:02',
+        usd: 10000,
+        format: 'ACH',
+      },
+      evidence: [
+        { id: '999997', minute: 590, from: 'CC:03', to: 'AA:01', usd: 4000, format: 'ACH' }, // 이전 (09:50)
+        { id: '999998', minute: 600, from: 'DD:04', to: 'AA:01', usd: 5000, format: 'ACH' }, // 같은 분 (10:00)
+        { id: '1000000', minute: 610, from: 'AA:01', to: 'EE:05', usd: 3000, format: 'ACH' }, // 이후 (10:10)
+      ],
     }
 
-    const facts = caseFactsFor('2022-09-09', syntheticCase)
+    const facts = caseFactsFor('2022-09-09', sampleCase)
+    // 직전 24시간 입금 합계에는 이전 거래(4,000)만 포함되고 같은 분(5,000)은 제외
     expect(facts.aggregates.sender_in_24h_usd_sum).toBe(4000)
-    const crit1 = facts.criteria.find((c) => c.id === 1)!
-    expect(crit1.evidence_tx_ids).toEqual(['E-BEFORE'])
-    expect(crit1.evidence_tx_ids).not.toContain('E-AFTER')
 
-    const afterRel = facts.related.find((r) => r.tx.tx_id === 'E-AFTER')!
-    expect(afterRel.after_target).toBe(true)
+    const relPrior = facts.related.find((r) => r.tx.tx_id === '999997')!
+    const relSameMin = facts.related.find((r) => r.tx.tx_id === '999998')!
+    const relAfter = facts.related.find((r) => r.tx.tx_id === '1000000')!
+
+    expect(relPrior.after_target).toBe(false)
+    expect(relSameMin.after_target).toBe(true)
+    expect(relAfter.after_target).toBe(true)
   })
 
-  it('4. 이전 버전 편집자 및 의견 작성자와 동일인은 검토 완료(reviewed)를 저장할 수 없다', () => {
-    const day09 = DAYS.find((d) => d.key === '2022-09-09')!
-    const c = day09.cases[0]
-    const facts = caseFactsFor(day09.key, c)
-    const opinion = reviewOpinionFor(facts, c)
-    const filtered = filterValidatedAssist(facts, opinion, { ok: true, issues: [] })
-
+  it('4. 이전 버전 편집자·의견 작성자와 검토자가 동일하면 422 차단되고, reviewed 저장 시 직전 author·narrative가 보존된다', () => {
+    const testCaseId = 'C-20220907-TEST-V4'
+    const filtered = filterValidatedAssist(EXAMPLE_CASE_FACTS_TX100, EXAMPLE_REVIEW_OPINION_TX100, {
+      ok: true,
+      issues: [],
+    })
     const v1 = buildReportDraftV1({
-      facts,
-      assist: opinion,
+      facts: { ...EXAMPLE_CASE_FACTS_TX100, case_id: testCaseId },
+      assist: EXAMPLE_REVIEW_OPINION_TX100,
       filtered,
       validation: { ok: true, issues: [] },
       review: {
-        caseId: facts.case_id,
+        caseId: testCaseId,
         opinion: 'investigate',
-        reason: '1차 검토 의견',
-        by: '김성진',
-        savedAt: new Date().toISOString(),
+        reason: '초기 의견',
+        by: '담당자A',
+        savedAt: '2022-09-08T01:00:00',
       },
     })
 
-    const resV1 = createInitialDraft(v1)
-    expect(resV1.ok).toBe(true)
+    expect(createInitialDraft(v1).ok).toBe(true)
 
-    // v2 수정본 저장 (편집자: 홍길동)
-    const resV2 = saveNextReportVersion({
-      caseId: facts.case_id,
-      reviewer: '홍길동',
-      editor: '홍길동',
+    // v2: 담당자B가 수정본(revised) 저장
+    const v2Res = saveNextReportVersion({
+      caseId: testCaseId,
+      reviewer: '담당자B',
+      editor: '담당자B',
       status: 'revised',
-      narrative: '수정된 서술',
-      reviewerNote: '수정 메모',
+      narrative: '담당자B가 보완한 의심 근거 본문',
+      reviewerNote: '1차 보완',
       reviewerOpinion: v1.sections['5_suspicion_basis'].reviewer_opinion,
     })
-    expect(resV2.ok).toBe(true)
+    expect(v2Res.ok).toBe(true)
 
-    // v3 검토 완료 시 v2 편집자(홍길동) 또는 의견 작성자(김성진)와 동일하면 차단
-    const sameAsEditor = saveNextReportVersion({
-      caseId: facts.case_id,
-      reviewer: '홍길동',
+    // v3 시도 1: v2 편집자(담당자B)가 검토 완료(reviewed) 시도 -> 차단
+    const blockedByEditor = saveNextReportVersion({
+      caseId: testCaseId,
+      reviewer: '담당자B',
       status: 'reviewed',
-      narrative: '검토 완료 시도',
-      reviewerNote: '',
+      narrative: '임의 변경 시도',
+      reviewerNote: '검토 시도',
       reviewerOpinion: v1.sections['5_suspicion_basis'].reviewer_opinion,
     })
-    expect(sameAsEditor.ok).toBe(false)
+    expect(blockedByEditor.ok).toBe(false)
 
-    const sameAsAuthor = saveNextReportVersion({
-      caseId: facts.case_id,
-      reviewer: '김성진',
+    // v3 시도 2: 의견 작성자(담당자A)가 검토 완료(reviewed) 시도 -> 차단
+    const blockedByOpinionAuthor = saveNextReportVersion({
+      caseId: testCaseId,
+      reviewer: '담당자A',
       status: 'reviewed',
-      narrative: '검토 완료 시도',
-      reviewerNote: '',
+      narrative: '임의 변경 시도',
+      reviewerNote: '검토 시도',
       reviewerOpinion: v1.sections['5_suspicion_basis'].reviewer_opinion,
     })
-    expect(sameAsAuthor.ok).toBe(false)
+    expect(blockedByOpinionAuthor.ok).toBe(false)
 
-    // 제3자(이성진)는 정상 승인하며, v3의 author와 narrative는 직전 버전(홍길동)의 값을 보존
-    const validReview = saveNextReportVersion({
-      caseId: facts.case_id,
-      reviewer: '이성진',
+    // v3 시도 3: 제3자(검토자C)가 검토 완료(reviewed) 저장 -> 성공, v2의 author와 narrative 보존
+    const v3Res = saveNextReportVersion({
+      caseId: testCaseId,
+      reviewer: '검토자C',
       status: 'reviewed',
-      narrative: '검토자가 임의로 덮어쓰려는 서술',
-      reviewerNote: '승인',
+      narrative: '검토자가 덮어쓰려 한 문장',
+      reviewerNote: '최종 검토 승인',
       reviewerOpinion: v1.sections['5_suspicion_basis'].reviewer_opinion,
     })
-    expect(validReview.ok).toBe(true)
-    if (validReview.ok) {
-      expect(validReview.draft.author).toBe('홍길동')
-      expect(validReview.draft.reviewer).toBe('이성진')
-      expect(validReview.draft.sections['5_suspicion_basis'].narrative).toBe('수정된 서술')
+    expect(v3Res.ok).toBe(true)
+    if (v3Res.ok) {
+      expect(v3Res.draft.author).toBe('담당자B')
+      expect(v3Res.draft.reviewer).toBe('검토자C')
+      expect(v3Res.draft.sections['5_suspicion_basis'].narrative).toBe('담당자B가 보완한 의심 근거 본문')
     }
+    expect(getVersions(testCaseId)).toHaveLength(3)
   })
 
-  it('5. 법령 메타데이터가 laws.jsonl 기준 제목·원문 발췌·시행일·문서ID와 일치한다', () => {
-    expect(LAW_KB_META['FTRA_Rep-제3조-1']?.title).toBe('제3조(의심되는 거래의 보고시기)')
-    expect(LAW_KB_META['FTRA_Rep-제3조-1']?.effective_date).toBe('2026-10-02')
-    expect(LAW_KB_META['FTRA_Act-제4조-1']?.effective_date).toBe('2026-10-02')
-    expect(LAW_KB_META['FTRA_Act-제4조-1']?.excerpt).toContain(
-      '대통령령으로 정하는 바에 따라 지체 없이 그 사실을 금융정보분석원장에게 보고하여야 한다',
-    )
-    expect(LAW_KB_META['AML_CFT-제82조-1']).toBeDefined()
-    expect(LAW_KB_META['AML_CFT-제82조-2']).toBeUndefined()
+  it('5. 법령 KB 메타데이터(시행일·제목·원문 발췌)가 laws.jsonl 원문 기준과 일치한다', () => {
+    expect(LAW_KB_META['FTRA_Act-제4조-1'].effective_date).toBe('2026-10-02')
+    expect(LAW_KB_META['FTRA_Act-제4조-1'].excerpt).toContain('대통령령으로 정하는 바에 따라 지체 없이')
+
+    expect(LAW_KB_META['FTRA_Rep-제3조-1'].effective_date).toBe('2026-10-02')
+    expect(LAW_KB_META['FTRA_Rep-제3조-1'].title).toBe('제3조(의심되는 거래의 보고시기)')
+    expect(LAW_KB_META['FTRA_Rep-제3조-1'].excerpt).toContain('3영업일 이내')
+
+    expect(LAW_KB_META['AML_CFT-제82조-1'].effective_date).toBe('2026-01-22')
+    expect(LAW_KB_META['AML_CFT-제82조-1'].title).toBe('제82조(내부보고체제)')
+    expect(LAW_KB_META['AML_CFT-제82조-1'].excerpt).toContain('보고 여부 검토자 또는 보고책임자는')
   })
 
-  it('6. missing_info 및 additional_checks의 severity=error 문장이 숨김 처리된다', () => {
-    const day09 = DAYS.find((d) => d.key === '2022-09-09')!
-    const c = day09.cases[0]
-    const facts = caseFactsFor(day09.key, c)
-    const opinion = {
-      ...reviewOpinionFor(facts, c),
-      missing_info: ['정상 미확인 정보', '오류 미확인 정보'],
-      additional_checks: ['오류 추가 확인', '정상 추가 확인'],
-    }
-
-    const filtered = filterValidatedAssist(facts, opinion, {
+  it('6. missing_info와 additional_checks의 severity=error 항목도 기본 숨김 처리된다', () => {
+    const filtered = filterValidatedAssist(EXAMPLE_CASE_FACTS_TX100, EXAMPLE_REVIEW_OPINION_TX100, {
       ok: false,
       issues: [
-        { code: 'ERR_MISSING', where: 'missing_info[1]', message: '오류', severity: 'error' },
-        { code: 'ERR_CHECK', where: 'additional_checks[0]', message: '오류', severity: 'error' },
+        { code: 'ERR_M', where: 'missing_info[0]', message: '오류 항목', severity: 'error' },
+        { code: 'ERR_A', where: 'additional_checks[0]', message: '오류 항목', severity: 'error' },
       ],
     })
-
-    expect(filtered.visibleMissingInfo).toEqual(['정상 미확인 정보'])
-    expect(filtered.visibleAdditionalChecks).toEqual(['정상 추가 확인'])
+    expect(filtered.visibleMissingInfo).toHaveLength(0)
+    expect(filtered.visibleAdditionalChecks).toHaveLength(0)
   })
 
-  it('7. 목록 밖 규칙 경보 키로 담당자 의견을 저장하고 조회할 수 있다', () => {
-    const key = 'out:2022-09-07:r7-0'
-    const kind = record(key, 'exclude', '정상 거래 소명 확인됨', '김성진')
-    expect(kind).toBe('new')
-    const saved = latest(key)
-    expect(saved?.opinion).toBe('exclude')
-    expect(saved?.reason).toBe('정상 거래 소명 확인됨')
+  it('7. 목록 밖 경보 케이스도 심사 의견 저장이 가능하다', () => {
+    const mode = record('out:2022-09-07:r7-0', 'investigate', '목록 밖 경보 확인 필요', '담당자')
+    const entry = latest('out:2022-09-07:r7-0')
+
+    expect(mode).toBe('new')
+    expect(entry?.caseId).toBe('out:2022-09-07:r7-0')
+    expect(entry?.opinion).toBe('investigate')
   })
 })

@@ -68,17 +68,20 @@ export function saveNextReportVersion(params: {
     if (!reviewerTrimmed) {
       return { ok: false, error: '검토자 이름을 입력해 주세요.' }
     }
-    // 4번 수정: 이전 모든 버전의 작성자(author)·편집자 및 최초 의견 작성자와 검토자가 모두 다른지 검증
+    // 4번 수정: 이전 모든 버전의 작성자(author)·편집자 및 최초·이번 저장의 의견 작성자와 검토자가 모두 다른지 검증
     const priorContributors = new Set<string>()
     for (const v of prevList) {
       if (v.author?.trim()) priorContributors.add(v.author.trim())
       const opBy = v.sections['5_suspicion_basis'].reviewer_opinion?.by?.trim()
       if (opBy) priorContributors.add(opBy)
     }
+    const nextOpBy = params.reviewerOpinion?.by?.trim()
+    if (nextOpBy) priorContributors.add(nextOpBy)
+
     if (priorContributors.has(reviewerTrimmed)) {
       return {
         ok: false,
-        error: '작성자(이전 버전 편집자 포함)와 검토자는 동일인일 수 없습니다 (업무규정 제82조 제2항 · HTTP 422).',
+        error: '작성자(이전 버전 편집자 및 의견 작성자 포함)와 검토자는 동일인일 수 없습니다 (업무규정 제82조 제2항 · HTTP 422).',
       }
     }
   } else if (!actorTrimmed) {
