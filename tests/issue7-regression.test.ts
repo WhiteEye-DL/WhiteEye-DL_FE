@@ -114,22 +114,30 @@ describe('FE 이슈 #7 재현 및 회귀 테스트', () => {
     })
     expect(sameAsAuthor.ok).toBe(false)
 
-    // 제3자(이성진)는 정상 승인
+    // 제3자(이성진)는 정상 승인하며, v3의 author와 narrative는 직전 버전(홍길동)의 값을 보존
     const validReview = saveNextReportVersion({
       caseId: facts.case_id,
       reviewer: '이성진',
       status: 'reviewed',
-      narrative: '최종 검토 완료',
+      narrative: '검토자가 임의로 덮어쓰려는 서술',
       reviewerNote: '승인',
       reviewerOpinion: v1.sections['5_suspicion_basis'].reviewer_opinion,
     })
     expect(validReview.ok).toBe(true)
+    if (validReview.ok) {
+      expect(validReview.draft.author).toBe('홍길동')
+      expect(validReview.draft.reviewer).toBe('이성진')
+      expect(validReview.draft.sections['5_suspicion_basis'].narrative).toBe('수정된 서술')
+    }
   })
 
-  it('5. 법령 메타데이터가 laws.jsonl 기준 제목·시행일·문서ID와 일치한다', () => {
-    expect(LAW_KB_META['FTRA_Rep-제3조-1']?.title).toBe('제3조(보고시기)')
+  it('5. 법령 메타데이터가 laws.jsonl 기준 제목·원문 발췌·시행일·문서ID와 일치한다', () => {
+    expect(LAW_KB_META['FTRA_Rep-제3조-1']?.title).toBe('제3조(의심되는 거래의 보고시기)')
     expect(LAW_KB_META['FTRA_Rep-제3조-1']?.effective_date).toBe('2026-10-02')
     expect(LAW_KB_META['FTRA_Act-제4조-1']?.effective_date).toBe('2026-10-02')
+    expect(LAW_KB_META['FTRA_Act-제4조-1']?.excerpt).toContain(
+      '대통령령으로 정하는 바에 따라 지체 없이 그 사실을 금융정보분석원장에게 보고하여야 한다',
+    )
     expect(LAW_KB_META['AML_CFT-제82조-1']).toBeDefined()
     expect(LAW_KB_META['AML_CFT-제82조-2']).toBeUndefined()
   })
