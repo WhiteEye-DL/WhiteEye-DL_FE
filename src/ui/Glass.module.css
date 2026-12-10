@@ -19,7 +19,8 @@
 
 .header h2 { color: var(--we-ink); margin: 0; font-size: 16px; }
 .header span, .header small { color: var(--we-sub); font-size: 13px; }
-.source { margin-left: auto; overflow-wrap: anywhere; }
+.source { margin-left: auto; overflow-wrap: anywhere; display: inline-flex; align-items: center; gap: 6px; }
+.source::before { content: ''; display: inline-block; width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--we-hi); box-shadow: 0 0 8px #ffffff90; }
 
 @media (prefers-reduced-motion: reduce) {
   .panel { animation: none; }

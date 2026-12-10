@@ -1,5 +1,11 @@
 .overview { display: grid; gap: 16px; }
-.stages { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 24px; padding: 6px 0 0; margin: 0; list-style: none; text-align: center; }
+.overview[data-presenting='true'] .lanes { min-height: clamp(330px, 53vh, 600px); }
+.overview[data-presenting='true'] .tally dd:not(.aiCount) { font-size: clamp(30px, 4vw, 56px); }
+.overview[data-risk-passing='true'] .stages li[data-kind='selected'] .stage {
+  border-color: var(--we-risk);
+  box-shadow: 0 0 18px var(--we-risk-soft);
+}
+.stages { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 24px; padding: 6px 0 11px; margin: 0; list-style: none; text-align: center; }
 .stages li { position: relative; min-width: 0; }
 .stage { position: relative; padding: 9px 4px; display: grid; gap: 2px; border: 1px solid #ffffff32; border-radius: 10px; background: var(--we-glass); }
 .stages li[data-kind='kafka'] .stage { border-style: dashed; }
@@ -13,7 +19,7 @@
 @keyframes wire { to { transform: translateX(24px); } }
 
 .gaze { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 16px; }
-.lanes { position: relative; isolation: isolate; min-height: 215px; overflow: hidden; }
+.lanes { position: relative; isolation: isolate; min-height: clamp(228px, 36vh, 400px); overflow: hidden; container-type: inline-size; }
 .lanes::before, .lanes::after { content: ''; position: absolute; left: 58%; right: 0; border-top: 1px dashed #ffffff3a; }
 .lanes::before { top: 25%; }
 .lanes::after { top: 78%; }
@@ -35,9 +41,16 @@
 @keyframes ripple { from { scale: 1; opacity: .8; } to { scale: 2.7; opacity: 0; } }
 @keyframes approach { 10%, 70% { opacity: .6; } 100% { left: 58%; opacity: 0; } }
 .tally { display: grid; align-content: start; gap: 8px; margin: 0; }
-.tally div { border-top: 1px solid var(--we-line); padding: 6px 0 0; }
+.tally div { border-top: 1px solid var(--we-line); padding: 8px 0 10px; }
 .tally dt { font-size: 13px; color: var(--we-sub); }
 .tally dd { margin: 0; font-size: 26px; font-weight: 800; }
+.tally .aiCount { color: var(--we-risk-ink); font-size: 13px; font-weight: 600; }
+
+.caseDot[data-arriving='true'] { animation: emerge .65s var(--we-ease) both; }
+@keyframes emerge {
+  from { transform: translate(calc(-50% + var(--arrival-offset)), calc(-50% + 46px)); opacity: .25; }
+  to { transform: translate(-50%, -50%); opacity: 1; }
+}
 
 @media (max-width: 970px) {
   .stages { gap: 10px; }
@@ -49,5 +62,6 @@
   .tally { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) {
+  .caseDot[data-arriving='true'] { animation: none; }
   .particle, .overview[data-playing='true'] .stages li:not(:last-child) .stage::after, .overview[data-playing='true'] .caseDot[data-ai-only='true']::before { display: none; }
 }

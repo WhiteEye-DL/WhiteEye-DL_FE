@@ -3,7 +3,7 @@ import { Shell } from './app/Shell'
 import { screenHref, useHashRoute } from './app/useHashRoute'
 import { DAYS } from './data/sample'
 import { OpsPage } from './features/ops/OpsPage'
-import FlowScroll from './views/FlowScroll'
+import { FlowPage } from './features/flow/FlowPage'
 import ReportReview from './views/ReportReview'
 import ReviewDesk from './views/ReviewDesk'
 
@@ -26,7 +26,7 @@ export default function App() {
 
   return (
     <Shell screen={screen}>
-      {screen === 'flow' && <FlowScroll onOpenReview={openReview} />}
+      {screen === 'flow' && <FlowPage onOpenReview={openReview} />}
       {screen === 'today' && (
         <ReviewDesk key={dayKey} dayKey={dayKey} focusCase={caseId} onOpenReportReview={openReportReview} />
       )}
