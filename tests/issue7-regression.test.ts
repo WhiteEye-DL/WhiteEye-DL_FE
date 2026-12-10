@@ -44,6 +44,8 @@ describe('이슈 #7 회귀 검증 (리뷰 피드백 반영)', () => {
       name: '경계 테스트',
       headline: '같은 분 및 사후 거래 경계 테스트',
       criteria: [1, 2],
+      cluster: 'TEST',
+      rule_hits: [],
       candidate: {
         id: '999999',
         minute: 600, // 10:00
