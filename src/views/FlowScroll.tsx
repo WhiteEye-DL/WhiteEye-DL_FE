@@ -70,7 +70,10 @@ export default function FlowScroll({ onOpenReview }: Props) {
 
   const seenRules = useMemo(() => allRuleDots.filter((r) => r.minute <= minute), [allRuleDots, minute])
   const seenCases = useMemo(
-    () => day.cases.filter((c) => c.candidate.minute <= minute).sort((a, b) => b.score - a.score),
+    () =>
+      day.cases
+        .filter((c) => c.candidate.minute <= minute)
+        .sort((a, b) => b.score - a.score || a.tx_id.localeCompare(b.tx_id, 'en', { numeric: true })),
     [day, minute],
   )
   // 시각이 가까운 도장은 위아래로 엇갈려 찍는다
@@ -110,6 +113,13 @@ export default function FlowScroll({ onOpenReview }: Props) {
   ]
     .sort((a, b) => b.minute - a.minute)
     .slice(0, 60)
+
+  const pickedDisplayRank = useMemo(() => {
+    if (!picked) return 0
+    if (closed) return picked.rank_in_day
+    const idx = seenCases.findIndex((c) => c.id === picked.id)
+    return idx >= 0 ? idx + 1 : picked.rank_in_day
+  }, [picked, closed, seenCases])
 
   return (
     <section className={`flow${presenting ? ' present' : ''}`}>
@@ -234,7 +244,7 @@ export default function FlowScroll({ onOpenReview }: Props) {
           <p className="h serif">{picked.headline}</p>
           <p className="m">
             {picked.candidate.from} → {picked.candidate.to}, {usd(picked.candidate.usd)}. 위험 점수{' '}
-            {picked.score.toFixed(2)} (순위 #{picked.rank_in_day}).
+            {picked.score.toFixed(2)} ({closed ? `순위 #${pickedDisplayRank}` : `잠정 순위 #${pickedDisplayRank}`}).
             {picked.rule_hits.length > 0 && ` rule_hits: ${picked.rule_hits.map((h) => h.rule_id).join(', ')}.`}
             {!closed && ` ${clock}까지의 거래만 보고 판단한 값입니다.`}
           </p>

@@ -48,6 +48,7 @@ export function createInitialDraft(draft: ReportDraft): { ok: true; draft: Repor
 export function saveNextReportVersion(params: {
   caseId: string
   reviewer: string
+  editor?: string
   status: Exclude<ReportVersionStatus, 'draft'>
   narrative: string
   reviewerNote: string
@@ -58,15 +59,29 @@ export function saveNextReportVersion(params: {
   if (!prev) {
     return { ok: false, error: '초안 v1을 먼저 생성해 주세요.' }
   }
+
+  const actorTrimmed = (params.editor ?? params.reviewer).trim()
   const reviewerTrimmed = params.reviewer.trim()
-  if (!reviewerTrimmed) {
-    return { ok: false, error: '검토자 이름을 입력해 주세요.' }
-  }
-  if (reviewerTrimmed === prev.author.trim()) {
-    return {
-      ok: false,
-      error: '작성자와 검토자는 동일인일 수 없습니다 (업무규정 제82조 제2항 · HTTP 422).',
+
+  if (params.status === 'reviewed') {
+    if (!reviewerTrimmed) {
+      return { ok: false, error: '검토자 이름을 입력해 주세요.' }
     }
+    // 4번 수정: 이전 모든 버전의 작성자(author)·편집자 및 최초 의견 작성자와 검토자가 모두 다른지 검증
+    const priorContributors = new Set<string>()
+    for (const v of prevList) {
+      if (v.author?.trim()) priorContributors.add(v.author.trim())
+      const opBy = v.sections['5_suspicion_basis'].reviewer_opinion?.by?.trim()
+      if (opBy) priorContributors.add(opBy)
+    }
+    if (priorContributors.has(reviewerTrimmed)) {
+      return {
+        ok: false,
+        error: '작성자(이전 버전 편집자 포함)와 검토자는 동일인일 수 없습니다 (업무규정 제82조 제2항 · HTTP 422).',
+      }
+    }
+  } else if (!actorTrimmed) {
+    return { ok: false, error: '수정(편집)자 이름을 입력해 주세요.' }
   }
 
   const next: ReportDraft = {
@@ -74,7 +89,8 @@ export function saveNextReportVersion(params: {
     version: prev.version + 1,
     status: params.status,
     created_at: new Date().toISOString(),
-    reviewer: reviewerTrimmed,
+    author: actorTrimmed || prev.author,
+    reviewer: params.status === 'reviewed' ? reviewerTrimmed : prev.reviewer,
     previous_version: prev.version,
     sections: {
       ...prev.sections,

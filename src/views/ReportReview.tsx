@@ -79,13 +79,15 @@ export default function ReportReview({ focusCaseId, onBackToDesk }: Props) {
   )
 
   // D-I4: 담당자 결정(opinion) — AI 권고와 이름·화면·상태 완전 분리 (미리 채우지 않음)
+  // 4번 수정: 의견 작성자(opinionAuthorName)와 보고서 검토자(reviewerName) 입력 분리
   const reviewLog = useReviewLog()
   const savedHistory = reviewLog[caseFacts.case_id] ?? []
   const savedReview = savedHistory[savedHistory.length - 1]
 
   const [opinionInput, setOpinionInput] = useState<Opinion | null>(savedReview?.opinion ?? null)
   const [reasonInput, setReasonInput] = useState<string>(savedReview?.reason ?? '')
-  const [reviewerName, setReviewerName] = useState<string>('김성진 (담당자)')
+  const [opinionAuthorName, setOpinionAuthorName] = useState<string>('김성진 (의견 작성자)')
+  const [reviewerName, setReviewerName] = useState<string>('이성진 (검토자)')
   const [opinionSavedMsg, setOpinionSavedMsg] = useState<string | null>(null)
 
   useEffect(() => {
@@ -98,7 +100,7 @@ export default function ReportReview({ focusCaseId, onBackToDesk }: Props) {
   function handleSaveOpinion(e: React.FormEvent) {
     e.preventDefault()
     if (!opinionInput || !reasonInput.trim()) return
-    record(caseFacts.case_id, opinionInput, reasonInput.trim(), reviewerName.trim() || '담당자')
+    record(caseFacts.case_id, opinionInput, reasonInput.trim(), opinionAuthorName.trim() || '담당자')
     setOpinionSavedMsg('담당자 결정이 저장되었습니다.')
   }
 
@@ -195,6 +197,7 @@ export default function ReportReview({ focusCaseId, onBackToDesk }: Props) {
     const res = saveNextReportVersion({
       caseId: caseFacts.case_id,
       reviewer: reviewerName,
+      editor: reviewerName,
       status: nextStatus,
       narrative: narrativeEdit.trim() || latestDraft.sections['5_suspicion_basis'].narrative,
       reviewerNote: reviewerNoteEdit,
@@ -213,7 +216,11 @@ export default function ReportReview({ focusCaseId, onBackToDesk }: Props) {
       return
     }
     setViewingVersion(res.draft.version)
-    setReportSuccess(`보고서 v${res.draft.version} (검토자: ${res.draft.reviewer})이 저장되었습니다.`)
+    setReportSuccess(
+      res.draft.status === 'reviewed'
+        ? `보고서 v${res.draft.version} (검토자: ${res.draft.reviewer}) 검토 완료 저장되었습니다.`
+        : `보고서 v${res.draft.version} (편집자: ${res.draft.author}) 수정본이 저장되었습니다.`,
+    )
   }
 
   const domesticCitations =
@@ -530,12 +537,12 @@ export default function ReportReview({ focusCaseId, onBackToDesk }: Props) {
                   </div>
                 </div>
 
-                {/* 미확인 정보 및 추가 확인 */}
+                {/* 미확인 정보 및 추가 확인 (6번 수정: 검증 error 문장 숨김 적용) */}
                 <div className="extra-sec">
                   <div>
                     <h4>확인하지 못한 정보 (missing_info)</h4>
                     <ul>
-                      {assistResponse.ai_assist.missing_info.map((m, i) => (
+                      {filtered.visibleMissingInfo.map((m, i) => (
                         <li key={i}>{m}</li>
                       ))}
                     </ul>
@@ -543,7 +550,7 @@ export default function ReportReview({ focusCaseId, onBackToDesk }: Props) {
                   <div>
                     <h4>추가 확인 사항 (additional_checks)</h4>
                     <ul>
-                      {assistResponse.ai_assist.additional_checks.map((a, i) => (
+                      {filtered.visibleAdditionalChecks.map((a, i) => (
                         <li key={i}>{a}</li>
                       ))}
                     </ul>
@@ -582,6 +589,15 @@ export default function ReportReview({ focusCaseId, onBackToDesk }: Props) {
                 <span className="box-label">
                   담당자 결정 (BE <code>opinion</code>)
                 </span>
+                <label className="author-input">
+                  <span>의견 작성자</span>
+                  <input
+                    type="text"
+                    value={opinionAuthorName}
+                    onChange={(e) => setOpinionAuthorName(e.target.value)}
+                    placeholder="의견 작성자 이름"
+                  />
+                </label>
                 <div className="dec-ops" role="radiogroup" aria-label="담당자 결정">
                   {OPINIONS.map((o) => (
                     <button
@@ -680,7 +696,7 @@ export default function ReportReview({ focusCaseId, onBackToDesk }: Props) {
                         <button type="button" onClick={() => setViewingVersion(v.version)}>
                           <span className="vnum serif">v{v.version}</span>
                           <span className="vst">{STATUS_LABEL[v.status]}</span>
-                          <span className="vauth">작성자: {v.author}</span>
+                          <span className="vauth">작성·편집자: {v.author}</span>
                           <span className="vrev">
                             검토자: {v.reviewer ?? '미지정'}
                           </span>
@@ -698,7 +714,7 @@ export default function ReportReview({ focusCaseId, onBackToDesk }: Props) {
               <>
                 <div className="role-sep-bar">
                   <div className="role-box ai">
-                    <span className="rk">작성자 (Author · AI)</span>
+                    <span className="rk">작성·편집자 (Author)</span>
                     <strong className="rv">{activeDraft.author}</strong>
                   </div>
                   <div className="role-sep-arrow" aria-hidden="true">
@@ -815,7 +831,7 @@ export default function ReportReview({ focusCaseId, onBackToDesk }: Props) {
                     </h3>
                     <div className="rf-row">
                       <label>
-                        검토자 (작성자와 달라야 함)
+                        {nextStatus === 'reviewed' ? '검토자 (이전 작성·편집자와 달라야 함)' : '수정(편집)자 이름'}
                         <input
                           type="text"
                           value={reviewerName}

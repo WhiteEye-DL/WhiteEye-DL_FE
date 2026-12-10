@@ -77,7 +77,7 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
   const totalTopK = day.cases.length
   const ruleHitInTopK = useMemo(() => day.cases.filter((c) => c.rule_hits.length > 0).length, [day])
 
-  // 거래별 마지막 의견 (key = case_id)
+  // 거래별 마지막 의견 (key = case_id 또는 out:${dayKey}:${id})
   const log = useReviewLog()
   const reviews = useMemo<Record<string, Review>>(
     () => Object.fromEntries(Object.entries(log).map(([id, l]) => [id, l[l.length - 1]])),
@@ -85,6 +85,12 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
   )
   const done = day.cases.filter((c) => reviews[c.case_id]).length
   const left = totalTopK - done
+
+  const outRuleKey = (r: OutOfListRuleAlert) => `out:${day.key}:${r.id}`
+  const outRuleReviewedCount = useMemo(
+    () => day.outOfListRules.filter((r) => reviews[outRuleKey(r)]).length,
+    [day.outOfListRules, day.key, reviews],
+  )
 
   const [tab, setTab] = useState<Tab>('unified')
   const [sort, setSort] = useState<Sort>('score')
@@ -159,6 +165,13 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
     }
   }
 
+  const activeReviewKey = selectedCase
+    ? selectedCase.case_id
+    : selectedOutRule
+      ? outRuleKey(selectedOutRule)
+      : null
+  const activeItemId = selectedCase?.id ?? selectedOutRule?.id ?? null
+
   const firstLook = !!selectedCase && !seen.has(selectedCase.id)
   const [opinion, setOpinion] = useState<Opinion | null>(null)
   const [reason, setReason] = useState('')
@@ -169,11 +182,11 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
     const old = prevSel.current
     if (old && old !== selectedCase?.id) seen.add(old)
     prevSel.current = selectedCase?.id ?? null
-    const saved = selectedCase ? latest(selectedCase.case_id) : undefined
+    const saved = activeReviewKey ? latest(activeReviewKey) : undefined
     setOpinion(saved?.opinion ?? null)
     setReason(saved?.reason ?? '')
     if (selectedId) listEl.current?.querySelector(`[data-id="${selectedId}"]`)?.scrollIntoView({ block: 'nearest' })
-  }, [selectedId, selectedCase])
+  }, [selectedId, selectedCase, activeReviewKey])
 
   function move(step: number) {
     const ids = activeIdsRef.current
@@ -184,28 +197,36 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
 
   const reasonBox = useRef<HTMLTextAreaElement>(null)
   const [justSaved, setJustSaved] = useState<string | null>(null)
-  const last = selectedCase ? reviews[selectedCase.case_id] : undefined
+  const last = activeReviewKey ? reviews[activeReviewKey] : undefined
   const changed = !last || last.opinion !== opinion || last.reason !== reason.trim()
-  const canSave = !!selectedCase && opinion !== null && reason.trim().length > 0 && changed
+  const canSave = !!activeReviewKey && opinion !== null && reason.trim().length > 0 && changed
 
   function choose(o: Opinion) {
-    if (!selectedCase) return
+    if (!activeReviewKey) return
     setOpinion(o)
     window.setTimeout(() => reasonBox.current?.focus())
   }
 
   function save() {
-    const s = selectedCase
-    if (!s || !canSave || !opinion) return
-    const kind = record(s.case_id, opinion, reason.trim())
-    setJustSaved(s.id)
+    if (!activeReviewKey || !activeItemId || !canSave || !opinion) return
+    const itemId = activeItemId
+    const kind = record(activeReviewKey, opinion, reason.trim())
+    setJustSaved(itemId)
     window.setTimeout(() => {
       setJustSaved(null)
       if (kind === 'edit') return
-      const order = unifiedList
-      const at = order.findIndex((x) => x.id === s.id)
-      const next = order.slice(at + 1).find((x) => !latest(x.case_id)) ?? order.find((x) => !latest(x.case_id))
-      if (next) setSelectedId(next.id)
+      if (tab === 'out_of_list') {
+        const at = outOfList.findIndex((x) => x.id === itemId)
+        const next =
+          outOfList.slice(at + 1).find((x) => !latest(outRuleKey(x))) ??
+          outOfList.find((x) => !latest(outRuleKey(x)))
+        if (next) setSelectedId(next.id)
+      } else {
+        const order = unifiedList
+        const at = order.findIndex((x) => x.id === itemId)
+        const next = order.slice(at + 1).find((x) => !latest(x.case_id)) ?? order.find((x) => !latest(x.case_id))
+        if (next) setSelectedId(next.id)
+      }
     }, 650)
   }
 
@@ -253,7 +274,7 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
     ? [selectedCase.candidate, ...selectedCase.evidence].sort((a, b) => a.minute - b.minute)
     : []
   const sameCluster = selectedCase ? day.cases.filter((c) => c.cluster === selectedCase.cluster).length : 0
-  const history = selectedCase ? (log[selectedCase.case_id] ?? []) : []
+  const history = activeReviewKey ? (log[activeReviewKey] ?? []) : []
 
   return (
     <section className="desk">
@@ -294,7 +315,8 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
           </div>
 
           <p className="cap">
-            목록 내 규칙 적중 <b>{ruleHitInTopK}</b>건 · 목록 밖 규칙 경보 <b>{day.outOfListRules.length}</b>건(보조 탭 분리)
+            목록 내 규칙 적중 <b>{ruleHitInTopK}</b>건 · 목록 밖 규칙 경보 <b>{day.outOfListRules.length}</b>건 (검토{' '}
+            <b>{outRuleReviewedCount}</b>건)
           </p>
         </header>
 
@@ -415,32 +437,45 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
                   </button>
                 )
               })
-            : outOfList.map((r) => (
-                <button
-                  key={r.id}
-                  data-id={r.id}
-                  role="option"
-                  aria-selected={r.id === selectedId}
-                  className={cx('row out-rule', r.id === selectedId && 'on')}
-                  onClick={() => setSelectedId(r.id)}
-                >
-                  <span className="rank out">#{r.rank_in_day}</span>
-                  <span className="t">{hhmm(r.minute)}</span>
-                  <span className="amt">{money(r.txn.usd)}</span>
-                  <span className="tag">{r.score.toFixed(2)}</span>
-                  <span className="st" />
-                  <span className="desc-wrap">
-                    <span className="rule-badges">
-                      {r.rule_hits.map((h) => (
-                        <span key={h.rule_id} className="rule-badge out" title={h.reason_text}>
-                          {h.rule_id}
-                        </span>
-                      ))}
+            : outOfList.map((r) => {
+                const rev = reviews[outRuleKey(r)]
+                return (
+                  <button
+                    key={r.id}
+                    data-id={r.id}
+                    role="option"
+                    aria-selected={r.id === selectedId}
+                    className={cx('row out-rule', r.id === selectedId && 'on', !!rev && 'done')}
+                    onClick={() => setSelectedId(r.id)}
+                  >
+                    <span className="rank out">#{r.rank_in_day}</span>
+                    <span className="t">{hhmm(r.minute)}</span>
+                    <span className="amt">{money(r.txn.usd)}</span>
+                    <span className="tag">{r.score.toFixed(2)}</span>
+                    <span className="st">
+                      {rev && (
+                        <i
+                          className={`mini serif ${rev.opinion}`}
+                          title={opinionOf(rev.opinion).label}
+                          aria-label={opinionOf(rev.opinion).label}
+                        >
+                          {opinionOf(rev.opinion).mark}
+                        </i>
+                      )}
                     </span>
-                    <span className="desc">{r.rule_hits.map((h) => h.reason_text).join(' · ')}</span>
-                  </span>
-                </button>
-              ))}
+                    <span className="desc-wrap">
+                      <span className="rule-badges">
+                        {r.rule_hits.map((h) => (
+                          <span key={h.rule_id} className="rule-badge out" title={h.reason_text}>
+                            {h.rule_id}
+                          </span>
+                        ))}
+                      </span>
+                      <span className="desc">{r.rule_hits.map((h) => h.reason_text).join(' · ')}</span>
+                    </span>
+                  </button>
+                )
+              })}
 
           {activeIds.length === 0 && (
             <p className="none">
@@ -498,7 +533,7 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
                   </button>
                 </div>
               )}
-              {justSaved === selectedCase?.id && (
+              {justSaved === activeItemId && (
                 <div className="stamp serif" aria-hidden="true">
                   審
                 </div>
@@ -565,7 +600,8 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
               <div className="out-rule-detail">
                 <p className="why">
                   <b>상위 K({day.k}) 목록 밖 규칙 경보</b>입니다 (일별 위험 순위 #{selectedOutRule.rank_in_day}, 점수{' '}
-                  {selectedOutRule.score.toFixed(2)}). 통합 우선순위 목록에 포함되지 않아 보조 탭으로 분리되었습니다.
+                  {selectedOutRule.score.toFixed(2)} · <code>{outRuleKey(selectedOutRule)}</code>). 통합 우선순위 목록에
+                  포함되지 않아 보조 탭으로 분리되었으며, 아래에서 담당자 의견을 남길 수 있습니다.
                 </p>
                 <div className="rule-hit-box" role="note">
                   <span className="rh-label">적중 규칙 (rule_hits)</span>
@@ -619,8 +655,8 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
           <p className="pick serif">왼쪽 목록에서 거래를 고르세요.</p>
         )}
 
-        {/* 판단: 화면 아래에 늘 고정 */}
-        {selectedCase ? (
+        {/* 판단: 화면 아래에 늘 고정 (통합 목록 + 목록 밖 규칙 경보 모두 의견 입력 가능) */}
+        {(selectedCase || selectedOutRule) && (
           <form
             className="decide"
             onSubmit={(e) => {
@@ -662,10 +698,6 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
               됩니다.
             </p>
           </form>
-        ) : (
-          selectedOutRule && (
-            <p className="decide note">목록 밖 규칙 경보는 보조 참고용이며, 필요 시 기존 규칙 경보 절차로 확인합니다.</p>
-          )
         )}
       </div>
     </section>
