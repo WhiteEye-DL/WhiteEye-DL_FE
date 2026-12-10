@@ -13,7 +13,7 @@
 .heading { gap: 10px 15px; }
 .actions, .tools { gap: 8px; }
 .topbar h1 { margin: 0; font-size: 20px; letter-spacing: -.015em; }
-.mode { color: var(--we-sub); font-size: 14px; }
+
 .date select {
   max-width: 100%;
   padding: 4px 7px;
@@ -69,12 +69,12 @@
 .speeds { gap: 5px; }
 .speeds > span { margin-right: 4px; }
 .speeds button { padding: 5px 8px; font-size: 14px; }
-.details { display: grid; gap: 16px; min-width: 0; }
-.details :global(.hc) { margin: 0; }
+.feedTable { max-height: 550px; overflow: auto; }
+.feedRules { display: block; color: var(--we-sub); font-size: 13px; }
 .recent { width: 100%; border-collapse: collapse; text-align: left; font-size: 15px; }
 .recent :is(th, td) { padding: 7px 8px; border-bottom: 1px solid var(--we-line-soft); }
 .recent th, .recent td:first-child { color: var(--we-sub); font-size: 14px; }
-.recent td:nth-child(3) { white-space: nowrap; }
+.recent :is(th, td):last-child { text-align: right; white-space: nowrap; }
 .detailCell { overflow-wrap: anywhere; }
 .caseLink { padding: 0; border: 0; background: transparent; color: var(--we-ink-soft); text-align: left; cursor: pointer; }
 .caseLink:hover { color: var(--we-hi); text-decoration: underline; }
@@ -84,3 +84,38 @@
   .topbar, .content { padding-inline: 12px; }
   .recent :is(th, td) { padding-inline: 4px; font-size: 14px; }
 }
+
+.arrival {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 5;
+  display: grid;
+  gap: 8px;
+  width: min(335px, calc(100vw - 36px));
+  padding: 12px 14px;
+  border: 1px solid var(--we-accent);
+  border-left-width: 3px;
+  border-radius: 6px;
+  background: var(--we-surface);
+  box-shadow: 0 8px 26px #0009;
+  animation: arrival .28s var(--we-ease) both;
+}
+.arrival[data-risk='true'] {
+  border-color: var(--we-risk);
+  box-shadow: 0 0 24px var(--we-risk-soft), 0 8px 26px #0009;
+}
+.arrival [role='status'] { display: grid; gap: 3px; padding-inline-end: 28px; }
+.arrival [role='status'] span { color: var(--we-ink-soft); font-size: 14px; }
+.arrival button {
+  border: 1px solid var(--we-line-strong);
+  border-radius: 4px;
+  color: var(--we-ink);
+  background: var(--we-glass);
+  cursor: pointer;
+}
+.arrival button:hover { background: var(--we-glass-hi); }
+.arrivalAction { justify-self: start; padding: 5px 9px; font-size: 14px; font-weight: 700; }
+.arrivalClose { position: absolute; top: 10px; right: 10px; width: 28px; height: 28px; }
+@keyframes arrival { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .arrival { animation: none; } }

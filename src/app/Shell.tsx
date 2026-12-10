@@ -1,5 +1,6 @@
-import type { PointerEvent, ReactNode } from 'react'
-import { EyeMark, WhiteEyeBackground } from '../ui/WhiteEye'
+import { useState } from 'react'
+import type { ReactNode } from 'react'
+import { Brand } from './Brand'
 import { screenHref } from './useHashRoute'
 import type { Screen } from './useHashRoute'
 import '../ui/dark-tokens.css'
@@ -13,8 +14,6 @@ const icons = {
   report: 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6m-6 4h4',
   ops: 'M4 19V9m6 10V5m6 14v-7m6 7H2',
   compliance: 'M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z',
-  history: 'M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0ZM12 7.5V12l3 2',
-  owner: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0',
 }
 
 const labels: Record<Screen, string> = {
@@ -28,58 +27,59 @@ function Icon({ name }: { name: keyof typeof icons }) {
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icons[name]} /></svg>
 }
 
-function updatePointer(event: PointerEvent<HTMLDivElement>) {
-  if (event.pointerType !== 'mouse' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-  const bounds = event.currentTarget.getBoundingClientRect()
-  event.currentTarget.style.setProperty('--pointer-x', String((event.clientX - bounds.left) * 2 / bounds.width - 1))
-  event.currentTarget.style.setProperty('--pointer-y', String((event.clientY - bounds.top) * 2 / bounds.height - 1))
-}
+export function Shell({ screen, reviewDay, children }: { screen: Screen; reviewDay: string; children: ReactNode }) {
+  const [hovered, setHovered] = useState(false)
+  const [focused, setFocused] = useState(false)
+  const [pinned, setPinned] = useState(false)
+  const expanded = hovered || focused || pinned
 
-export function Shell({ screen, children }: { screen: Screen; children: ReactNode }) {
   function screenLink(target: Screen) {
     return (
-      <a className={styles.link} key={target} href={screenHref(target)} aria-current={screen === target ? 'page' : undefined}>
-        <Icon name={target} />{labels[target]}
+      <a className={styles.link} key={target} href={screenHref(target, null, target === 'today' ? reviewDay : undefined)}
+        aria-current={screen === target ? 'page' : undefined} onClick={() => {
+          setHovered(false)
+          setFocused(false)
+        }}>
+        <Icon name={target} /><span>{labels[target]}</span>
       </a>
     )
   }
 
   return (
-    <div className={'whiteeye-dark ' + styles.shell} onPointerMove={updatePointer} onPointerLeave={(event) => {
-      event.currentTarget.style.removeProperty('--pointer-x')
-      event.currentTarget.style.removeProperty('--pointer-y')
-    }}>
-      {/* 오래 읽고 쓰는 화면에서는 배경 눈을 눌러 글씨가 먼저 보이게 한다 */}
-      <WhiteEyeBackground dim={screen === 'today' || screen === 'report'} />
-      <aside className={styles.sidebar}>
-        <a className={styles.brand} href={screenHref('flow')}><EyeMark />WhiteEye</a>
-        <nav aria-label="메뉴" className={styles.nav}>
-          <div className={styles.group} role="group" aria-label="업무">
-            <span className={styles.groupLabel} aria-hidden="true">업무</span>
-            {(['flow', 'today', 'report'] as const).map(screenLink)}
-          </div>
-          <div className={styles.group} role="group" aria-label="시스템">
-            <span className={styles.groupLabel} aria-hidden="true">시스템</span>
-            {screenLink('ops')}
-            {grafanaUrl ? (
-              <a className={styles.link} href={grafanaUrl} target="_blank" rel="noreferrer">
-                <Icon name="compliance" />준법감시<span className={styles.note} aria-label="새 탭">↗</span>
-              </a>
-            ) : (
-              <span className={styles.link} aria-disabled="true"><Icon name="compliance" />준법감시<span className={styles.note}>미설정</span></span>
-            )}
-            <span className={styles.link} aria-disabled="true"><Icon name="history" />지난 기록<span className={styles.note}>준비 중</span></span>
-            <span className={styles.link} aria-disabled="true"><Icon name="owner" />보고책임자<span className={styles.note}>준비 중</span></span>
-          </div>
+    <div className={'whiteeye-dark ' + styles.shell}>
+      <aside className={styles.sidebar} data-expanded={expanded}
+        onPointerEnter={(event) => { if (event.pointerType === 'mouse') setHovered(true) }}
+        onPointerLeave={() => setHovered(false)}
+        onKeyDown={(event) => {
+          if (event.key !== 'Escape' || !expanded) return
+          setHovered(false)
+          setFocused(false)
+          setPinned(false)
+          event.currentTarget.querySelector('button')?.focus()
+        }}>
+        <button type="button" className={styles.toggle} aria-controls="workspace-nav" aria-expanded={expanded}
+          aria-label={expanded ? '메뉴 접기' : '메뉴 펼치기'}
+          onClick={() => { setHovered(false); setFocused(false); setPinned(!expanded) }}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16" /><path d="M4 12h16" /><path d="M4 18h16" /></svg>
+        </button>
+        <nav id="workspace-nav" aria-label="업무 메뉴" className={styles.nav}
+          onFocus={() => setFocused(true)}
+          onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false) }}>
+          {(['flow', 'today', 'report', 'ops'] as const).map(screenLink)}
+          {grafanaUrl && (
+            <a className={styles.link} href={grafanaUrl} target="_blank" rel="noreferrer">
+              <Icon name="compliance" /><span>준법감시 ↗</span>
+            </a>
+          )}
         </nav>
-        <p className={styles.role}>담당자로 보는 중</p>
       </aside>
       <main className={styles.main} aria-label={labels[screen]}>
         {screen === 'ops' || screen === 'flow' ? children : (
           <>
             <header className={styles.header}>
+              <Brand />
               <h1>{labels[screen]}</h1>
-              <span>과거 거래 재생 시연</span>
+              <span className={styles.mode}>과거 거래 재생 시연</span>
             </header>
             <div className={styles.workspace} key={screen}>{children}</div>
           </>

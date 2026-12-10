@@ -28,7 +28,7 @@ function replayMinute(timestamp: string, day: string): number {
   const date = timestamp.slice(0, 10)
   if (date < day) return 0
   if (date > day) return 1440
-  return Number(timestamp.slice(11, 13)) * 60 + Number(timestamp.slice(14, 16))
+  return Number(timestamp.slice(11, 13)) * 60 + Number(timestamp.slice(14, 16)) + Number(timestamp.slice(17, 19)) / 60
 }
 
 export function toReplayRow(row: ReplayRowSource, day: string): ReplayRowView {

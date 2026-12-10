@@ -5,7 +5,7 @@ import './HourChart.css'
  * 시간대별 경보 수 — 규칙 경보(먹 회색) 아래, AI 후보(빨강) 위로 쌓은 세로 막대.
  * 재생 시각까지만 그리고, 아직 오지 않은 시간은 비워 둔다.
  */
-type Props = { ruleMinutes: number[]; aiMinutes: number[]; now: number }
+type Props = { ruleMinutes: number[]; aiMinutes: number[]; now: number; aiLabel?: string }
 
 const W = 960
 const H = 200
@@ -24,7 +24,7 @@ function bar(x0: number, yTop: number, yBottom: number, round: boolean) {
   return `M${x0},${yBottom} V${yTop + r} Q${x0},${yTop} ${x0 + r},${yTop} H${x0 + barW - r} Q${x0 + barW},${yTop} ${x0 + barW},${yTop + r} V${yBottom} Z`
 }
 
-export default function HourChart({ ruleMinutes, aiMinutes, now }: Props) {
+export default function HourChart({ ruleMinutes, aiMinutes, now, aiLabel = 'AI가 다시 고른 거래' }: Props) {
   const [hover, setHover] = useState<number | null>(null)
 
   const bins = useMemo(
@@ -73,12 +73,12 @@ export default function HourChart({ ruleMinutes, aiMinutes, now }: Props) {
         <span className="legend">
           <i className="sw rule" />
           규칙 경보 <i className="sw ai" />
-          AI가 다시 고른 거래
+          {aiLabel}
         </span>
       </figcaption>
 
       <div className="wrap" onMouseLeave={() => setHover(null)}>
-        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="시간대별 규칙 경보와 AI 후보 수">
+        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={'시간대별 규칙 경보와 ' + aiLabel + ' 수'}>
           <g className="grid">
             {ticks.map((t) => (
               <g key={t}>
@@ -126,7 +126,7 @@ export default function HourChart({ ruleMinutes, aiMinutes, now }: Props) {
             </span>
             <span>
               <i className="sw ai" />
-              AI가 다시 고른 거래 {tip.ai}건
+              {aiLabel} {tip.ai}건
             </span>
           </div>
         )}

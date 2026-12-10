@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { grafanaUrl } from '../../app/Shell'
+import { Brand } from '../../app/Brand'
 import { Glass } from '../../ui/Glass'
 import {
   demoOpsSource, FRESHNESS_TARGET_SECONDS, OPS_REFRESH_MS, REVIEW_TARGET_SECONDS,
@@ -44,6 +45,7 @@ export function OpsPage() {
   return (
     <>
       <header className={styles.topbar}>
+        <Brand />
         <h1>운영 상태</h1>
         <p>재생 1회 기준 · 시연 데이터 · 5초마다 갱신</p>
         <div className={styles.actions}>

@@ -13,11 +13,14 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('거래 흐름에서 오늘 검토로 이동', () => {
-  it('같은 case_id를 가진 별도 거래 중 시선에서 누른 행을 연다', async () => {
+  it('같은 case_id를 가진 별도 거래 중 레이더에서 누른 행을 연다', async () => {
     const selected = replayDay.cases.find((entry) => entry.id === 'W2')!
     render(<App />)
 
     fireEvent.click(screen.getByRole('button', { name: selected.name + ' 오늘 검토 열기' }))
+    const preview = await screen.findByRole('dialog')
+    expect(within(preview).getByRole('heading', { name: usd(selected.candidate.usd) })).toBeTruthy()
+    fireEvent.click(within(preview).getByRole('button', { name: '오늘 검토에서 열기' }))
 
     const list = await screen.findByRole('listbox', { name: '거래 목록' })
     const row = within(list).getByRole('option', { selected: true })
@@ -40,5 +43,21 @@ describe('거래 흐름에서 오늘 검토로 이동', () => {
     const list = screen.getByRole('listbox', { name: '거래 목록' })
     const selected = within(list).getByRole('option', { selected: true })
     expect(within(selected).getByText(money(alert.txn.usd), { exact: true })).toBeTruthy()
+  })
+})
+
+describe('오늘 검토 의심 유형', () => {
+  it('확인된 심사 기준에 해당하는 거래만 보여 준다', () => {
+    window.location.hash = '#/today?day=' + replayDay.key
+    render(<App />)
+    const list = screen.getByRole('listbox', { name: '거래 목록' })
+    const type = screen.getByRole('combobox', { name: '의심 유형' })
+    fireEvent.change(type, { target: { value: '3' } })
+    const matches = replayDay.cases.filter((entry) => entry.criteria.includes(3))
+    expect(matches.length).toBeGreaterThan(0)
+    expect(within(list).getAllByRole('option').map((row) => row.getAttribute('data-id')).sort())
+      .toEqual(matches.map((entry) => entry.id).sort())
+    fireEvent.change(type, { target: { value: '' } })
+    expect(within(list).getAllByRole('option')).toHaveLength(replayDay.cases.length)
   })
 })
