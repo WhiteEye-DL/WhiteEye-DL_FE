@@ -28,7 +28,7 @@
 
   .eyebrow {
     margin: 0 0 2px;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 700;
     color: var(--seal-deep);
     letter-spacing: 0.02em;
@@ -53,7 +53,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 14px;
+    font-size: 15px;
     color: var(--ink-2);
   }
 
@@ -63,7 +63,7 @@
     border-radius: 8px;
     background: var(--paper);
     font: inherit;
-    font-size: 14px;
+    font-size: 15px;
     max-width: min(100%, 320px);
   }
 
@@ -72,7 +72,7 @@
     border: 1.5px solid var(--ink);
     border-radius: 8px;
     background: var(--paper);
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 600;
     cursor: pointer;
   }
@@ -94,7 +94,7 @@
 
   .sim-label {
     margin-right: 4px;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 700;
     color: var(--ink-2);
   }
@@ -104,7 +104,7 @@
     border: 1px solid var(--wash-2);
     border-radius: 8px;
     background: var(--paper);
-    font-size: 13px;
+    font-size: 14px;
     cursor: pointer;
   }
 
@@ -158,7 +158,7 @@
 
   .sub-note {
     margin: 2px 0 0;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--wash);
   }
 
@@ -166,7 +166,7 @@
     padding: 3px 8px;
     border-radius: 8px;
     background: var(--paper-deep);
-    font-size: 13px;
+    font-size: 14px;
     color: var(--ink-2);
   }
 
@@ -174,7 +174,7 @@
     padding: 1px 5px;
     border-radius: 3px;
     background: var(--paper-deep);
-    font-size: 13px;
+    font-size: 14px;
   }
 
   /* CaseFacts */
@@ -187,12 +187,12 @@
 
   .cf-grid .k {
     display: block;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--wash);
   }
 
   .cf-grid .v {
-    font-size: 15px;
+    font-size: 16px;
     font-variant-numeric: tabular-nums;
   }
 
@@ -210,7 +210,7 @@
   .cf-criteria h3,
   .cf-related h3 {
     margin: 0 0 8px;
-    font-size: 14px;
+    font-size: 15px;
   }
 
   .cf-criteria ul,
@@ -220,7 +220,7 @@
     margin: 0;
     padding: 0;
     list-style: none;
-    font-size: 14px;
+    font-size: 15px;
   }
 
   .cf-criteria li {
@@ -237,7 +237,7 @@
   .cbadge {
     padding: 1px 6px;
     border-radius: 3px;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 700;
   }
 
@@ -258,7 +258,7 @@
 
   .cf-criteria small {
     color: var(--wash);
-    font-size: 13px;
+    font-size: 14px;
     font-variant-numeric: tabular-nums;
   }
 
@@ -278,7 +278,7 @@
     padding: 1px 5px;
     border-radius: 3px;
     background: var(--paper-deep);
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 700;
   }
 
@@ -292,7 +292,7 @@
     border-radius: 3px;
     background: var(--paper-deep);
     color: var(--we-ink-soft);
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 700;
   }
 
@@ -302,7 +302,7 @@
     padding: 16px;
     border-radius: 8px;
     background: var(--paper-deep);
-    font-size: 15px;
+    font-size: 16px;
   }
 
   .state-box.failed {
@@ -317,7 +317,7 @@
     border: 1.5px solid var(--ink);
     border-radius: 8px;
     background: var(--paper);
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 700;
     cursor: pointer;
   }
@@ -329,7 +329,7 @@
     border-radius: 8px;
     background: var(--we-risk-soft);
     color: var(--we-risk-ink);
-    font-size: 14px;
+    font-size: 15px;
     border-color: var(--we-risk);
   }
 
@@ -347,7 +347,7 @@
     border-radius: 3px;
     background: var(--paper);
     color: var(--we-risk-ink);
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 700;
     cursor: pointer;
     border-color: var(--we-risk);
@@ -362,7 +362,7 @@
     margin: 8px 0 0;
     padding-left: 18px;
     color: var(--ink);
-    font-size: 13px;
+    font-size: 14px;
   }
 
   .split-fi {
@@ -383,7 +383,7 @@
     align-items: center;
     gap: 8px;
     margin: 0 0 8px;
-    font-size: 14px;
+    font-size: 15px;
   }
 
   .tpl-badge {
@@ -392,7 +392,7 @@
     background: var(--we-risk-soft);
     border: 1px solid var(--seal);
     color: var(--seal-deep);
-    font-size: 13px;
+    font-size: 14px;
   }
 
   .fi-sec ul {
@@ -401,7 +401,7 @@
     margin: 0;
     padding: 0;
     list-style: none;
-    font-size: 15px;
+    font-size: 16px;
   }
 
   .fi-sec li p {
@@ -423,7 +423,7 @@
 
   .citations-sec h3 {
     margin: 0 0 8px;
-    font-size: 14px;
+    font-size: 15px;
   }
 
   .cit-cols {
@@ -446,7 +446,7 @@
 
   .cit-group h4 {
     margin: 0 0 6px;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--ink-2);
   }
 
@@ -456,7 +456,7 @@
     margin: 0;
     padding: 0;
     list-style: none;
-    font-size: 13px;
+    font-size: 14px;
   }
 
   .cit-top {
@@ -476,7 +476,7 @@
 
   .kb-meta {
     margin: 2px 0 0;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--wash);
   }
 
@@ -487,12 +487,12 @@
     margin-top: 14px;
     padding-top: 12px;
     border-top: 1px solid var(--hair);
-    font-size: 13px;
+    font-size: 14px;
   }
 
   .extra-sec h4 {
     margin: 0 0 4px;
-    font-size: 13px;
+    font-size: 14px;
   }
 
   .extra-sec ul {
@@ -526,7 +526,7 @@
   .box-label {
     display: block;
     margin-bottom: 8px;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 700;
     color: var(--ink-2);
   }
@@ -545,7 +545,7 @@
 
   .rec-note {
     margin: 0;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--wash);
   }
 
@@ -561,7 +561,7 @@
     border: 1.5px solid var(--ink);
     border-radius: 8px;
     background: var(--paper);
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 600;
     cursor: pointer;
   }
@@ -576,7 +576,7 @@
     padding: 7px 9px;
     border: 1.5px solid var(--wash-2);
     border-radius: 8px;
-    font-size: 14px;
+    font-size: 15px;
     resize: vertical;
   }
 
@@ -594,7 +594,7 @@
     border-radius: 8px;
     background: var(--seal);
     color: var(--paper);
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 700;
     cursor: pointer;
   }
@@ -605,12 +605,12 @@
   }
 
   .saved-pill {
-    font-size: 13px;
+    font-size: 14px;
     color: var(--ink-2);
   }
 
   .ok-msg {
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 700;
     color: var(--we-ink-soft);
   }
@@ -622,7 +622,7 @@
     border-radius: 8px;
     background: var(--seal);
     color: var(--paper);
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 700;
     cursor: pointer;
   }
@@ -637,7 +637,7 @@
     border-radius: 8px;
     background: var(--ink);
     color: var(--paper);
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 700;
   }
 
@@ -648,7 +648,7 @@
     border-left: 4px solid var(--ink);
     border-radius: 8px;
     background: var(--paper-deep);
-    font-size: 13px;
+    font-size: 14px;
     color: var(--ink);
   }
 
@@ -658,7 +658,7 @@
     border-radius: 8px;
     background: var(--we-risk-soft);
     color: var(--we-risk-ink);
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 700;
   }
 
@@ -668,7 +668,7 @@
     border-radius: 8px;
     background: var(--we-glass-hi);
     color: var(--we-ink-soft);
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 700;
   }
 
@@ -680,7 +680,7 @@
 
   .ver-history h3 {
     margin: 0 0 8px;
-    font-size: 14px;
+    font-size: 15px;
   }
 
   .ver-history ol {
@@ -701,7 +701,7 @@
     border: 1px solid var(--wash-2);
     border-radius: 8px;
     background: var(--paper);
-    font-size: 13px;
+    font-size: 14px;
     text-align: left;
     cursor: pointer;
   }
@@ -713,7 +713,7 @@
   }
 
   .vnum {
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 900;
   }
 
@@ -743,12 +743,12 @@
 
   .role-box .rk {
     display: block;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--wash);
   }
 
   .role-box .rv {
-    font-size: 13px;
+    font-size: 14px;
   }
 
   .role-box.ai .rv {
@@ -785,24 +785,24 @@
 
   .rsec h4 {
     margin: 0 0 4px;
-    font-size: 14px;
+    font-size: 15px;
     font-family: var(--serif);
   }
 
   .rsec p {
     margin: 0 0 4px;
-    font-size: 14px;
+    font-size: 15px;
   }
 
   .rsec small {
     color: var(--wash);
-    font-size: 13px;
+    font-size: 14px;
   }
 
   .rsec ul {
     margin: 4px 0 0;
     padding-left: 18px;
-    font-size: 13px;
+    font-size: 14px;
   }
 
   .sb-meta {
@@ -810,7 +810,7 @@
     flex-wrap: wrap;
     gap: 6px 16px;
     margin-bottom: 6px;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--ink-2);
   }
 
@@ -842,14 +842,14 @@
 
   .revise-form h3 {
     margin: 0;
-    font-size: 15px;
+    font-size: 16px;
     font-family: var(--serif);
   }
 
   .revise-form label {
     display: grid;
     gap: 4px;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 700;
     color: var(--ink-2);
   }
@@ -862,7 +862,7 @@
     border-radius: 8px;
     background: var(--paper);
     font: inherit;
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 400;
   }
 
@@ -885,19 +885,19 @@
     border-radius: 8px;
     background: var(--ink);
     color: var(--paper);
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 700;
     cursor: pointer;
   }
 
   .old-view-note {
-    font-size: 13px;
+    font-size: 14px;
     color: var(--seal-deep);
   }
 
   .muted {
     margin: 0;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--wash);
   }
 

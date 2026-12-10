@@ -7,6 +7,7 @@
 }
 
 .background > * { position: absolute; }
+.background[data-dim='true'] { opacity: .45; transition: opacity .4s var(--we-ease); }
 
 .indigo,
 .silver {

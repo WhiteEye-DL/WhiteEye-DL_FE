@@ -21,7 +21,7 @@
 
   .title {
     font-family: var(--sans);
-    font-size: 16px;
+    font-size: 17px;
     font-weight: 700;
   }
 
@@ -29,7 +29,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 14px;
+    font-size: 15px;
     color: var(--we-ink-soft);
   }
 
@@ -69,7 +69,7 @@
 
   .grid text,
   .xl {
-    font-size: 15px;
+    font-size: 16px;
     fill: var(--we-sub);
     font-variant-numeric: tabular-nums;
   }
@@ -106,7 +106,7 @@
     padding: 8px 10px;
     background: #14161b;
     color: var(--we-ink);
-    font-size: 14px;
+    font-size: 15px;
     white-space: nowrap;
     border-radius: 8px;
     pointer-events: none;

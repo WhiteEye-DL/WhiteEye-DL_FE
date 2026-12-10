@@ -12,11 +12,11 @@ export function EyeMark({ className }: { className?: string }) {
   )
 }
 
-export function WhiteEyeBackground() {
+export function WhiteEyeBackground({ dim = false }: { dim?: boolean }) {
   const iris = useId()
   const glint = useId()
   return (
-    <div className={styles.background} aria-hidden="true">
+    <div className={styles.background} data-dim={dim} aria-hidden="true">
       <div className={styles.indigo} />
       <div className={styles.silver} />
       <svg className={styles.eye} viewBox="0 0 1000 560" fill="none">

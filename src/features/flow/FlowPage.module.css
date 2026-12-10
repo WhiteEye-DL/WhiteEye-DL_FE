@@ -13,7 +13,7 @@
 .heading { gap: 10px 15px; }
 .actions, .tools { gap: 8px; }
 .topbar h1 { margin: 0; font-size: 20px; letter-spacing: -.015em; }
-.mode { color: var(--we-sub); font-size: 13px; }
+.mode { color: var(--we-sub); font-size: 14px; }
 .date select {
   max-width: 100%;
   padding: 4px 7px;
@@ -22,7 +22,7 @@
   border-radius: 7px;
   background: var(--we-glass);
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
 }
 .date option { background: #17191e; color: var(--we-ink); }
 .clock { font-size: 26px; font-weight: 800; line-height: 1; letter-spacing: -.025em; text-shadow: 0 0 22px #ffffff60; }
@@ -36,7 +36,7 @@
   border-radius: 999px;
   color: var(--we-ink-soft);
   background: var(--we-glass);
-  font-size: 13px;
+  font-size: 14px;
 }
 .status::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--we-sub); }
 .status[data-playing='true']::before { background: var(--we-hi); box-shadow: 0 0 8px #ffffffc0; }
@@ -47,7 +47,7 @@
   border-radius: 8px;
   background: var(--we-glass);
   color: var(--we-ink);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 650;
   cursor: pointer;
 }
@@ -65,22 +65,22 @@
 }
 
 .toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 14px; }
-.queueNote, .speeds > span { color: var(--we-sub); font-size: 13px; }
+.queueNote, .speeds > span { color: var(--we-sub); font-size: 14px; }
 .speeds { gap: 5px; }
 .speeds > span { margin-right: 4px; }
-.speeds button { padding: 5px 8px; font-size: 13px; }
+.speeds button { padding: 5px 8px; font-size: 14px; }
 .details { display: grid; gap: 16px; min-width: 0; }
 .details :global(.hc) { margin: 0; }
-.recent { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; }
+.recent { width: 100%; border-collapse: collapse; text-align: left; font-size: 15px; }
 .recent :is(th, td) { padding: 7px 8px; border-bottom: 1px solid var(--we-line-soft); }
-.recent th, .recent td:first-child { color: var(--we-sub); font-size: 13px; }
+.recent th, .recent td:first-child { color: var(--we-sub); font-size: 14px; }
 .recent td:nth-child(3) { white-space: nowrap; }
 .detailCell { overflow-wrap: anywhere; }
 .caseLink { padding: 0; border: 0; background: transparent; color: var(--we-ink-soft); text-align: left; cursor: pointer; }
 .caseLink:hover { color: var(--we-hi); text-decoration: underline; }
-.empty { color: var(--we-sub); font-size: 14px; margin: 0; }
+.empty { color: var(--we-sub); font-size: 15px; margin: 0; }
 
 @media (max-width: 720px) {
   .topbar, .content { padding-inline: 12px; }
-  .recent :is(th, td) { padding-inline: 4px; font-size: 13px; }
+  .recent :is(th, td) { padding-inline: 4px; font-size: 14px; }
 }

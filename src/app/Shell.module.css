@@ -95,15 +95,15 @@ a.link:hover, .link[aria-current='page'] { background: var(--we-glass-hi); color
 }
 
 .header h1 { font-size: 20px; margin: 0; }
-.header span { color: var(--we-sub); font-size: 14px; }
+.header span { color: var(--we-label); font-size: 15px; }
 
 .workspace {
   --paper: #14161b;
   --paper-deep: #1b1e24;
   --ink: var(--we-ink);
   --ink-2: var(--we-ink-soft);
-  --wash: var(--we-sub);
-  --wash-2: #ffffff26;
+  --wash: var(--we-label);
+  --wash-2: #ffffff33;
   --hair: var(--we-line);
   --seal: var(--we-hi);
   --seal-deep: var(--we-ink-soft);
@@ -112,7 +112,7 @@ a.link:hover, .link[aria-current='page'] { background: var(--we-glass-hi); color
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .workspace :is(input, textarea, select) {
