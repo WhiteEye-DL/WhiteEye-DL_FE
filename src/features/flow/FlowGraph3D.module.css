@@ -57,3 +57,9 @@
 
 @media (max-width: 720px) { .steps ol { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .pop { animation: none; } }
+
+/* 은행 시야에서 안 보이는 거래 · 계좌 */
+.pop[data-hidden='true'] { border-color: var(--we-line-strong); border-style: dashed; box-shadow: none; }
+.pop[data-hidden='true'] h4 { color: var(--we-label); }
+.steps button[data-hidden='true'] { color: var(--we-sub); font-style: italic; }
+.steps button[data-hidden='true'] .n { border-style: dashed; }

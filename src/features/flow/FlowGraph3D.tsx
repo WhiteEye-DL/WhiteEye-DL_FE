@@ -3,8 +3,8 @@ import { hhmm, usd } from '../../data/sample'
 import type { Txn } from '../../types'
 import styles from './FlowGraph3D.module.css'
 
-type Node = { id: string; x: number; y: number; z: number; main: boolean }
-type Move = { n: number; t: Txn; a: number; b: number; cand: boolean }
+type Node = { id: string; x: number; y: number; z: number; main: boolean; hidden: boolean }
+type Move = { n: number; t: Txn; a: number; b: number; cand: boolean; hidden: boolean }
 type Pick = { kind: 'move'; index: number } | { kind: 'node'; index: number } | null
 type Point = { x: number; y: number; f: number; z: number }
 
@@ -12,8 +12,14 @@ type Point = { x: number; y: number; f: number; z: number }
  * 기준 거래까지의 돈 흐름을 3D 관계망으로 그린다.
  * 계좌 = 원, 이동 = 선, 선 위 번호 = 시간 순서, 빨간 선 = 지금 보는 거래.
  * 끌면 돌아가고, 선 · 계좌 · 아래 순서 표를 누르면 작은 상자로 상세를 보여 준다.
+ * hidden에 든 거래는 「지금 시야에서 안 보이는 거래」로 흐린 점선 · 물음표로만 그린다(은행 시야 비교용).
  */
-export function FlowGraph3D({ candidate, transactions }: { candidate: Txn; transactions: Txn[] }) {
+export function FlowGraph3D({ candidate, transactions, hidden, hiddenNote = '이 시야에서는 보이지 않는 거래예요' }: {
+  candidate: Txn
+  transactions: Txn[]
+  hidden?: ReadonlySet<string>
+  hiddenNote?: string
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [pick, setPick] = useState<Pick>(null)
   const pickRef = useRef<Pick>(null)
@@ -24,16 +30,18 @@ export function FlowGraph3D({ candidate, transactions }: { candidate: Txn; trans
     for (const t of transactions) for (const id of [t.from, t.to]) if (!ids.includes(id)) ids.push(id)
     const others = ids.length - 2
     const nodes: Node[] = ids.map((id, i) => {
-      if (i === 0) return { id, x: -1.1, y: 0, z: 0, main: true }
-      if (i === 1) return { id, x: 1.1, y: 0, z: 0, main: true }
+      // 기준 계좌에 붙은 거래가 하나도 안 보이면 그 계좌도 「모르는 계좌」
+      const seen = (id: string) => transactions.some((t) => (t.from === id || t.to === id) && !hidden?.has(t.id))
+      if (i === 0) return { id, x: -1.1, y: 0, z: 0, main: true, hidden: false }
+      if (i === 1) return { id, x: 1.1, y: 0, z: 0, main: true, hidden: false }
       const a = ((i - 2) / Math.max(1, others)) * Math.PI * 2 + .4
-      return { id, x: Math.cos(a) * .6, y: i % 2 ? -.8 : .72, z: Math.sin(a) * 1.3, main: false }
+      return { id, x: Math.cos(a) * .6, y: i % 2 ? -.8 : .72, z: Math.sin(a) * 1.3, main: false, hidden: !seen(id) }
     })
     const moves: Move[] = transactions.map((t, i) => ({
-      n: i + 1, t, a: ids.indexOf(t.from), b: ids.indexOf(t.to), cand: t.id === candidate.id,
+      n: i + 1, t, a: ids.indexOf(t.from), b: ids.indexOf(t.to), cand: t.id === candidate.id, hidden: !!hidden?.has(t.id),
     }))
     return { nodes, moves }
-  }, [candidate, transactions])
+  }, [candidate, transactions, hidden])
 
   function choose(next: Pick) {
     pickRef.current = next
@@ -115,7 +123,7 @@ export function FlowGraph3D({ candidate, transactions }: { candidate: Txn; trans
       // 계좌에서 바닥으로 내린 그림자 선
       nodes.forEach((n, i) => {
         const floor = project({ x: n.x, y: 1.15, z: n.z }, w, h)
-        ctx.globalAlpha = depth(P[i].f) * .7
+        ctx.globalAlpha = depth(P[i].f) * (n.hidden ? .25 : .7)
         ctx.setLineDash([2, 4])
         ctx.strokeStyle = n.main ? '#dff7ff66' : '#3fb8dc55'
         ctx.beginPath(); ctx.moveTo(P[i].x, P[i].y); ctx.lineTo(floor.x, floor.y); ctx.stroke()
@@ -134,6 +142,16 @@ export function FlowGraph3D({ candidate, transactions }: { candidate: Txn; trans
       v.curves = curves
       moves.forEach((m, k) => {
         const c = curves[k], [A, C, B] = c, on = current?.kind === 'move' && current.index === k
+        if (m.hidden) {
+          // 안 보이는 거래 — 흐린 회색 점선만, 금액 굵기 · 화살촉 · 빛 알갱이 없음
+          ctx.globalAlpha = depth((A.f + B.f) / 2) * (on ? .9 : .45)
+          ctx.strokeStyle = on ? '#93a0aa' : '#5d6870'
+          ctx.lineWidth = 1.2
+          ctx.setLineDash([4, 6])
+          ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.quadraticCurveTo(C.x, C.y, B.x, B.y); ctx.stroke()
+          ctx.setLineDash([])
+          return
+        }
         const color = m.cand ? '255, 90, 78' : on ? '143, 227, 255' : '63, 184, 220'
         ctx.globalAlpha = depth((A.f + B.f) / 2)
         const g = ctx.createLinearGradient(A.x, A.y, B.x, B.y)
@@ -168,6 +186,19 @@ export function FlowGraph3D({ candidate, transactions }: { candidate: Txn; trans
       // 시간 순서 번호 — 곡선 꼭대기
       moves.forEach((m, k) => {
         const q = at(curves[k], .5), on = current?.kind === 'move' && current.index === k
+        if (m.hidden) {
+          ctx.globalAlpha = on ? 1 : .6
+          ctx.fillStyle = '#0b1014e6'; ctx.strokeStyle = '#5d6870'; ctx.lineWidth = 1
+          ctx.setLineDash([2, 2])
+          ctx.beginPath(); ctx.arc(q.x, q.y, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
+          ctx.setLineDash([])
+          ctx.fillStyle = '#93a0aa'
+          ctx.font = '700 12px Pretendard, sans-serif'
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+          ctx.fillText('?', q.x, q.y + .5)
+          ctx.globalAlpha = 1
+          return
+        }
         ctx.fillStyle = m.cand ? '#ff5a4e' : on ? '#8fe3ff' : '#0b1014e6'
         ctx.strokeStyle = m.cand ? '#ffb3ad' : on ? '#dff7ff' : '#3fb8dc'
         ctx.lineWidth = 1.2
@@ -181,6 +212,22 @@ export function FlowGraph3D({ candidate, transactions }: { candidate: Txn; trans
       // 계좌 = 빛나는 구, 먼 것부터 그린다
       nodes.map((n, i) => ({ n, i, p: P[i] })).sort((a, b) => b.p.z - a.p.z).forEach(({ n, i, p }) => {
         const r = (n.main ? 24 : 17) * p.f, sel = current?.kind === 'node' && current.index === i
+        if (n.hidden) {
+          // 모르는 계좌 — 빈 점선 원과 물음표
+          ctx.globalAlpha = depth(p.f) * (sel ? .95 : .55)
+          ctx.fillStyle = '#070b0e'
+          ctx.strokeStyle = sel ? '#93a0aa' : '#5d6870'
+          ctx.lineWidth = 1.2
+          ctx.setLineDash([3, 3])
+          ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
+          ctx.setLineDash([])
+          ctx.fillStyle = '#93a0aa'
+          ctx.font = '700 14px Pretendard, sans-serif'
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+          ctx.fillText('?', p.x, p.y)
+          ctx.globalAlpha = 1
+          return
+        }
         ctx.globalAlpha = depth(p.f)
         const g = ctx.createRadialGradient(p.x - r * .35, p.y - r * .4, r * .1, p.x, p.y, r)
         if (n.main) { g.addColorStop(0, '#3d7f93'); g.addColorStop(.6, '#12303a'); g.addColorStop(1, '#081217') }
@@ -268,8 +315,20 @@ export function FlowGraph3D({ candidate, transactions }: { candidate: Txn; trans
           onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp}
           onPointerCancel={() => { view.current.drag = null }} />
         {(picked || account) && (
-          <div className={styles.pop} data-target={picked?.cand ?? false} data-side={leftSide ? 'left' : 'right'} role="status">
-            {picked && (
+          <div className={styles.pop} data-target={picked?.cand ?? false} data-hidden={!!(picked?.hidden || account?.hidden)} data-side={leftSide ? 'left' : 'right'} role="status">
+            {picked?.hidden && (
+              <>
+                <h4>{picked.n}번째 이동 · 보이지 않음</h4>
+                <p>{hiddenNote}</p>
+              </>
+            )}
+            {account?.hidden && (
+              <>
+                <h4>모르는 계좌</h4>
+                <p>{hiddenNote}</p>
+              </>
+            )}
+            {picked && !picked.hidden && (
               <>
                 <h4>{picked.n}번째 이동{picked.cand ? ' · 지금 보는 거래' : ''}</h4>
                 <dl>
@@ -281,7 +340,7 @@ export function FlowGraph3D({ candidate, transactions }: { candidate: Txn; trans
                 </dl>
               </>
             )}
-            {account && <AccountBox id={account.id} moves={moves} candidate={candidate} />}
+            {account && !account.hidden && <AccountBox id={account.id} moves={moves.filter((m) => !m.hidden)} candidate={candidate} />}
           </div>
         )}
         <span className={styles.help}>끌어서 돌려 보세요</span>
@@ -291,10 +350,12 @@ export function FlowGraph3D({ candidate, transactions }: { candidate: Txn; trans
         <ol>
           {moves.map((m, k) => (
             <li key={m.t.id}>
-              <button type="button" data-target={m.cand} aria-pressed={pick?.kind === 'move' && pick.index === k}
+              <button type="button" data-target={m.cand} data-hidden={m.hidden} aria-pressed={pick?.kind === 'move' && pick.index === k}
                 onClick={() => choose({ kind: 'move', index: k })} onMouseEnter={() => choose({ kind: 'move', index: k })}>
-                <span className={styles.n}>{m.n}</span><time>{hhmm(m.t.minute)}</time>
-                <span>{m.t.from} → {m.t.to}</span><strong>{usd(m.t.usd)}</strong>
+                <span className={styles.n}>{m.n}</span><time>{m.hidden ? '?' : hhmm(m.t.minute)}</time>
+                {m.hidden
+                  ? <><span>보이지 않는 거래</span><strong>?</strong></>
+                  : <><span>{m.t.from} → {m.t.to}</span><strong>{usd(m.t.usd)}</strong></>}
               </button>
             </li>
           ))}
