@@ -12,7 +12,7 @@ import {
   reviewOpinionFor,
   type ValidationScenario,
 } from '../../data/reviewReports'
-import { DAYS } from '../../data/sample'
+import { findCaseIn, useCaseFacts, useFeed } from '../live/dayFeed'
 import { createInitialDraft, saveNextReportVersion, useReportHistory } from '../../store/reports'
 import { record, useReviewLog } from '../../store/reviews'
 import type { Opinion, ReportDraft, ReportVersionStatus } from '../../types'
@@ -45,14 +45,20 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
     if (focusCaseId) setSelectedCaseId(focusCaseId)
   }, [focusCaseId])
 
+  const feed = useFeed()
   const caseEntry = useMemo(
-    () => findUnifiedCase(selectedCaseId) ?? FEATURED_CASES[0],
-    [selectedCaseId],
+    () => (feed.source === 'api' ? findCaseIn(feed.days, selectedCaseId) : null)
+      ?? findUnifiedCase(selectedCaseId) ?? FEATURED_CASES[0],
+    [feed, selectedCaseId],
   )
+  const fromApi = feed.source === 'api' && findCaseIn(feed.days, caseEntry.item.case_id) !== null
   const dayKey = caseEntry.dayKey
   const unifiedCase = caseEntry.item
 
-  const caseFacts = useMemo(() => caseFactsFor(dayKey, unifiedCase), [dayKey, unifiedCase])
+  // BE 목록에서 온 거래는 서버가 계산한 CaseFacts를 쓰고, 읽기 전까지는 화면에서 만든 요약을 잠시 보여 준다.
+  const live = useCaseFacts(fromApi ? unifiedCase.tx_id : null)
+  const localFacts = useMemo(() => caseFactsFor(dayKey, unifiedCase), [dayKey, unifiedCase])
+  const caseFacts = live.facts ?? localFacts
   const baseOpinion = useMemo(() => reviewOpinionFor(caseFacts, unifiedCase), [caseFacts, unifiedCase])
 
   // D-I6 검증 시나리오 상태
@@ -241,7 +247,7 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
             ))}
             {!FEATURED_CASES.some((fc) => fc.item.case_id === caseFacts.case_id) && (
               <option value={caseFacts.case_id}>
-                [{DAYS.find((d) => d.key === dayKey)?.label}] #{unifiedCase.rank_in_day} {unifiedCase.name} ({caseFacts.case_id})
+                [{caseEntry.dayLabel}] #{unifiedCase.rank_in_day} {unifiedCase.name} ({caseFacts.case_id})
               </option>
             )}
           </select>
@@ -265,7 +271,7 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
 
       <div className={styles.grid}>
         <div className={styles.side}>
-          <CaseFactsPanel facts={caseFacts} />
+          <CaseFactsPanel facts={caseFacts} source={live.facts ? 'api' : fromApi ? (live.error ? 'error' : 'loading') : 'sample'} />
           <AssistPanel response={assistResponse} filtered={filtered} showErrorDetails={showErrorDetails}
             onToggleErrors={() => setShowErrorDetails((v) => !v)} onRetry={() => setScenario('ready')} />
           <DecisionPanel

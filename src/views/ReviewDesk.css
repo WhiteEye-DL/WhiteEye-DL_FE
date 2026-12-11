@@ -1034,3 +1034,16 @@
     opacity: 0.4;
   }
 }
+
+.desk .feed {
+  margin: -4px 0 10px;
+  padding: 6px 10px;
+  border-left: 2px solid var(--we-line);
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.desk .feed[data-source='api'] {
+  border-left-color: var(--we-accent);
+  color: var(--ink);
+}

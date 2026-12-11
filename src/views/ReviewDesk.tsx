@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import BrushFlow from '../components/BrushFlow'
-import { CRITERIA, DAYS, OPINIONS, hhmm, historyOf, money, usd } from '../data/sample'
+import { CRITERIA, OPINIONS, hhmm, historyOf, money, usd } from '../data/sample'
+import { useEvidence, useFeed } from '../features/live/dayFeed'
 import { latest, record, seen, useReviewLog } from '../store/reviews'
 import type { Criterion, Opinion, OutOfListRuleAlert, Review, UnifiedCase } from '../types'
 import './ReviewDesk.css'
@@ -74,7 +75,12 @@ const cx = (...names: (string | false | null | undefined)[]) => names.filter(Boo
 export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenReportReview }: Props) {
   const [dayKey, setDayKey] = useState(initialDayKey)
   useEffect(() => setDayKey(initialDayKey), [initialDayKey])
-  const day = DAYS.find((d) => d.key === dayKey) ?? DAYS[0]
+  const feed = useFeed()
+  const days = feed.days
+  const day = days.find((d) => d.key === dayKey) ?? days[0]
+  useEffect(() => {
+    if (!days.some((d) => d.key === dayKey)) setDayKey(days[0].key)
+  }, [days, dayKey])
 
   const totalTopK = day.cases.length
   const ruleHitInTopK = useMemo(() => day.cases.filter((c) => c.rule_hits.length > 0).length, [day])
@@ -151,7 +157,7 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
   )
 
   useLayoutEffect(() => {
-    const d = DAYS.find((x) => x.key === dayKey) ?? DAYS[0]
+    const d = days.find((x) => x.key === dayKey) ?? days[0]
     setCriterion(null)
     if (focusCase) {
       const rule = d.outOfListRules.find((entry) => entry.id === focusCase)
@@ -173,7 +179,7 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
     setTab('unified')
     const first = buildUnifiedList(d.cases, 'unified', sort, grouped, '', reviews)[0]
     setSelectedId(first?.id ?? null)
-  }, [dayKey, focusCase])
+  }, [dayKey, focusCase, days])
 
   function switchTab(nextTab: Tab) {
     setTab(nextTab)
@@ -291,9 +297,10 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
     return () => window.removeEventListener('keydown', h)
   }, [])
 
+  const evidence = useEvidence(selectedCase, feed.source)
   const txn = selectedCase?.candidate ?? selectedOutRule?.txn ?? null
   const timeline = selectedCase
-    ? [selectedCase.candidate, ...selectedCase.evidence].sort((a, b) => a.minute - b.minute)
+    ? [selectedCase.candidate, ...evidence].sort((a, b) => a.minute - b.minute)
     : []
   const sameCluster = selectedCase ? day.cases.filter((c) => c.cluster === selectedCase.cluster).length : 0
   const history = activeReviewKey ? (log[activeReviewKey] ?? []) : []
@@ -304,7 +311,7 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
       <aside className="side" aria-label="오늘 검토할 거래">
         <header className="sum">
           <div className="date" role="tablist" aria-label="날짜">
-            {DAYS.map((d) => (
+            {days.map((d) => (
               <button
                 key={d.key}
                 role="tab"
@@ -318,6 +325,13 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
           </div>
           <p className="basis" title="D-F4: AI 후보/규칙 경보 분리 없이 위험 점수 내림차순 상위 K(500) 단일 통합 목록">
             위험 점수 내림차순 상위 K({day.k}) 통합 목록 · 규칙은 배지로 병기
+          </p>
+          <p className="feed" data-source={feed.source} role="status">
+            {feed.status === 'loading'
+              ? 'BE에서 확정 목록을 읽는 중이에요'
+              : feed.source === 'api'
+                ? `BE 확정 목록 · 모델 ${day.cases[0]?.model_run_id ?? '—'}`
+                : `시연 데이터 · ${feed.note ?? 'BE에 연결하지 않았어요'}`}
           </p>
 
           <div className={cx('prog', !left && 'fin')}>
@@ -337,7 +351,7 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
           </div>
 
           <p className="cap">
-            목록 내 규칙 적중 <b>{ruleHitInTopK}</b>건 · 목록 밖 규칙 경보 <b>{day.outOfListRules.length}</b>건 (검토{' '}
+            목록 내 규칙 적중 <b>{ruleHitInTopK}</b>건 · 목록 밖 규칙 경보 <b>{(day.outOfListTotal ?? day.outOfListRules.length).toLocaleString('ko-KR')}</b>건 (검토{' '}
             <b>{outRuleReviewedCount}</b>건)
           </p>
         </header>
@@ -364,7 +378,7 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
               className={cx('aux-btn', tab === 'out_of_list' && 'on')}
               onClick={() => switchTab('out_of_list')}
             >
-              보조 · 목록 밖 규칙 경보 <span>{day.outOfListRules.length}</span>
+              보조 · 목록 밖 규칙 경보 <span>{(day.outOfListTotal ?? day.outOfListRules.length).toLocaleString('ko-KR')}</span>
             </button>
           </div>
 
@@ -385,6 +399,13 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
               <kbd>/</kbd>
             )}
           </div>
+          {tab === 'out_of_list' && (day.outOfListTotal ?? 0) > day.outOfListRules.length && (
+            <p className="feed" role="note">
+              {day.outOfListRules.length
+                ? `위험 점수 상위 ${day.outOfListRules.length}건만 보여 줘요 (전체 ${(day.outOfListTotal ?? 0).toLocaleString('ko-KR')}건)`
+                : 'BE에서 목록 밖 규칙 경보를 읽는 중이에요'}
+            </p>
+          )}
           {(query.trim() || (tab !== 'out_of_list' && criterion !== null)) && (
             <p className="found">
               {query.trim() ? '「' + query.trim() + '」 ' : ''}{tab !== 'out_of_list' && criterion !== null ? CRITERIA[criterion] + ' · ' : ''}{tab === 'out_of_list' ? outOfList.length : unifiedList.length}건
@@ -462,7 +483,7 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
                         </span>
                       )}
                       <span className="desc">
-                        {c.criteria.map((cr) => CRITERIA[cr]).join(', ')}. 관계망 {c.cluster}
+                        {c.criteria.length ? c.criteria.map((cr) => CRITERIA[cr]).join(', ') : '정황 규칙 없음'}. 관계망 {c.cluster}
                       </span>
                     </span>
                   </button>
@@ -607,7 +628,7 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
                 </ul>
 
                 <div className="evidence">
-                  <BrushFlow candidate={selectedCase.candidate} evidence={selectedCase.evidence} instant={!firstLook} />
+                  <BrushFlow candidate={selectedCase.candidate} evidence={evidence} instant={!firstLook} />
                   <table className="tl">
                     <caption>돈이 움직인 순서</caption>
                     <tbody>

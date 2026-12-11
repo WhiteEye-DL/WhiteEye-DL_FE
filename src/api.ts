@@ -1,4 +1,4 @@
-import type { Criterion, Opinion } from './types'
+import type { CaseFacts, Criterion, Opinion } from './types'
 
 export type ReplaySpeed = 1 | 10 | 60
 
@@ -149,6 +149,8 @@ export const getRuleOutside = (day: string, signal?: AbortSignal) =>
   request<DayQueue>(`/days/${encodeURIComponent(day)}/rule-outside`, { signal })
 export const getRelated = (id: string, signal?: AbortSignal) =>
   request<Related>(`/transactions/${encodeURIComponent(id)}/related`, { signal })
+export const getCaseFacts = (id: string, signal?: AbortSignal) =>
+  request<CaseFacts>(`/transactions/${encodeURIComponent(id)}/case-facts`, { signal })
 export const postReview = (review: ReviewInput) => post<SavedReview>('/reviews', review)
 export const getReviews = (day: string, signal?: AbortSignal) =>
   request<SavedReview[]>(`/reviews?${new URLSearchParams({ day })}`, { signal })

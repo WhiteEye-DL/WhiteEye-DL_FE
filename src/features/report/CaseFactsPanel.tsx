@@ -4,9 +4,19 @@ import { Glass } from '../../ui/Glass'
 import styles from './ReportPage.module.css'
 
 /** 거래 사실 요약: CaseFacts · 직전 24시간 집계 · 심사 기준 ①~⑤ · 관련 거래 */
-export function CaseFactsPanel({ facts }: { facts: CaseFacts }) {
+const SOURCE_NOTE = {
+  api: 'BE 계산값',
+  loading: 'BE에서 읽는 중 · 지금은 화면 계산값',
+  error: 'BE에서 못 읽어 화면 계산값',
+  sample: '시연 데이터',
+} as const
+
+export function CaseFactsPanel({ facts, source = 'sample' }: { facts: CaseFacts; source?: keyof typeof SOURCE_NOTE }) {
   return (
-    <Glass title="거래 사실 요약" detail={`${facts.case_id} · 기준 버전 ${facts.criteria_version}`}>
+    <Glass
+      title="거래 사실 요약"
+      detail={`${facts.case_id} · 기준 버전 ${facts.criteria_version} · ${SOURCE_NOTE[source]}`}
+    >
       <dl className={styles.facts}>
         <div>
           <dt>거래 · 시각</dt>

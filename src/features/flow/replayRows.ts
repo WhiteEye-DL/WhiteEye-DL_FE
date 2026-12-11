@@ -20,11 +20,11 @@ export interface ReplayRowView {
 
 type ReviewView = Omit<Review, 'by'> & { by?: string }
 
-function caseIdFor(day: string, txId: string): string {
+export function caseIdFor(day: string, txId: string): string {
   return 'C-' + day.replaceAll('-', '') + '-' + txId
 }
 
-function replayMinute(timestamp: string, day: string): number {
+export function replayMinute(timestamp: string, day: string): number {
   const date = timestamp.slice(0, 10)
   if (date < day) return 0
   if (date > day) return 1440
