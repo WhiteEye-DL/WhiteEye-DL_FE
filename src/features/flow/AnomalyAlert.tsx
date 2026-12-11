@@ -1,0 +1,67 @@
+import { useEffect, useRef } from 'react'
+import { hhmm, usd } from '../../data/sample'
+import type { UnifiedCase } from '../../types'
+import styles from './AnomalyAlert.module.css'
+
+/**
+ * AI만 찾은 이상거래가 재생 중 들어오면 화면 가운데에 띄우는 경고 창.
+ * 띄우는 동안 재생은 멈춰 있고, 담당자가 상세 보기 · 검토 · 계속 재생 중 하나를 고른다.
+ */
+export function AnomalyAlert({ entry, others, onDetail, onReview, onContinue, onDismiss }: {
+  entry: UnifiedCase
+  others: number
+  onDetail: () => void
+  onReview: () => void
+  onContinue: () => void
+  onDismiss: () => void
+}) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const { candidate } = entry
+
+  useEffect(() => {
+    const dialog = ref.current
+    if (!dialog) return
+    if (typeof dialog.showModal === 'function' && !dialog.open) dialog.showModal()
+    else dialog.setAttribute('open', '')
+    return () => {
+      if (typeof dialog.close === 'function' && dialog.open) dialog.close()
+    }
+  }, [])
+
+  return (
+    <dialog ref={ref} className={styles.dialog} role="alertdialog" aria-labelledby="anomaly-title" aria-describedby="anomaly-desc"
+      onCancel={(event) => { event.preventDefault(); onDismiss() }}>
+      <div className={styles.frame}>
+        <div className={styles.stripes} aria-hidden="true" />
+        <header className={styles.head}>
+          <span className={styles.sign} aria-hidden="true">!</span>
+          <div>
+            <p className={styles.kicker}>이상거래 탐지 · 재생을 멈췄어요</p>
+            <h2 id="anomaly-title">AI만 찾은 이상거래</h2>
+          </div>
+          <button type="button" className={styles.close} aria-label="경고 닫기" onClick={onDismiss}>×</button>
+        </header>
+        <p id="anomaly-desc" className={styles.desc}>
+          규칙에는 걸리지 않았지만 모델 위험 점수가 높은 거래예요.
+          <br />
+          확정 판정이 아니라 먼저 볼 거래라는 뜻이에요.
+        </p>
+        <div className={styles.money}>{usd(candidate.usd)}</div>
+        <dl className={styles.facts}>
+          <div><dt>시각</dt><dd>{hhmm(candidate.minute)}</dd></div>
+          <div><dt>보낸 계좌 → 받은 계좌</dt><dd>{candidate.from} → {candidate.to}</dd></div>
+          <div><dt>위험 점수 · 순위</dt><dd>{entry.score.toFixed(2)} · {entry.rank_in_day}위</dd></div>
+          <div><dt>방식</dt><dd>{candidate.format}</dd></div>
+        </dl>
+        {entry.headline && <p className={styles.headline}>{entry.headline}</p>}
+        {others > 0 && <p className={styles.more}>같이 들어온 AI만 찾은 거래가 {others}건 더 있어요. 검토 대기열에서 볼 수 있어요.</p>}
+        <div className={styles.actions}>
+          <button type="button" className={styles.primary} onClick={onDetail} autoFocus>거래 상세 보기</button>
+          <button type="button" onClick={onReview}>오늘 검토에서 열기</button>
+          <button type="button" onClick={onContinue}>계속 재생</button>
+        </div>
+        <p className={styles.hint}>경고 창은 위 도구줄의 「경고 창」 버튼으로 끌 수 있어요.</p>
+      </div>
+    </dialog>
+  )
+}

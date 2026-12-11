@@ -51,7 +51,7 @@
 @keyframes fill { from { transform: scaleX(0); } }
 .queueCard:is(:hover, :focus-visible)::before { opacity: 1; }
 .queueCard strong { font-size: 15px; color: var(--we-accent-hi); }
-.cardAmount { font-weight: 750; overflow-wrap: anywhere; }
+.cardAmount { font-weight: 750; white-space: nowrap; }
 .cardMeta { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 5px; color: var(--we-label); font-size: 13px; }
 .ruleBadge, .aiBadge { padding: 1px 5px; border-radius: 3px; background: var(--we-glass-hi); }
 .aiBadge { color: var(--we-risk-ink); background: var(--we-risk-soft); }
@@ -67,7 +67,7 @@
 .step dd { margin: 0; font-size: clamp(18px, 1.8vw, 23px); font-weight: 800; letter-spacing: -.02em; }
 .step dd span { color: var(--we-sub); font-size: 14px; font-weight: 600; }
 .step[data-key='true'] dd { color: var(--we-accent-hi); text-shadow: 0 0 14px #8fe3ff66; }
-.step small { grid-column: 1 / -1; color: var(--we-sub); font-size: 13px; }
+.step small { grid-column: 1 / -1; display: grid; gap: 1px; color: var(--we-sub); font-size: 13px; line-height: 1.45; }
 .step small b { color: var(--we-risk-ink); font-weight: 700; }
 .bar { grid-column: 1 / -1; display: flex; height: 5px; overflow: hidden; border-radius: 3px; background: #ffffff0d; }
 .bar i { display: block; height: 100%; background: linear-gradient(90deg, #3fb8dc66, var(--we-accent)); box-shadow: 0 0 8px #3fb8dc66; transition: width .4s var(--we-ease); }

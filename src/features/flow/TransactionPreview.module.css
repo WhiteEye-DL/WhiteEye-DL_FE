@@ -61,7 +61,7 @@
 .head h2 { margin: 0; font-size: 17px; }
 .head h2 b { color: var(--we-accent-hi); text-shadow: 0 0 10px #8fe3ff88; }
 .head small { margin-left: 4px; color: var(--we-sub); font-size: 13px; font-weight: 500; }
-.guide { margin: 0; color: var(--we-label); font-size: 13px; line-height: 1.55; }
+.guide { display: grid; gap: 1px; margin: 0; padding: 0; list-style: none; color: var(--we-label); font-size: 13px; line-height: 1.5; }
 .guide b { color: var(--we-ink); }
 .red { color: var(--we-risk-ink); font-weight: 700; }
 
@@ -75,6 +75,7 @@
 .info > :nth-child(n + 7) { animation-delay: .86s; }
 @keyframes slide { from { opacity: 0; transform: translateX(24px); } }
 .close {
+  z-index: 2;
   position: absolute;
   right: 14px;
   top: 12px;
@@ -88,7 +89,7 @@
   cursor: pointer;
 }
 .close:hover { border-color: var(--we-accent); color: var(--we-ink); }
-.money { margin: 0; font-size: 44px; font-weight: 800; letter-spacing: -.035em; line-height: 1; text-shadow: 0 0 24px #8fe3ff44; }
+.money { margin: 0; padding-right: 48px; font-size: 44px; font-weight: 800; letter-spacing: -.035em; line-height: 1; text-shadow: 0 0 24px #8fe3ff44; }
 .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; margin: 0; }
 .facts dt { color: var(--we-sub); font-size: 13px; }
 .facts dd { margin: 0; font-size: 16px; font-weight: 700; }

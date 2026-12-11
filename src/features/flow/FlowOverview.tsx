@@ -69,12 +69,12 @@ export function FlowOverview({ replay, savedOpinions, reviewed = noReviews, aler
                       <i style={{ width: share(visibleCases.length - aiOnly.length, visibleCases.length) }} />
                       <i data-tone="risk" style={{ width: share(aiOnly.length, visibleCases.length) }} />
                     </span>
-                    <small>규칙도 걸린 거래 {fmt(visibleCases.length - aiOnly.length)} · <b>AI만 찾은 거래 {fmt(aiOnly.length)}</b></small>
+                    <small><span>규칙도 걸린 거래 {fmt(visibleCases.length - aiOnly.length)}</span><b>AI만 찾은 거래 {fmt(aiOnly.length)}</b></small>
                   </div>
                   <div className={styles.step}>
                     <dt>검토 끝</dt><dd>{fmt(visibleCases.length - waiting.length)}<span> / {fmt(visibleCases.length)}</span></dd>
                     <span className={styles.bar}><i style={{ width: share(visibleCases.length - waiting.length, visibleCases.length) }} /></span>
-                    <small>목록 밖 규칙 경보 {fmt(visibleAlerts.length)} · 따로 확인</small>
+                    <small><span>목록 밖 규칙 경보 {fmt(visibleAlerts.length)}</span><span>오늘 검토의 보조 탭에서 확인</span></small>
                   </div>
                 </dl>
               </div>
