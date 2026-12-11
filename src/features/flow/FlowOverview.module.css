@@ -17,7 +17,7 @@
 .feed > section, .queuePanel > section { height: 100%; }
 .chart :global(.hc) { margin: 0; }
 .chart :global(.hc .m-ai), .chart :global(.hc .sw.ai) { fill: var(--we-risk); background-color: var(--we-risk); }
-.queueList { display: grid; gap: 8px; max-height: 540px; overflow: auto; padding: 2px; }
+.queueList { display: grid; gap: 8px; max-height: max(260px, calc(100dvh - 360px)); overflow: auto; padding: 2px; }
 .queueCard {
   position: relative;
   display: grid;

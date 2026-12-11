@@ -91,7 +91,7 @@
   gap: 16px;
   min-height: 0;
   overflow: auto;
-  padding: 18px 24px 26px;
+  padding: 16px 24px 16px;
 }
 
 .toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 14px; }
@@ -99,7 +99,8 @@
 .speeds { gap: 5px; }
 .speeds > span { margin-right: 4px; }
 .speeds button { padding: 5px 8px; font-size: 14px; }
-.feedTable { max-height: 550px; overflow: auto; }
+/* 최근 경보만 위에서부터 보여 주고, 오래된 줄은 아래로 흐려지며 잘린다(전체 목록은 오늘 검토에서) */
+.feedTable { max-height: max(260px, calc(100dvh - 350px)); overflow: hidden; mask-image: linear-gradient(to bottom, #000 82%, transparent); }
 .feedRules { display: block; color: var(--we-sub); font-size: 13px; }
 .recent { width: 100%; border-collapse: collapse; text-align: left; font-size: 15px; }
 .recent :is(th, td) { padding: 7px 8px; border-bottom: 1px solid var(--we-line-soft); }

@@ -109,6 +109,7 @@ export function OpsPage() {
             </ol>
           </Glass>
         </div>
+        <div className={styles.alertsSlot}>
         <Glass title="경보" detail="Alertmanager" source="alerts.yml">
           <ul className={styles.alerts}>
             {snapshot.alerts.map((alert) => (
@@ -123,6 +124,7 @@ export function OpsPage() {
             ))}
           </ul>
         </Glass>
+        </div>
       </div>
     </>
   )
