@@ -33,7 +33,8 @@ export interface OpsSource {
 }
 
 const alerts: OpsAlert[] = [
-  { time: '09:28', title: '점수 붙이기가 밀림', rule: 'WhiteEyeScorerLag', detail: '처리 지연 300초 초과가 1분 지속', active: true },
+  { time: '09:29', title: '처리 신선도 오류 예산을 빠르게 쓰는 중', rule: 'WhiteEyeFreshnessBurnFast', detail: '1분 · 5분 모두 14.4배', active: true },
+  { time: '09:28', title: '점수 붙이기가 밀림', rule: 'WhiteEyeScorerLag', detail: '처리 지연 300초 초과가 1분 지속', active: false },
   { time: '09:12', title: '목록 밖 규칙 경보 미검토', rule: 'WhiteEyeRuleOutsideUnreviewed', active: false },
   { time: '08:54', title: '마감 목록에 미검토 거래가 남음', rule: 'WhiteEyePendingAfterClose', active: false },
 ]

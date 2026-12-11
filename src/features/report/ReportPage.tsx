@@ -23,11 +23,11 @@ import { ReportDraftPanel } from './ReportDraftPanel'
 import styles from './ReportPage.module.css'
 
 const SCENARIO_OPTIONS: { key: ValidationScenario; label: string }[] = [
-  { key: 'ready', label: '정상 검증 (ready)' },
+  { key: 'ready', label: '정상 검증' },
   { key: 'partial_error', label: '일부 문장 실패 (숨김+경고)' },
   { key: 'all_failed', label: '전체 실패 (템플릿 대체)' },
   { key: 'failed', label: '생성 실패 (재시도)' },
-  { key: 'pending', label: '생성 중 (pending)' },
+  { key: 'pending', label: '생성 중' },
 ]
 
 /**
@@ -247,14 +247,16 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
           </select>
         </label>
 
-        <div className={styles.scenarios} role="group" aria-label="D-I6 검증 상태 시뮬레이션">
-          <span className={styles.label}>검증 상태 확인 (D-I6)</span>
+        <details className={styles.simWrap}>
+          <summary>시연용 · AI 의견 검증 상태 바꿔 보기</summary>
+        <div className={styles.scenarios} role="group" aria-label="AI 의견 검증 상태 시연">
           {SCENARIO_OPTIONS.map((opt) => (
             <button key={opt.key} type="button" aria-pressed={scenario === opt.key} onClick={() => setScenario(opt.key)}>
               {opt.label}
             </button>
           ))}
         </div>
+        </details>
 
         <button type="button" className={styles.button} onClick={() => onBackToDesk(dayKey, unifiedCase.id)}>
           ← 오늘 검토로 돌아가기
@@ -262,7 +264,7 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
       </div>
 
       <div className={styles.grid}>
-        <div className={styles.column}>
+        <div className={styles.side}>
           <CaseFactsPanel facts={caseFacts} />
           <AssistPanel response={assistResponse} filtered={filtered} showErrorDetails={showErrorDetails}
             onToggleErrors={() => setShowErrorDetails((v) => !v)} onRetry={() => setScenario('ready')} />
@@ -279,7 +281,7 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
             onSubmit={handleSaveOpinion}
           />
         </div>
-        <div className={styles.column}>
+        <div className={styles.doc}>
           <ReportDraftPanel
             versions={versions}
             activeDraft={activeDraft}

@@ -4,6 +4,7 @@ import { Brand } from '../../app/Brand'
 import { DAYS } from '../../data/sample'
 import { useReviewLog } from '../../store/reviews'
 import { Glass } from '../../ui/Glass'
+import { AlertResponse, LastIncident } from './IncidentResponse'
 import { PipelineBand } from './PipelineBand'
 import {
   demoOpsSource, FRESHNESS_TARGET_SECONDS, OPS_REFRESH_MS, REVIEW_TARGET_SECONDS,
@@ -88,6 +89,8 @@ export function OpsPage() {
           </div>
         </dl>
         <PipelineBand dayLabel={DAYS[0].label} metrics={snapshot} savedOpinions={savedOpinions} />
+        <div className={styles.lower}>
+          <AlertResponse alerts={snapshot.alerts} />
         <div className={styles.charts}>
           <Glass title="초당 거래 수" detail={tps.toLocaleString() + '건/초'} source="whiteeye_txn_published_total">
             <div className={styles.throughput} role="img" aria-label={'최근 3분 초당 거래 수, 최신 ' + tps + '건'}>
@@ -109,20 +112,8 @@ export function OpsPage() {
             </ol>
           </Glass>
         </div>
-        <Glass title="경보" detail="Alertmanager" source="alerts.yml">
-          <ul className={styles.alerts}>
-            {snapshot.alerts.map((alert) => (
-              <li className={styles.alert} key={alert.rule}>
-                <time>{alert.time}</time>
-                <span>
-                  <strong>{alert.title}</strong>
-                  <small>{alert.rule}{alert.detail && ' · ' + alert.detail}</small>
-                </span>
-                <span className={styles.badge} data-active={alert.active}>{alert.active ? '진행 중' : '해결됨'}</span>
-              </li>
-            ))}
-          </ul>
-        </Glass>
+          <LastIncident />
+        </div>
       </div>
     </>
   )

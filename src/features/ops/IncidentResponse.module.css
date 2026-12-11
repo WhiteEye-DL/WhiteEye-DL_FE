@@ -1,0 +1,62 @@
+.alerts { flex: 1; min-height: 0; overflow: auto; list-style: none; margin: 0; padding: 0; }
+.alert { border-top: 1px solid var(--we-line-soft); }
+.alert[data-active='true'] { border-left: 2px solid var(--we-risk); background: linear-gradient(90deg, #ff5a4e14, transparent 60%); }
+.row {
+  display: grid;
+  grid-template-columns: minmax(48px, 64px) minmax(0, 1fr) auto 14px;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.row:hover { background: #3fb8dc0d; }
+.row time { color: var(--we-sub); font-size: 14px; }
+.what strong { display: block; font-size: 15px; font-weight: 650; }
+.what small { display: block; color: var(--we-sub); font-size: 13px; overflow-wrap: break-word; }
+.tags { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; }
+.tag, .badge { padding: 2px 8px; border-radius: 6px; font-size: 13px; white-space: nowrap; }
+.tag { border: 1px solid var(--we-line-strong); color: var(--we-label); }
+.tag[data-severity='page'] { border-color: #ff5a4e66; color: var(--we-risk-ink); }
+.badge { background: var(--we-glass-hi); color: var(--we-ink-soft); }
+.badge[data-active='true'] { background: var(--we-risk-soft); color: var(--we-risk-ink); font-weight: 700; }
+.chevron { width: 8px; height: 8px; border-right: 1.5px solid var(--we-sub); border-bottom: 1.5px solid var(--we-sub); transform: rotate(45deg); transition: transform .2s var(--we-ease); }
+.alert[data-open='true'] .chevron { transform: rotate(-135deg); }
+
+.runbook { display: grid; gap: 8px; padding: 2px 14px 12px 82px; font-size: 14px; animation: drop .25s var(--we-ease) both; }
+@keyframes drop { from { opacity: 0; transform: translateY(-4px); } }
+.runbook p { margin: 0; color: var(--we-ink-soft); }
+.runbook dl { display: grid; gap: 6px; margin: 0; }
+.runbook dl > div { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 10px; }
+.runbook dt { color: var(--we-accent-hi); font-size: 13px; font-weight: 700; }
+.runbook dd { margin: 0; color: var(--we-label); }
+.runbook ul, .runbook ol { margin: 0; padding-left: 18px; display: grid; gap: 2px; }
+.runbook code, .results code { padding: 1px 5px; border-radius: 3px; background: #0b1216; border: 1px solid var(--we-line); color: #c8f2ff; font-size: 13px; }
+.runbook a, .incident a { justify-self: start; color: var(--we-accent-hi); font-size: 13px; text-decoration: none; border-bottom: 1px solid #8fe3ff55; }
+.runbook a:hover, .incident a:hover { border-bottom-color: var(--we-accent-hi); }
+
+.incident { display: grid; gap: 7px; min-height: 0; overflow: auto; }
+.incidentTitle { margin: 0; }
+.incidentTitle strong { font-size: 15px; }
+.incidentTitle small { color: var(--we-sub); font-size: 13px; }
+.timeline { position: relative; display: grid; gap: 3px; margin: 0; padding: 0 0 0 16px; list-style: none; }
+.timeline::before { content: ''; position: absolute; left: 4px; top: 6px; bottom: 6px; border-left: 1px dashed var(--we-line-strong); }
+.timeline li { position: relative; display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 8px; font-size: 13px; color: var(--we-label); }
+.timeline li::before { content: ''; position: absolute; left: -15px; top: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--we-accent); box-shadow: 0 0 6px var(--we-accent); }
+.timeline li:first-child::before { background: var(--we-risk); box-shadow: 0 0 6px var(--we-risk); }
+.timeline time { color: var(--we-sub); font-variant-numeric: tabular-nums; }
+.results { display: grid; margin: 0; border: 1px solid var(--we-line); border-radius: 4px; background: #ffffff05; }
+.results > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 5px 10px; }
+.results > div + div { border-top: 1px solid var(--we-line-soft); }
+.results dt { color: var(--we-sub); font-size: 13px; }
+.results dd { margin: 0; color: var(--we-ink); font-size: 15px; font-weight: 800; white-space: nowrap; }
+
+@media (max-width: 900px) {
+  .runbook { padding-left: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .runbook { animation: none; } .chevron { transition: none; } }

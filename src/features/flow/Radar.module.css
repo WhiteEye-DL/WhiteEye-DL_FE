@@ -1,10 +1,11 @@
 .container { container-type: inline-size; }
 .body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(190px, 38%); align-items: center; gap: 12px; }
 .plot { min-width: 0; }
-@container (max-width: 520px) { .body { grid-template-columns: minmax(0, 1fr); } }
+@container (max-width: 440px) { .body { grid-template-columns: minmax(0, 1fr); } }
 .radar {
   position: relative;
-  width: min(100%, 420px);
+  /* 화면 높이에 맞춰 줄어들어 거래 흐름 화면이 한 화면에 들어오게 */
+  width: clamp(220px, calc(100dvh - 470px), min(100%, 420px));
   aspect-ratio: 1;
   margin: 0 auto;
   isolation: isolate;

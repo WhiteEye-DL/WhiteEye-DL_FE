@@ -22,10 +22,10 @@ export function DecisionPanel({
   onSubmit: (event: FormEvent) => void
 }) {
   return (
-    <Glass title="AI 권고 vs 담당자 최종 결정 (D-I4)" detail="이름 · 화면 · 저장 필드 분리">
+    <Glass title="AI 권고와 담당자 결정" detail="AI 권고는 결정 칸에 채워지지 않아요">
       <div className={styles.split}>
         <section className={styles.block} data-tone="dim">
-          <span className={styles.label}>AI 권고 (ai_recommendation · 참고용)</span>
+          <span className={styles.label}>AI 권고 · 참고용</span>
           {recommendation ? (
             <>
               <p className={styles.recValue}>{aiRecommendationLabel(recommendation)}</p>
