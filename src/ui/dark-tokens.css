@@ -41,6 +41,22 @@
 .whiteeye-dark :where(h1, h2, h3, h4) { text-wrap: balance; }
 .whiteeye-dark :where(p, small, li, dd, dt, td, th, figcaption) { text-wrap: pretty; }
 
+/* 스크롤바 — 가는 청록 레일, 잡으면 밝아짐 */
+/* Chrome은 표준 속성을 쓰면 ::-webkit-scrollbar 꾸밈을 무시하므로, 표준 속성은 Firefox에만 */
+@supports not selector(::-webkit-scrollbar) {
+  .whiteeye-dark, .whiteeye-dark * { scrollbar-width: thin; scrollbar-color: #3fb8dc88 transparent; }
+}
+.whiteeye-dark ::-webkit-scrollbar { width: 8px; height: 8px; }
+.whiteeye-dark ::-webkit-scrollbar-track { background: linear-gradient(90deg, transparent 3px, #3fb8dc14 3px 5px, transparent 5px); }
+.whiteeye-dark ::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #8fe3ff99, #3fb8dc66) padding-box;
+  box-shadow: inset 0 0 0 1px #8fe3ff22;
+}
+.whiteeye-dark ::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, #c8f2ff, #3fb8dc) padding-box; }
+.whiteeye-dark ::-webkit-scrollbar-corner { background: transparent; }
+
 .whiteeye-dark :focus-visible {
   outline: 2px solid var(--we-hi);
   outline-offset: 3px;

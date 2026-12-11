@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
 import { grafanaUrl } from '../../app/Shell'
 import { Brand } from '../../app/Brand'
+import { DAYS } from '../../data/sample'
+import { useReviewLog } from '../../store/reviews'
 import { Glass } from '../../ui/Glass'
+import { PipelineBand } from './PipelineBand'
 import {
   demoOpsSource, FRESHNESS_TARGET_SECONDS, OPS_REFRESH_MS, REVIEW_TARGET_SECONDS,
 } from './opsSource'
@@ -41,6 +44,8 @@ export function OpsPage() {
   const reconcileCount = Object.values(snapshot.reconcile).reduce((total, value) => total + value, 0)
   const limit = Math.max(...snapshot.delayBuckets.map((bucket) => bucket.count))
   const tps = snapshot.throughput.at(-1) ?? 0
+  const reviews = useReviewLog()
+  const savedOpinions = Object.values(reviews).reduce((total, history) => total + history.length, 0)
 
   return (
     <>
@@ -82,6 +87,7 @@ export function OpsPage() {
             <dd className={styles.state}>목표 {REVIEW_TARGET_SECONDS * 1000}ms 이하</dd>
           </div>
         </dl>
+        <PipelineBand dayLabel={DAYS[0].label} metrics={snapshot} savedOpinions={savedOpinions} />
         <div className={styles.charts}>
           <Glass title="초당 거래 수" detail={tps.toLocaleString() + '건/초'} source="whiteeye_txn_published_total">
             <div className={styles.throughput} role="img" aria-label={'최근 3분 초당 거래 수, 최신 ' + tps + '건'}>

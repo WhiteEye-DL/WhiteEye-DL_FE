@@ -4,9 +4,6 @@ import type { Row } from '../../api'
 import { hhmm, usd } from '../../data/sample'
 import type { OutOfListRuleAlert, UnifiedCase } from '../../types'
 import { Glass } from '../../ui/Glass'
-import { demoOpsSource } from '../ops/opsSource'
-import type { OpsSource } from '../ops/opsSource'
-import { PipelineBand } from './PipelineBand'
 import { Radar } from './Radar'
 import { toReplayRow } from './replayRows'
 import styles from './FlowOverview.module.css'
@@ -26,14 +23,11 @@ const noReviews: ReadonlySet<string> = new Set()
 const fmt = (n: number) => n.toLocaleString('ko-KR')
 const share = (part: number, total: number) => (total ? part / total * 100 : 0) + '%'
 
-export function FlowOverview({ replay, savedOpinions, reviewed = noReviews, alertIds = noReviews, onOpenCase, presenting = false, source = demoOpsSource, feed, chart }: {
+export function FlowOverview({ replay, reviewed = noReviews, alertIds = noReviews, onOpenCase, feed, chart }: {
   replay: Replay
-  savedOpinions: number
   reviewed?: ReadonlySet<string>
   alertIds?: ReadonlySet<string>
   onOpenCase: (entryId: string) => void
-  presenting?: boolean
-  source?: OpsSource
   feed?: ReactNode
   chart?: ReactNode
 }) {
@@ -48,10 +42,10 @@ export function FlowOverview({ replay, savedOpinions, reviewed = noReviews, aler
     .sort((a, b) => (b.score ?? -Infinity) - (a.score ?? -Infinity) || (a.rank ?? Infinity) - (b.rank ?? Infinity))
 
   return (
-    <div className={styles.overview} data-playing={playing} data-presenting={presenting}
+    <div className={styles.overview} data-playing={playing}
       style={{ '--stream-speed': Math.max(.35, 12 / speed) + 's' } as CSSProperties}>
-      <div className={styles.dashboard} data-feed={!!feed && !presenting}>
-        {feed && !presenting && <div className={styles.feed}>{feed}</div>}
+      <div className={styles.dashboard} data-feed={!!feed}>
+        {feed && <div className={styles.feed}>{feed}</div>}
         <div className={styles.radarPanel}>
           <Radar cases={visibleCases} alerts={visibleAlerts} reviewed={reviewed} alertIds={alertIds}
             minute={minute} playing={playing} onPick={onOpenCase} summary={(
@@ -102,12 +96,8 @@ export function FlowOverview({ replay, savedOpinions, reviewed = noReviews, aler
             </div>
           </Glass>
         </div>
-        {chart && !presenting && <div className={styles.chart}>{chart}</div>}
+        {chart && <div className={styles.chart}>{chart}</div>}
       </div>
-      {!presenting && (
-        <PipelineBand dayLabel={replay.dayLabel} metrics={source.snapshot({ ...replay, playing })}
-          savedOpinions={savedOpinions} />
-      )}
     </div>
   )
 }

@@ -17,7 +17,7 @@ export function FlowGraph3D({ candidate, transactions }: { candidate: Txn; trans
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [pick, setPick] = useState<Pick>(null)
   const pickRef = useRef<Pick>(null)
-  const view = useRef({ rotY: -.6, rotX: -.35, drag: null as null | { x: number; y: number; sx: number; sy: number }, last: [] as Point[] })
+  const view = useRef({ rotY: -.6, rotX: -.35, drag: null as null | { x: number; y: number; sx: number; sy: number }, last: [] as Point[], curves: [] as Point[][] })
 
   const { nodes, moves } = useMemo(() => {
     const ids: string[] = [candidate.from, candidate.to]
@@ -54,8 +54,22 @@ export function FlowGraph3D({ candidate, transactions }: { candidate: Txn; trans
       let z = p.x * sy + p.z * cy
       const y = p.y * cx - z * sx
       z = p.y * sx + z * cx
-      const f = 3.2 / (3.2 + z), s = Math.min(w, h) * .27
-      return { x: w / 2 + x * s * f, y: h / 2 + y * s * f, f, z }
+      const f = 3.2 / (3.2 + z), s = Math.min(w * .9, h) * .32
+      return { x: w / 2 + x * s * f, y: h * .42 + y * s * f, f, z }
+    }
+
+    // 배경 별 — 장면과 같이 돌아 깊이감을 준다
+    const stars = Array.from({ length: 70 }, (_, i) => {
+      const u = ((i * 73) % 97) / 97, w2 = ((i * 151) % 89) / 89
+      const a = u * Math.PI * 2, b = Math.acos(2 * w2 - 1)
+      return { x: Math.sin(b) * Math.cos(a) * 3.4, y: Math.cos(b) * 2.2, z: Math.sin(b) * Math.sin(a) * 3.4 }
+    })
+    const lift = (k: number) => -.42 - (k % 3) * .14
+    const width = (amount: number) => 1 + Math.max(0, Math.min(3, Math.log10(Math.max(amount, 1)) - 2)) * .55
+    const depth = (f: number) => .4 + .6 * Math.max(0, Math.min(1, (f - .72) / .5))
+    const at = (c: Point[], t: number) => {
+      const [A, C, B] = c, u = 1 - t
+      return { x: u * u * A.x + 2 * u * t * C.x + t * t * B.x, y: u * u * A.y + 2 * u * t * C.y + t * t * B.y }
     }
 
     function draw(time: number) {
@@ -64,60 +78,139 @@ export function FlowGraph3D({ candidate, transactions }: { candidate: Txn; trans
       if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr) }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx.clearRect(0, 0, w, h)
-      if (!v.drag && !reduced) v.rotY += .004
+      if (!v.drag && !reduced) v.rotY += .0035
       const current = pickRef.current
-      // 바닥 원판
-      ctx.strokeStyle = '#3fb8dc33'
-      ctx.lineWidth = 1
-      for (let r = .6; r <= 1.8; r += .4) {
+
+      for (const star of stars) {
+        const p = project(star, w, h)
+        if (p.z < -2.5) continue
+        ctx.fillStyle = `rgba(143, 227, 255, ${.12 + .25 * depth(p.f)})`
+        ctx.fillRect(p.x, p.y, 1.4, 1.4)
+      }
+
+      // 바닥 — 동심원과 방사선이 가운데서 바깥으로 옅어진다
+      for (let r = .4; r <= 2; r += .4) {
+        ctx.strokeStyle = `rgba(63, 184, 220, ${.32 - r * .12})`
+        ctx.lineWidth = 1
         ctx.beginPath()
-        for (let a = 0; a <= Math.PI * 2 + .01; a += .1) {
-          const p = project({ x: Math.cos(a) * r, y: 1.15, z: Math.sin(a) * r }, w, h)
-          if (a === 0) ctx.moveTo(p.x, p.y)
-          else ctx.lineTo(p.x, p.y)
+        for (let a = 0; a <= Math.PI * 2 + .01; a += .08) {
+          const q = project({ x: Math.cos(a) * r, y: 1.15, z: Math.sin(a) * r }, w, h)
+          if (a === 0) ctx.moveTo(q.x, q.y)
+          else ctx.lineTo(q.x, q.y)
         }
         ctx.stroke()
       }
+      for (let a = 0; a < Math.PI * 2; a += Math.PI / 6) {
+        const p0 = project({ x: Math.cos(a) * .4, y: 1.15, z: Math.sin(a) * .4 }, w, h)
+        const p1 = project({ x: Math.cos(a) * 2, y: 1.15, z: Math.sin(a) * 2 }, w, h)
+        const g = ctx.createLinearGradient(p0.x, p0.y, p1.x, p1.y)
+        g.addColorStop(0, 'rgba(63, 184, 220, .22)'); g.addColorStop(1, 'rgba(63, 184, 220, 0)')
+        ctx.strokeStyle = g
+        ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke()
+      }
+
       const P = nodes.map((n) => project(n, w, h))
       v.last = P
+
+      // 계좌에서 바닥으로 내린 그림자 선
+      nodes.forEach((n, i) => {
+        const floor = project({ x: n.x, y: 1.15, z: n.z }, w, h)
+        ctx.globalAlpha = depth(P[i].f) * .7
+        ctx.setLineDash([2, 4])
+        ctx.strokeStyle = n.main ? '#dff7ff66' : '#3fb8dc55'
+        ctx.beginPath(); ctx.moveTo(P[i].x, P[i].y); ctx.lineTo(floor.x, floor.y); ctx.stroke()
+        ctx.setLineDash([])
+        ctx.fillStyle = n.main ? '#dff7ff55' : '#3fb8dc44'
+        ctx.beginPath(); ctx.ellipse(floor.x, floor.y, 9 * floor.f, 3 * floor.f, 0, 0, Math.PI * 2); ctx.fill()
+      })
+      ctx.globalAlpha = 1
+
+      // 이동 = 위로 휘는 곡선, 굵기는 금액, 받는 쪽으로 갈수록 밝아짐
+      const curves = moves.map((m, k) => {
+        const a = nodes[m.a], b = nodes[m.b]
+        const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 + lift(k), z: (a.z + b.z) / 2 }
+        return [P[m.a], project(mid, w, h), P[m.b]]
+      })
+      v.curves = curves
       moves.forEach((m, k) => {
-        const A = P[m.a], B = P[m.b], on = current?.kind === 'move' && current.index === k
-        ctx.strokeStyle = m.cand ? '#ff5a4e' : on ? '#8fe3ff' : '#3fb8dc99'
-        ctx.lineWidth = m.cand ? 3 : on ? 2.6 : 1.4
-        ctx.shadowColor = m.cand ? '#ff5a4e' : '#3fb8dc'
-        ctx.shadowBlur = m.cand ? 14 : 6
-        ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke()
-        // 보낸 쪽에서 받은 쪽으로 흐르는 빛 알갱이
-        const t = reduced ? .5 : ((time / (m.cand ? 900 : 1600)) + k * .23) % 1
-        ctx.fillStyle = m.cand ? '#ffb3ad' : '#8fe3ff'
-        ctx.beginPath(); ctx.arc(A.x + (B.x - A.x) * t, A.y + (B.y - A.y) * t, m.cand ? 4 : 2.6, 0, Math.PI * 2); ctx.fill()
+        const c = curves[k], [A, C, B] = c, on = current?.kind === 'move' && current.index === k
+        const color = m.cand ? '255, 90, 78' : on ? '143, 227, 255' : '63, 184, 220'
+        ctx.globalAlpha = depth((A.f + B.f) / 2)
+        const g = ctx.createLinearGradient(A.x, A.y, B.x, B.y)
+        g.addColorStop(0, `rgba(${color}, .25)`); g.addColorStop(1, `rgba(${color}, ${m.cand || on ? 1 : .8})`)
+        ctx.strokeStyle = g
+        ctx.lineWidth = width(m.t.usd) + (m.cand ? 1.4 : on ? 1 : 0)
+        ctx.shadowColor = `rgb(${color})`
+        ctx.shadowBlur = m.cand ? 16 : on ? 12 : 5
+        ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.quadraticCurveTo(C.x, C.y, B.x, B.y); ctx.stroke()
+        // 화살촉 — 받는 계좌 바로 앞
+        const tip = at(c, .82), back = at(c, .76)
+        const ang = Math.atan2(tip.y - back.y, tip.x - back.x), size = 6 + (m.cand ? 2 : 0)
+        ctx.fillStyle = `rgba(${color}, .95)`
+        ctx.beginPath()
+        ctx.moveTo(tip.x + Math.cos(ang) * size, tip.y + Math.sin(ang) * size)
+        ctx.lineTo(tip.x + Math.cos(ang + 2.5) * size, tip.y + Math.sin(ang + 2.5) * size)
+        ctx.lineTo(tip.x + Math.cos(ang - 2.5) * size, tip.y + Math.sin(ang - 2.5) * size)
+        ctx.closePath(); ctx.fill()
+        // 꼬리 달린 빛 알갱이
+        const head = reduced ? .5 : ((time / (m.cand ? 1100 : 1900)) + k * .23) % 1
+        for (let j = 0; j < 7; j++) {
+          const t = head - j * .025
+          if (t < 0) break
+          const q = at(c, t)
+          ctx.fillStyle = m.cand ? `rgba(255, 190, 185, ${1 - j / 7})` : `rgba(200, 244, 255, ${1 - j / 7})`
+          ctx.beginPath(); ctx.arc(q.x, q.y, (m.cand ? 3.6 : 2.4) * (1 - j / 10), 0, Math.PI * 2); ctx.fill()
+        }
       })
       ctx.shadowBlur = 0
+      ctx.globalAlpha = 1
+
+      // 시간 순서 번호 — 곡선 꼭대기
       moves.forEach((m, k) => {
-        const A = P[m.a], B = P[m.b], mx = A.x + (B.x - A.x) * .42, my = A.y + (B.y - A.y) * .42
-        const on = current?.kind === 'move' && current.index === k
-        ctx.fillStyle = m.cand ? '#ff5a4e' : on ? '#8fe3ff' : '#0b1014'
-        ctx.strokeStyle = m.cand ? '#ff5a4e' : '#3fb8dc'
+        const q = at(curves[k], .5), on = current?.kind === 'move' && current.index === k
+        ctx.fillStyle = m.cand ? '#ff5a4e' : on ? '#8fe3ff' : '#0b1014e6'
+        ctx.strokeStyle = m.cand ? '#ffb3ad' : on ? '#dff7ff' : '#3fb8dc'
         ctx.lineWidth = 1.2
-        ctx.beginPath(); ctx.arc(mx, my, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
+        ctx.beginPath(); ctx.arc(q.x, q.y, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
         ctx.fillStyle = m.cand ? '#fff' : on ? '#071015' : '#dff4ff'
         ctx.font = '800 12px Pretendard, sans-serif'
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
-        ctx.fillText(String(m.n), mx, my + .5)
+        ctx.fillText(String(m.n), q.x, q.y + .5)
       })
+
+      // 계좌 = 빛나는 구, 먼 것부터 그린다
       nodes.map((n, i) => ({ n, i, p: P[i] })).sort((a, b) => b.p.z - a.p.z).forEach(({ n, i, p }) => {
-        const r = (n.main ? 25 : 18) * p.f, sel = current?.kind === 'node' && current.index === i
-        ctx.fillStyle = sel ? '#12313d' : '#0b1014'
-        ctx.strokeStyle = sel ? '#8fe3ff' : n.main ? '#dff7ff' : '#3fb8dc'
-        ctx.lineWidth = n.main || sel ? 2.2 : 1.4
-        ctx.shadowColor = '#3fb8dc'; ctx.shadowBlur = n.main ? 18 : 8
-        ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
+        const r = (n.main ? 24 : 17) * p.f, sel = current?.kind === 'node' && current.index === i
+        ctx.globalAlpha = depth(p.f)
+        const g = ctx.createRadialGradient(p.x - r * .35, p.y - r * .4, r * .1, p.x, p.y, r)
+        if (n.main) { g.addColorStop(0, '#3d7f93'); g.addColorStop(.6, '#12303a'); g.addColorStop(1, '#081217') }
+        else { g.addColorStop(0, sel ? '#2f6c7e' : '#1d4652'); g.addColorStop(1, '#081115') }
+        ctx.fillStyle = g
+        ctx.shadowColor = '#3fb8dc'; ctx.shadowBlur = n.main || sel ? 22 : 10
+        ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill()
         ctx.shadowBlur = 0
+        ctx.strokeStyle = sel ? '#8fe3ff' : n.main ? '#dff7ff' : '#3fb8dccc'
+        ctx.lineWidth = n.main || sel ? 2 : 1.2
+        ctx.stroke()
+        if (n.main) {
+          // 기준 거래 두 계좌에는 도는 궤도 고리
+          ctx.strokeStyle = '#8fe3ff88'
+          ctx.lineWidth = 1
+          ctx.setLineDash([3, 5])
+          ctx.beginPath(); ctx.ellipse(p.x, p.y, r * 1.55, r * .55, reduced ? -.3 : time / 2200 + i, 0, Math.PI * 2); ctx.stroke()
+          ctx.setLineDash([])
+        }
         ctx.fillStyle = '#eef3f6'
         ctx.font = `700 ${Math.max(13, Math.round((n.main ? 14 : 13) * p.f))}px Pretendard, sans-serif`
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
         ctx.fillText(n.id, p.x, p.y)
+        if (n.main) {
+          ctx.fillStyle = '#93a0aa'
+          ctx.font = '600 13px Pretendard, sans-serif'
+          ctx.fillText(i === 0 ? '보낸 계좌' : '받은 계좌', p.x, p.y + r + 14)
+        }
       })
+      ctx.globalAlpha = 1
       raf = requestAnimationFrame(draw)
     }
     raf = requestAnimationFrame(draw)
@@ -149,13 +242,13 @@ export function FlowGraph3D({ candidate, transactions }: { candidate: Txn; trans
     })
     if (node >= 0) return choose({ kind: 'node', index: node })
     let edge = -1, edgeDist = 9
-    moves.forEach((m, k) => {
-      const A = v.last[m.a], B = v.last[m.b]
-      if (!A || !B) return
-      const vx = B.x - A.x, vy = B.y - A.y
-      const t = Math.max(0, Math.min(1, ((x - A.x) * vx + (y - A.y) * vy) / (vx * vx + vy * vy || 1)))
-      const d = Math.hypot(A.x + vx * t - x, A.y + vy * t - y)
-      if (d < edgeDist) { edgeDist = d; edge = k }
+    v.curves.forEach(([A, C, B], k) => {
+      // 곡선을 잘게 나눠 가장 가까운 점까지의 거리를 잰다
+      for (let i = 0; i <= 24; i++) {
+        const t = i / 24, u = 1 - t
+        const d = Math.hypot(u * u * A.x + 2 * u * t * C.x + t * t * B.x - x, u * u * A.y + 2 * u * t * C.y + t * t * B.y - y)
+        if (d < edgeDist) { edgeDist = d; edge = k }
+      }
     })
     choose(edge >= 0 ? { kind: 'move', index: edge } : null)
   }

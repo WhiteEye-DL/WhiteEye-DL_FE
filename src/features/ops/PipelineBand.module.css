@@ -1,0 +1,18 @@
+.stages { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 24px; padding: 6px 0 11px; margin: 0; list-style: none; text-align: center; container-type: inline-size; }
+.stages li { position: relative; min-width: 0; }
+.stage { position: relative; padding: 9px 4px; display: grid; gap: 2px; border: 1px solid var(--we-line-strong); border-radius: 4px; background: var(--we-surface-2); }
+.stages li[data-kind='kafka'] .stage { border-style: dashed; }
+.stages li[data-kind='selected'] .stage { border-color: var(--we-hi); box-shadow: var(--we-glow); }
+.stages small { display: block; font-size: 14px; color: var(--we-sub); }
+.stage strong { font-size: clamp(13px, 2.1cqw, 16px); overflow-wrap: anywhere; }
+.metric { display: block; margin-top: 8px; color: var(--we-ink); font-size: 16px; }
+.metric[data-warning='true'] { color: var(--we-risk-ink); }
+.stages li:not(:last-child) .stage::before { content: ''; position: absolute; top: 50%; left: 100%; width: 26px; height: 1px; background: var(--we-line-strong); }
+.stages li:not(:last-child) .stage::after { content: ''; position: absolute; width: 5px; height: 5px; border-radius: 50%; background: var(--we-ink-soft); top: calc(50% - 2px); left: 100%; box-shadow: 0 0 5px var(--we-glow-color); animation: wire 1.6s linear infinite; }
+@keyframes wire { to { transform: translateX(24px); } }
+.lead { margin: 0 0 10px; color: var(--we-sub); font-size: 13px; }
+@media (max-width: 760px) {
+  .stages { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .stages li .stage::before, .stages li .stage::after { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .stages li .stage::after { animation: none; } }
