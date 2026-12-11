@@ -1,14 +1,12 @@
 import { useState } from 'react'
-import FlowScroll from './views/FlowScroll'
 import ReportReview from './views/ReportReview'
 import ReviewDesk from './views/ReviewDesk'
 import './App.css'
 
-type Screen = 'flow' | 'today' | 'report'
+type Screen = 'today' | 'report'
 
 const complianceUrl = import.meta.env.VITE_GRAFANA_URL?.trim()
 const MENU: { key: Screen | 'compliance' | 'log' | 'decide'; char: string; label: string; ready: boolean }[] = [
-  { key: 'flow', char: '流', label: '거래 흐름', ready: true },
   { key: 'today', char: '今', label: '오늘 검토', ready: true },
   { key: 'report', char: '報', label: '심사·보고', ready: true },
   { key: 'compliance', char: '監', label: '준법감시', ready: Boolean(complianceUrl) },
@@ -17,7 +15,7 @@ const MENU: { key: Screen | 'compliance' | 'log' | 'decide'; char: string; label
 ]
 
 export default function App() {
-  const [screen, setScreen] = useState<Screen>('flow')
+  const [screen, setScreen] = useState<Screen>('today')
   const [dayKey, setDayKey] = useState('2022-09-07')
   const [focusCase, setFocusCase] = useState<string | null>(null)
   const [reportCaseId, setReportCaseId] = useState<string | null>(null)
@@ -27,7 +25,7 @@ export default function App() {
       window.open(complianceUrl, '_blank', 'noopener,noreferrer')
       return
     }
-    if (key === 'flow' || key === 'today' || key === 'report') {
+    if (key === 'today' || key === 'report') {
       if (key === 'today') setFocusCase(null)
       setScreen(key)
     }
@@ -65,7 +63,6 @@ export default function App() {
 
       <main className="page">
         <div className="turn" key={screen}>
-          {screen === 'flow' && <FlowScroll onOpenReview={openReview} />}
           {screen === 'today' && (
             <ReviewDesk dayKey={dayKey} focusCase={focusCase} onOpenReportReview={openReportReview} />
           )}

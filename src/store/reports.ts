@@ -2,9 +2,9 @@ import { useSyncExternalStore } from 'react'
 import type { ReportDraft, ReportVersionStatus } from '../types'
 
 /**
-- 모의 의심거래 보고서 초안 버전 히스토리 (D-I5).
-- 저장할 때마다 version +1, 이전 버전은 덮어쓰지 않고 오래된 순으로 보존한다.
-- 작성자(author) !== 검토자(reviewer) 원칙(업무규정 제82조 제2항, PUT 422)을 강제한다.
+ * 모의 의심거래 보고서 초안 버전 히스토리 (D-I5).
+ * 저장할 때마다 version +1, 이전 버전은 덮어쓰지 않고 오래된 순으로 보존한다.
+ * 작성자(author) !== 검토자(reviewer) 원칙(업무규정 제82조 제2항, PUT 422)을 강제한다.
  */
 export type ReportHistoryMap = Readonly<Record<string, readonly ReportDraft[]>>
 
@@ -68,7 +68,6 @@ export function saveNextReportVersion(params: {
     if (!reviewerTrimmed) {
       return { ok: false, error: '검토자 이름을 입력해 주세요.' }
     }
-    // 4번 수정: 이전 모든 버전의 작성자(author)·편집자 및 최초·이번 저장의 의견 작성자와 검토자가 모두 다른지 검증
     const priorContributors = new Set<string>()
     for (const v of prevList) {
       if (v.author?.trim()) priorContributors.add(v.author.trim())
@@ -93,7 +92,6 @@ export function saveNextReportVersion(params: {
     version: prev.version + 1,
     status: params.status,
     created_at: new Date().toISOString(),
-    // 검토 완료(reviewed) 시에는 작성자(author)와 서술(narrative)을 직전 버전 그대로 보존
     author: isReviewed ? prev.author : actorTrimmed || prev.author,
     reviewer: isReviewed ? reviewerTrimmed : prev.reviewer,
     previous_version: prev.version,
@@ -102,7 +100,7 @@ export function saveNextReportVersion(params: {
       '5_suspicion_basis': {
         ...prev.sections['5_suspicion_basis'],
         reviewer_opinion: params.reviewerOpinion ?? prev.sections['5_suspicion_basis'].reviewer_opinion,
-        narrative: isReviewed ? prev.sections['5_suspicion_basis'].narrative : params.narrative,
+        narrative: params.narrative,
       },
       '6_analysis_notes': {
         ...prev.sections['6_analysis_notes'],
