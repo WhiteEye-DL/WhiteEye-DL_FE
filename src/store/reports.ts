@@ -2,9 +2,9 @@ import { useSyncExternalStore } from 'react'
 import type { ReportDraft, ReportVersionStatus } from '../types'
 
 /**
- * 모의 의심거래 보고서 초안 버전 히스토리 (D-I5).
- * 저장할 때마다 version +1, 이전 버전은 덮어쓰지 않고 오래된 순으로 보존한다.
- * 작성자(author) !== 검토자(reviewer) 원칙(업무규정 제82조 제2항, PUT 422)을 강제한다.
+- 모의 의심거래 보고서 초안 버전 히스토리 (D-I5).
+- 저장할 때마다 version +1, 이전 버전은 덮어쓰지 않고 오래된 순으로 보존한다.
+- 작성자(author) !== 검토자(reviewer) 원칙(업무규정 제82조 제2항, PUT 422)을 강제한다.
  */
 export type ReportHistoryMap = Readonly<Record<string, readonly ReportDraft[]>>
 
@@ -48,6 +48,7 @@ export function createInitialDraft(draft: ReportDraft): { ok: true; draft: Repor
 export function saveNextReportVersion(params: {
   caseId: string
   reviewer: string
+  editor?: string
   status: Exclude<ReportVersionStatus, 'draft'>
   narrative: string
   reviewerNote: string
@@ -58,30 +59,52 @@ export function saveNextReportVersion(params: {
   if (!prev) {
     return { ok: false, error: '초안 v1을 먼저 생성해 주세요.' }
   }
+
+  const isReviewed = params.status === 'reviewed'
+  const actorTrimmed = (params.editor ?? params.reviewer).trim()
   const reviewerTrimmed = params.reviewer.trim()
-  if (!reviewerTrimmed) {
-    return { ok: false, error: '검토자 이름을 입력해 주세요.' }
-  }
-  if (reviewerTrimmed === prev.author.trim()) {
-    return {
-      ok: false,
-      error: '작성자와 검토자는 동일인일 수 없습니다 (업무규정 제82조 제2항 · HTTP 422).',
+
+  if (isReviewed) {
+    if (!reviewerTrimmed) {
+      return { ok: false, error: '검토자 이름을 입력해 주세요.' }
     }
+    const priorContributors = new Set<string>()
+    for (const v of prevList) {
+      if (v.author?.trim()) priorContributors.add(v.author.trim())
+      const opBy = v.sections['5_suspicion_basis'].reviewer_opinion?.by?.trim()
+      if (opBy) priorContributors.add(opBy)
+    }
+    const nextOpBy = params.reviewerOpinion?.by?.trim()
+    if (nextOpBy) priorContributors.add(nextOpBy)
+
+    if (priorContributors.has(reviewerTrimmed)) {
+      return {
+        ok: false,
+        error: '작성자(이전 버전 편집자 및 의견 작성자 포함)와 검토자는 동일인일 수 없습니다 (업무규정 제82조 제2항 · HTTP 422).',
+      }
+    }
+  } else if (!actorTrimmed) {
+    return { ok: false, error: '수정(편집)자 이름을 입력해 주세요.' }
   }
+
+  const nextNarrative = isReviewed
+    ? prev.sections['5_suspicion_basis'].narrative
+    : params.narrative
 
   const next: ReportDraft = {
     ...prev,
     version: prev.version + 1,
     status: params.status,
     created_at: new Date().toISOString(),
-    reviewer: reviewerTrimmed,
+    author: isReviewed ? prev.author : actorTrimmed || prev.author,
+    reviewer: isReviewed ? reviewerTrimmed : prev.reviewer,
     previous_version: prev.version,
     sections: {
       ...prev.sections,
       '5_suspicion_basis': {
         ...prev.sections['5_suspicion_basis'],
         reviewer_opinion: params.reviewerOpinion ?? prev.sections['5_suspicion_basis'].reviewer_opinion,
-        narrative: params.narrative,
+        narrative: nextNarrative,
       },
       '6_analysis_notes': {
         ...prev.sections['6_analysis_notes'],

@@ -101,7 +101,7 @@ function fillerCases(
     const usdVal = Math.round(1200 + r() * 14500)
     const crit = [pick(r, [1, 2, 3, 4] as Criterion[])]
     const id = `${idPrefix}${i + 1}`
-    const tx_id = String(200 + i + (seed % 100))
+    const tx_id = String(seed * 100 + i)
     const evidence: Txn[] = Array.from({ length: 2 + Math.floor(r() * 3) }, (_, j) => ({
       id: `${id}-${j}`,
       minute: Math.max(0, minute - 200 + Math.floor(r() * 400)),

@@ -1,3 +1,4 @@
+import lawCitationSources from './lawCitationSources.json'
 import { AI_RECOMMENDATIONS, CRITERIA, DAYS, OPINIONS } from './sample'
 import type {
   CaseFacts,
@@ -28,29 +29,17 @@ export const LAW_KB_META: Record<
     url?: string
   }
 > = {
-  'FTRA_Act-제4조-1': {
-    kind: 'domestic_law',
-    law_name: '특정 금융거래정보의 보고 및 이용 등에 관한 법률(특금법)',
-    effective_date: '2024-07-19',
-    title: '제4조(불법재산등으로 의심되는 거래의 보고 등)',
-    excerpt:
-      '금융회사등은 금융거래와 관련하여 수수한 재산이 불법재산이라고 의심되는 합당한 근거가 있는 경우 지체 없이 금융정보분석원장에게 보고하여야 한다.',
-  },
-  'FTRA_Rep-제3조-1': {
-    kind: 'domestic_law',
-    law_name: '특정 금융거래정보 보고 및 감독규정',
-    effective_date: '2024-03-27',
-    title: '제3조(의심되는 거래의 보고기준 등)',
-    excerpt:
-      '금융회사등은 거래금액, 거래빈도 및 거래상대방 등 거래의 정황을 종합적으로 고려하여 의심거래 보고 여부를 판단한다.',
-  },
-  'AML_CFT-제82조-2': {
-    kind: 'domestic_law',
-    law_name: '자금세탁방지 및 공중협박자금조달금지에 관한 업무규정',
-    effective_date: '2024-01-01',
-    title: '제82조 제2항(보고서 작성 및 검토)',
-    excerpt: '의심거래 보고서의 작성자와 검토자는 동일인이 아니어야 하며 변경 이력을 보존하여야 한다.',
-  },
+  ...Object.fromEntries(lawCitationSources.map((source) => {
+    const title = source.article + '(' + source.title + ')'
+    const body = source.text.slice(source.text.indexOf(title) + title.length).trimStart()
+    return [source.id, {
+      kind: 'domestic_law',
+      law_name: source.law,
+      effective_date: source.effective,
+      title,
+      excerpt: body.split('\n').slice(0, source.lines).join('\n'),
+    }] as const
+  })),
   FFIEC_APPX_F: {
     kind: 'foreign_ref',
     law_name: 'FFIEC BSA/AML Examination Manual — Appendix F',
@@ -202,7 +191,7 @@ export const EXAMPLE_REVIEW_OPINION_TX100: ReviewOpinion = {
     },
   ],
   missing_info: ['거래 목적 · 고객 직업 정보 없음'],
-  additional_checks: ['받는 계좌의 이후 거래를 확인하세요.'],
+  additional_checks: ['받는 계좌의 후속 거래를 확인하세요.'],
   ai_recommendation: 'recommend_investigation',
   generator: {
     mode: 'mock',
@@ -219,8 +208,8 @@ function minuteToIso(dateKey: string, minute: number): string {
 }
 
 function nextDayIso(dateKey: string): string {
-  const d = new Date(`${dateKey}T00:00:00`)
-  d.setDate(d.getDate() + 1)
+  const d = new Date(`${dateKey}T00:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + 1)
   return d.toISOString().slice(0, 10) + 'T00:00:00'
 }
 
@@ -230,9 +219,11 @@ export function caseFactsFor(dayKey: string, c: UnifiedCase): CaseFacts {
     return EXAMPLE_CASE_FACTS_TX100
   }
   const txTime = minuteToIso(dayKey, c.candidate.minute)
-  const inSum = c.evidence.filter((e) => e.to === c.candidate.from).reduce((s, e) => s + e.usd, 0)
+  // 대상 거래 이전(e.minute < c.candidate.minute) 거래만 집계 및 심사 기준 근거에 포함 (같은 분 제외)
+  const priorEvidence = c.evidence.filter((e) => e.minute < c.candidate.minute)
+  const inSum = priorEvidence.filter((e) => e.to === c.candidate.from).reduce((s, e) => s + e.usd, 0)
   const outSum =
-    c.candidate.usd + c.evidence.filter((e) => e.from === c.candidate.from).reduce((s, e) => s + e.usd, 0)
+    c.candidate.usd + priorEvidence.filter((e) => e.from === c.candidate.from).reduce((s, e) => s + e.usd, 0)
 
   const criteria = ([1, 2, 3, 4, 5] as const).map((id) => {
     const met = id === 5 ? false : c.criteria.includes(id)
@@ -250,7 +241,7 @@ export function caseFactsFor(dayKey: string, c: UnifiedCase): CaseFacts {
       id,
       met: id === 4 && !met ? null : met,
       values,
-      evidence_tx_ids: met ? c.evidence.map((e) => e.id) : [],
+      evidence_tx_ids: met ? priorEvidence.map((e) => e.id) : [],
     }
   })
 
@@ -291,7 +282,7 @@ export function caseFactsFor(dayKey: string, c: UnifiedCase): CaseFacts {
       direction: e.to === c.candidate.from ? 'in' : 'out',
       method: c.criteria.includes(3) ? 'criterion_chain' : 'simple_direct',
       relation: e.to === c.candidate.from ? '사전 입금 거래' : '연관 송금 거래',
-      after_target: e.minute > c.candidate.minute,
+      after_target: e.minute >= c.candidate.minute,
     })),
     aggregates: {
       sender_out_24h_usd_sum: outSum,
@@ -434,7 +425,6 @@ export function buildReviewAssistScenario(
     }
   }
   if (scenario === 'partial_error') {
-    // 2번째 사실 문장과 추론 문장에 검증 오류 주입
     const polluted: ReviewOpinion = {
       ...baseOpinion,
       facts: [
@@ -535,6 +525,8 @@ export interface FilteredAssistView {
   visibleInferences: ReviewOpinion['inferences']
   visibleCriteria: ReviewOpinion['criteria']
   visibleCitations: OpinionCitation[]
+  visibleMissingInfo: string[]
+  visibleAdditionalChecks: string[]
 }
 
 /** D-I6: severity=error 문장을 기본 숨김 처리하고, facts가 전부 실패하면 CaseFacts 기본 템플릿 문장으로 대체 */
@@ -554,6 +546,8 @@ export function filterValidatedAssist(
   const visibleInferences = opinion.inferences.filter((_, idx) => !isErrorAt(issues, 'inferences', idx))
   const visibleCriteria = opinion.criteria.filter((_, idx) => !isErrorAt(issues, 'criteria', idx))
   const visibleCitations = opinion.citations.filter((_, idx) => !isErrorAt(issues, 'citations', idx))
+  const visibleMissingInfo = opinion.missing_info.filter((_, idx) => !isErrorAt(issues, 'missing_info', idx))
+  const visibleAdditionalChecks = opinion.additional_checks.filter((_, idx) => !isErrorAt(issues, 'additional_checks', idx))
 
   return {
     visibleFacts,
@@ -563,6 +557,8 @@ export function filterValidatedAssist(
     visibleInferences,
     visibleCriteria,
     visibleCitations,
+    visibleMissingInfo,
+    visibleAdditionalChecks,
   }
 }
 
@@ -659,8 +655,8 @@ export function buildReportDraftV1(params: {
           (r) =>
             `TX${r.tx.tx_id} (${r.tx.timestamp.slice(11, 16)}) ${r.tx.sender}→${r.tx.receiver} ${r.tx.amount_usd.toLocaleString('en-US')} USD · ${r.relation}${r.after_target ? ' [사후 거래 · 기준 근거 제외]' : ''}`,
         ),
-        missing_info: [...facts.unknowns, ...assist.missing_info],
-        additional_checks: assist.additional_checks,
+        missing_info: [...facts.unknowns, ...filtered.visibleMissingInfo],
+        additional_checks: filtered.visibleAdditionalChecks,
       },
     },
     citations: filtered.visibleCitations,
