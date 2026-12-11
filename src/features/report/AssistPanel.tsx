@@ -37,7 +37,7 @@ export function AssistPanel({ response, filtered, showErrorDetails, onToggleErro
             <div className={styles.banner} role="alert">
               <div className={styles.bannerTop}>
                 <strong>
-                  ⚠ 검증 오류 {filtered.hiddenErrors.length}건 감지 — 실패한 문장은 기본 숨김 처리되었습니다 (D-I6)
+                  ⚠ 검증 오류 {filtered.hiddenErrors.length}건 감지 — 실패한 문장은 기본 숨김 처리되었습니다
                 </strong>
                 <button type="button" className={styles.button} onClick={onToggleErrors}>
                   {showErrorDetails ? '오류 상세 접기' : '오류 내역 보기'}
@@ -61,7 +61,7 @@ export function AssistPanel({ response, filtered, showErrorDetails, onToggleErro
           <div className={styles.split}>
             <section className={styles.block} aria-label="사실 문장">
               <h3 className={styles.subhead}>
-                사실 (Facts)
+                사실
                 {filtered.usedTemplateFallback && <span className={styles.tplBadge}>기본 템플릿 대체됨</span>}
               </h3>
               <ul className={styles.sentences}>
@@ -75,7 +75,7 @@ export function AssistPanel({ response, filtered, showErrorDetails, onToggleErro
             </section>
 
             <section className={styles.block} aria-label="추론 및 해석">
-              <h3 className={styles.subhead}>추론 · 해석 (Inferences · 단정 금지)</h3>
+              <h3 className={styles.subhead}>추론 · 해석 <small className={styles.note}>단정하지 않음</small></h3>
               {filtered.visibleInferences.length > 0 ? (
                 <ul className={styles.sentences}>
                   {filtered.visibleInferences.map((inf, i) => (
@@ -91,7 +91,7 @@ export function AssistPanel({ response, filtered, showErrorDetails, onToggleErro
             </section>
           </div>
 
-          <h3 className={styles.subhead}>관련 근거 및 참고 출처 (D-I7)</h3>
+          <h3 className={styles.subhead}>관련 근거와 참고 출처</h3>
           <div className={styles.split}>
             <section className={styles.block}>
               <h4>국내 법령 (지식베이스 조각)</h4>
@@ -145,11 +145,11 @@ export function AssistPanel({ response, filtered, showErrorDetails, onToggleErro
 
           <div className={styles.split}>
             <section className={styles.block}>
-              <h4>확인하지 못한 정보 (missing_info)</h4>
+              <h4>확인하지 못한 정보</h4>
               <ul className={styles.plain}>{filtered.visibleMissingInfo.map((m, i) => <li key={i}>{m}</li>)}</ul>
             </section>
             <section className={styles.block}>
-              <h4>추가 확인 사항 (additional_checks)</h4>
+              <h4>추가 확인 사항</h4>
               <ul className={styles.plain}>{filtered.visibleAdditionalChecks.map((a, i) => <li key={i}>{a}</li>)}</ul>
             </section>
           </div>

@@ -6,10 +6,10 @@ import styles from './ReportPage.module.css'
 /** 거래 사실 요약: CaseFacts · 직전 24시간 집계 · 심사 기준 ①~⑤ · 관련 거래 */
 export function CaseFactsPanel({ facts }: { facts: CaseFacts }) {
   return (
-    <Glass title="거래 사실 요약 (CaseFacts)" detail={`${facts.case_id} · 기준 버전 ${facts.criteria_version}`}>
+    <Glass title="거래 사실 요약" detail={`${facts.case_id} · 기준 버전 ${facts.criteria_version}`}>
       <dl className={styles.facts}>
         <div>
-          <dt>거래 ID · 시각 (tx_time)</dt>
+          <dt>거래 · 시각</dt>
           <dd className={styles.strong}>TX{facts.target.tx_id} · {facts.tx_time.replace('T', ' ').slice(0, 16)}</dd>
         </div>
         <div>
@@ -27,7 +27,7 @@ export function CaseFactsPanel({ facts }: { facts: CaseFacts }) {
           <dd className={styles.score}>{facts.score.toFixed(2)} <small>(#{facts.rank_in_day})</small></dd>
         </div>
         <div>
-          <dt>화면 기준 시각 (visible_until)</dt>
+          <dt>데이터 기준 시각</dt>
           <dd>{facts.as_of.replace('T', ' ')}</dd>
         </div>
         <div>
@@ -56,7 +56,7 @@ export function CaseFactsPanel({ facts }: { facts: CaseFacts }) {
 
       {facts.related.length > 0 && (
         <>
-          <h3 className={styles.subhead}>관련 거래 (related)</h3>
+          <h3 className={styles.subhead}>관련 거래</h3>
           <ul className={styles.related}>
             {facts.related.map((rel) => (
               <li key={rel.tx.tx_id} data-after={rel.after_target || undefined}>

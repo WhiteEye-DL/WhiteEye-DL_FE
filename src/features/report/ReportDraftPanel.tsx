@@ -5,9 +5,9 @@ import { Glass } from '../../ui/Glass'
 import styles from './ReportPage.module.css'
 
 export const STATUS_LABEL: Record<ReportDraft['status'], string> = {
-  draft: '초안 (draft)',
-  revised: '수정본 (revised)',
-  reviewed: '검토 완료 (reviewed)',
+  draft: '초안',
+  revised: '수정본',
+  reviewed: '검토 완료',
 }
 
 type NextStatus = Exclude<ReportVersionStatus, 'draft'>
@@ -45,49 +45,20 @@ export function ReportDraftPanel({
     : <span className={styles.pill}>총 {versions.length}개 버전 · 현재 v{activeDraft?.version}</span>
 
   return (
-    <Glass title="모의 의심거래 보고서 초안 (D-I5)" source="시행령 제7조 제1항 기재 순서 준용 · 버전별 보존" actions={actions}>
-      <p className={styles.disclaimer} role="note">
-        <strong>고지:</strong> {activeDraft?.disclaimer ?? REPORT_DISCLAIMER}
-      </p>
-
+    <Glass title="모의 의심거래 보고서" source="시행령 제7조 제1항 기재 순서 준용 · 버전별 보존 (덮어쓰기 없음)" actions={actions}>
       {error && <p className={styles.error} role="alert">{error}</p>}
       {success && <p className={styles.success} role="status">{success}</p>}
-
-      <section aria-label="보고서 버전 히스토리">
-        <h3 className={styles.subhead}>버전 히스토리 (오래된 순)</h3>
-        {versions.length === 0 ? (
-          <p className={styles.muted}>
-            아직 발행된 보고서 초안이 없습니다. 아래는 미리보기이며, 담당자 결정을 저장한 뒤{' '}
-            <b>보고서 초안 v1 생성</b>을 누르면 v1이 기록됩니다.
-          </p>
-        ) : (
-          <ol className={styles.versions}>
-            {versions.map((v) => (
-              <li key={v.version}>
-                <button type="button" aria-current={activeDraft?.version === v.version ? 'true' : undefined}
-                  onClick={() => onView(v.version)}>
-                  <span className={styles.vnum}>v{v.version}</span>
-                  <span>{STATUS_LABEL[v.status]}</span>
-                  <span className={styles.note}>작성·편집자: {v.author}</span>
-                  <span className={styles.note}>검토자: {v.reviewer ?? '미지정'}</span>
-                  {v.previous_version && <span className={styles.note}>← v{v.previous_version}</span>}
-                </button>
-              </li>
-            ))}
-          </ol>
-        )}
-      </section>
 
       {activeDraft && (
         <>
           <div className={styles.roles}>
             <div>
-              <span className={styles.label}>작성·편집자 (Author)</span>
+              <span className={styles.label}>작성 · 편집</span>
               <strong>{activeDraft.author}</strong>
             </div>
             <span className={styles.neq} aria-hidden="true">≠</span>
             <div data-tone="hi">
-              <span className={styles.label}>검토자 (Reviewer · 담당자)</span>
+              <span className={styles.label}>검토 (담당자)</span>
               <strong>{activeDraft.reviewer ?? '미지정 (검토 대기)'}</strong>
             </div>
             <div>
@@ -100,6 +71,35 @@ export function ReportDraftPanel({
 
           <ReportSections draft={activeDraft} />
 
+          <p className={styles.disclaimer} role="note">
+            <strong>고지:</strong> {activeDraft?.disclaimer ?? REPORT_DISCLAIMER}
+          </p>
+
+          <section aria-label="보고서 버전 히스토리">
+            <h3 className={styles.subhead}>버전 기록 <small className={styles.note}>오래된 순</small></h3>
+            {versions.length === 0 ? (
+              <p className={styles.muted}>
+                아직 발행된 보고서 초안이 없습니다. 아래는 미리보기이며, 담당자 결정을 저장한 뒤{' '}
+                <b>보고서 초안 v1 생성</b>을 누르면 v1이 기록됩니다.
+              </p>
+            ) : (
+              <ol className={styles.versions}>
+                {versions.map((v) => (
+                  <li key={v.version}>
+                    <button type="button" aria-current={activeDraft?.version === v.version ? 'true' : undefined}
+                      onClick={() => onView(v.version)}>
+                      <span className={styles.vnum}>v{v.version}</span>
+                      <span>{STATUS_LABEL[v.status]}</span>
+                      <span className={styles.note}>작성·편집자: {v.author}</span>
+                      <span className={styles.note}>검토자: {v.reviewer ?? '미지정'}</span>
+                      {v.previous_version && <span className={styles.note}>← v{v.previous_version}</span>}
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+
           {versions.length > 0 && (
             <form className={styles.revise} onSubmit={onSubmit}>
               <h3 className={styles.subhead}>새 버전 저장 (현재 v{latestDraft?.version} → v{nextVersion})</h3>
@@ -111,8 +111,8 @@ export function ReportDraftPanel({
                 <label className={styles.field}>
                   <span>버전 상태</span>
                   <select value={nextStatus} onChange={(e) => onNextStatus(e.target.value as NextStatus)}>
-                    <option value="revised">수정본 (revised)</option>
-                    <option value="reviewed">검토 완료 (reviewed)</option>
+                    <option value="revised">수정본</option>
+                    <option value="reviewed">검토 완료</option>
                   </select>
                 </label>
               </div>
