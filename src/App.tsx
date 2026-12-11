@@ -1,21 +1,22 @@
 import { useState } from 'react'
 import { Shell } from './app/Shell'
 import { screenHref, useHashRoute } from './app/useHashRoute'
-import { DAYS } from './data/sample'
 import { ComparePage } from './features/compare/ComparePage'
 import { OpsPage } from './features/ops/OpsPage'
 import { FlowPage } from './features/flow/FlowPage'
 import { useFlowReplay } from './features/flow/useFlowReplay'
+import { useFeed } from './features/live/dayFeed'
 import { ReportPage } from './features/report/ReportPage'
 import ReviewDesk from './views/ReviewDesk'
 
 export default function App() {
   const { screen, caseId, day, entryId } = useHashRoute()
   const flowReplay = useFlowReplay()
-  const [lastDay, setLastDay] = useState(DAYS[0].key)
-  const requestedDay = DAYS.find((item) => item.key === day)
+  const { days } = useFeed()
+  const [lastDay, setLastDay] = useState(days[0].key)
+  const requestedDay = days.find((item) => item.key === day)
   const focusId = screen === 'today' ? entryId ?? caseId : caseId
-  const caseDay = focusId && DAYS.find((item) =>
+  const caseDay = focusId && days.find((item) =>
     item.cases.some((entry) => entry.id === focusId || entry.case_id === focusId) ||
     item.outOfListRules.some((entry) => entry.id === focusId),
   )
@@ -23,7 +24,7 @@ export default function App() {
 
   function openReview(nextDay: string, nextEntryId: string | null) {
     setLastDay(nextDay)
-    const sampleCase = DAYS.find((item) => item.key === nextDay)?.cases.find((entry) => entry.id === nextEntryId)
+    const sampleCase = days.find((item) => item.key === nextDay)?.cases.find((entry) => entry.id === nextEntryId)
     window.location.hash = screenHref('today', sampleCase?.case_id ?? nextEntryId, nextDay, sampleCase?.id)
   }
 

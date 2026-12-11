@@ -72,6 +72,8 @@ export interface Day {
   cases: UnifiedCase[]
   /** 상위 K(500) 목록 바깥의 규칙 경보 */
   outOfListRules: OutOfListRuleAlert[]
+  /** 목록 밖 규칙 경보 전체 건수. 화면에는 점수 상위 일부만 싣는다(없으면 outOfListRules.length) */
+  outOfListTotal?: number
 }
 
 export interface Review {
