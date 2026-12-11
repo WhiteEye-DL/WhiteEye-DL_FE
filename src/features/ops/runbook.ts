@@ -1,0 +1,108 @@
+/**
+ * 경보별 대응 절차 — BE `docs/runbook.md`(main) 와 `ops/alerts.yml` · `ops/rules/slo.yml` 을 옮겨 적었다.
+ * 화면은 무엇을 보고 어떻게 복구하는지만 안내하고, 실제 명령은 운영자가 터미널에서 실행한다.
+ */
+const RUNBOOK = 'https://github.com/WhiteEye-DL/WhiteEye-DL_BE/blob/main/docs/runbook.md'
+export const POSTMORTEM_URL = 'https://github.com/WhiteEye-DL/WhiteEye-DL_BE/blob/main/docs/postmortem_scorer.md'
+
+export type Severity = 'page' | 'ticket'
+export type Team = 'ops' | 'compliance'
+
+export type RunbookEntry = {
+  severity: Severity
+  team: Team
+  meaning: string
+  look: string
+  causes?: string[]
+  steps: string[]
+  rollback?: string
+  url?: string
+}
+
+export const SEVERITY_TEXT: Record<Severity, string> = { page: '바로 대응', ticket: '업무 시간에 처리' }
+export const TEAM_TEXT: Record<Team, string> = { ops: '운영', compliance: '준법감시' }
+
+const freshnessSteps = [
+  '`docker compose ps` → 죽은 서비스가 있으면 `docker compose start <이름>`',
+  '속도가 1시간이면 10분으로 낮춘다 (`POST /api/replay/speed`)',
+  'lag가 0으로 돌아오고 처리 지연이 5초 아래로 내려오는지 본다',
+]
+
+export const RUNBOOK_ENTRIES: Record<string, RunbookEntry> = {
+  WhiteEyeFreshnessBurnFast: {
+    severity: 'page',
+    team: 'ops',
+    meaning: '처리 지연이 5초를 넘는 틱 비율이 1분 · 5분 창 모두 14.4%를 넘어요. 이대로면 재생 1회의 오류 예산을 몇 분 안에 다 써요.',
+    look: '소비 그룹 lag → 단계별 틱 시간 p95 → 처리 지연',
+    causes: ['scorer가 죽었거나 멈춤 (scorer 그룹 lag가 계속 늘어남)', '1시간 속도 — 부하 시험 조건이라 SLO 대상 아님', '노트북 자원 부족 (Docker 메모리)'],
+    steps: freshnessSteps,
+    rollback: '해당 없음. 재생은 처음부터 다시 할 수 있고, 지연 중에도 화면에 미래 거래는 보이지 않아요.',
+    url: RUNBOOK + '#whiteeyefreshnessburnfast',
+  },
+  WhiteEyeFreshnessBurnSlow: {
+    severity: 'ticket',
+    team: 'ops',
+    meaning: '5분 · 30분 창 모두 6%를 넘어요. 빠른 소진은 아니지만 지연이 계속 생겨요.',
+    look: '단계별 틱 시간 p95 (어느 단계가 1초 예산을 쓰는지) · 초당 거래 수',
+    causes: ['데이터가 커졌는데 보내기 · scorer 처리량이 못 따라감', '다른 프로그램이 CPU를 씀'],
+    steps: ['`scripts/bench_pipeline.py`로 같은 조건을 재현해 숫자를 남긴다', '한 가지만 바꿔 다시 재고 결과를 `docs/운영기록.md`에 적는다'],
+    rollback: '설정을 바꿨다면 이전 커밋으로 되돌리고 같은 조건으로 다시 재요.',
+    url: RUNBOOK + '#whiteeyefreshnessburnslow',
+  },
+  WhiteEyeScorerLag: {
+    severity: 'page',
+    team: 'ops',
+    meaning: 'scorer 처리 지연이 300초를 넘었어요. 잠정 목록과 관련 거래가 그 시각에 멈춰 있어요.',
+    look: 'scorer 그룹 lag · 처리 지연',
+    steps: freshnessSteps,
+    rollback: 'runbook에 따로 칸이 없어 신선도 빠른 소진 절차를 따라요.',
+    url: RUNBOOK + '#whiteeyefreshnessburnfast',
+  },
+  WhiteEyeIntegrityBroken: {
+    severity: 'page',
+    team: 'ops',
+    meaning: '결과가 틀렸어요. 누락 · 미래 근거 · 마감 불일치 중 하나 이상이 0이 아니에요.',
+    look: '정합성 칸 → 어느 숫자인지 확인',
+    causes: ['누락: scorer가 offset을 커밋한 뒤 보내기 전에 죽음', '미래 근거: 기준 시각 대신 재생 시각을 쓴 코드 변경', '마감 불일치: 서빙 파일과 scorer가 읽는 점수 파일이 다름'],
+    steps: [
+      '`docker compose logs scorer audit api --since 10m`',
+      '누락이면 audit의 `alert_log`에서 빠진 tx_id를 확인한다',
+      '서빙 파일을 바꿨다면 볼륨을 지우고(`docker compose down -v`) 다시 올린다',
+      '같은 날을 다시 재생해 네 숫자가 0인지 확인한다',
+    ],
+    rollback: '원인이 코드 변경이면 이전 이미지 태그로 되돌려요 (`scripts/deploy.sh`).',
+    url: RUNBOOK + '#whiteeyeintegritybroken',
+  },
+  WhiteEyeRuleOutsideUnreviewed: {
+    severity: 'ticket',
+    team: 'compliance',
+    meaning: '목록 밖 규칙 경보가 아직 검토되지 않았어요. 시스템 장애가 아니라 업무 알림이에요.',
+    look: '오늘 검토 › 목록 밖 규칙 경보 탭',
+    steps: ['오늘 검토의 보조 탭에서 남은 경보를 열어 의견을 남긴다'],
+  },
+  WhiteEyePendingAfterClose: {
+    severity: 'ticket',
+    team: 'compliance',
+    meaning: '24시 마감 뒤에도 확정 목록에 미검토 거래가 남아 있어요. 업무 알림이에요.',
+    look: '오늘 검토 › 남은 검토',
+    steps: ['오늘 검토에서 의견이 없는 거래부터 처리한다'],
+  },
+}
+
+/** 최근 장애 기록 — BE `docs/postmortem_scorer.md` (2026-12-09 scorer 중단 실험) */
+export const LAST_INCIDENT = {
+  title: 'scorer 중단 · 복구 실험',
+  date: '2026-12-09',
+  condition: '가짜 데이터 하루를 10분 속도로 재생하다가 scorer를 강제로 멈추고 45초 뒤 다시 켬',
+  timeline: [
+    { time: '13:40:38', text: 'scorer 강제 종료 — 처리 시각이 11:20에서 멈춤' },
+    { time: '13:40:59', text: '신선도 경보 2개 발화 (빠른 · 느린 소진)' },
+    { time: '13:41:52', text: 'scorer 다시 시작' },
+    { time: '13:42:03', text: '쌓인 메시지를 처리해 지연 0초 · 확정 목록 20건' },
+  ],
+  results: [
+    { label: '최대 처리 지연', value: '76.8초' },
+    { label: '재시작 뒤 회복', value: '11.0초' },
+    { label: '누락 · 중복 · 미래 근거 · 마감 불일치', value: '모두 0' },
+  ],
+}
