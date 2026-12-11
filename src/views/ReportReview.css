@@ -919,3 +919,109 @@
   .rview .rhead { margin: 12px 12px 0; }
   .rview .rgrid { padding: 12px; }
 }
+
+/* ── 보고서답게: 왼쪽은 문서, 오른쪽은 검토 도구 ─────────────────────────── */
+.rview .rgrid {
+  grid-template-columns: minmax(0, 1.55fr) minmax(360px, 1fr);
+  overflow: hidden;
+  align-items: stretch;
+}
+.rview .rgrid > .rcol { min-height: 0; overflow-y: auto; padding-right: 4px; }
+.rview .rgrid > .rcol:last-child { order: -1; }
+
+/* 시연용 상태 바꾸기는 접어 둔다 */
+.rview .sim-wrap { margin-top: 8px; }
+.rview .sim-wrap > summary { width: max-content; color: var(--we-sub); font-size: 13px; cursor: pointer; }
+.rview .sim-wrap > summary:hover { color: var(--we-ink-soft); }
+.rview .sim-wrap[open] .sim-bar { margin-top: 8px; }
+
+/* 문서 */
+.rview .report-card {
+  padding: 30px 44px 34px;
+  background:
+    linear-gradient(180deg, #11161a, #0d1114);
+  border-color: var(--we-line-strong);
+}
+.rview .report-card > .rcard-head {
+  align-items: flex-end;
+  padding-bottom: 14px;
+  border-bottom: 3px double var(--we-line-strong);
+}
+.rview .report-card > .rcard-head h2 { font-size: 26px; letter-spacing: -.02em; }
+.rview .report-card .sub-note { margin-top: 4px; color: var(--we-sub); font-size: 13px; }
+
+/* 문서 머리 — 작성 · 검토 · 상태 */
+.rview .role-sep-bar {
+  grid-template-columns: 1fr auto 1fr 1.1fr;
+  margin-top: 0;
+  padding: 12px 0;
+  border: 0;
+  border-bottom: 1px solid var(--we-line);
+  border-radius: 0;
+  background: none;
+}
+.rview .role-box .rk { font-size: 13px; color: var(--we-sub); }
+.rview .role-box .rv { font-size: 15px; }
+.rview .role-box.human .rv { color: var(--we-accent-hi); }
+.rview .role-sep-arrow { color: var(--we-sub); font-weight: 600; }
+
+/* 조항별 칸 — 왼쪽 항목 이름, 오른쪽 내용 */
+.rview .sections { gap: 0; margin-top: 4px; counter-reset: none; }
+.rview .rsec {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  column-gap: 26px;
+  padding: 18px 0;
+  border: 0;
+  border-bottom: 1px solid var(--we-line-soft, #3fb8dc1a);
+  border-radius: 0;
+}
+.rview .rsec > h4 {
+  grid-row: 1 / span 6;
+  margin: 2px 0 0;
+  color: var(--we-label);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.rview .rsec > :not(h4) { grid-column: 2; }
+.rview .rsec p { margin: 0 0 6px; color: var(--we-ink); font-size: 16px; line-height: 1.75; }
+.rview .rsec small { display: block; color: var(--we-sub); font-size: 14px; line-height: 1.6; }
+.rview .rsec ul { margin: 6px 0 0; padding-left: 18px; font-size: 15px; line-height: 1.7; color: var(--we-ink-soft); }
+.rview .rsec code { font-size: 14px; }
+.rview .rsec.highlight {
+  margin: 0 -18px;
+  padding: 20px 18px;
+  border-left: 2px solid var(--we-accent);
+  background: linear-gradient(90deg, #3fb8dc0f, transparent 70%);
+}
+.rview .sb-meta { gap: 6px 22px; margin-bottom: 10px; font-size: 14px; color: var(--we-label); }
+.rview .narrative { font-size: 16px !important; line-height: 1.85 !important; color: var(--we-ink) !important; }
+.rview .sb-crit { list-style: none; padding-left: 0 !important; display: grid; gap: 2px; }
+.rview .sb-crit li { padding-left: 16px; position: relative; color: var(--we-sub); }
+.rview .sb-crit li::before { content: ''; position: absolute; left: 2px; top: .72em; width: 6px; height: 6px; border-radius: 50%; background: var(--we-line-strong); }
+.rview .sb-crit li.hit { color: var(--we-ink); font-weight: 600; }
+.rview .sb-crit li.hit::before { background: var(--we-accent); box-shadow: 0 0 6px var(--we-accent); }
+
+/* 고지는 문서 맨 아래 각주로 */
+.rview .report-card .disclaimer-box {
+  margin-top: 18px;
+  padding: 10px 0 0;
+  border: 0;
+  border-top: 1px dashed var(--we-line-strong);
+  border-radius: 0;
+  background: none;
+  color: var(--we-sub);
+  font-size: 13px;
+}
+.rview .ver-history { margin-top: 18px; }
+.rview .ver-history h3 small, .rview .fi-sec h3 small, .rview h3 small { color: var(--we-sub); font-size: 13px; font-weight: 500; margin-left: 6px; }
+
+@media (max-width: 1180px) {
+  .rview .rgrid { grid-template-columns: minmax(0, 1fr); overflow-y: auto; }
+  .rview .rgrid > .rcol { overflow: visible; }
+  .rview .report-card { padding: 22px 20px; }
+  .rview .rsec { grid-template-columns: minmax(0, 1fr); }
+  .rview .rsec > h4 { grid-row: auto; margin-bottom: 6px; }
+  .rview .rsec > :not(h4) { grid-column: 1; }
+}

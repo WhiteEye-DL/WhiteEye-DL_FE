@@ -26,17 +26,17 @@ type Props = {
 }
 
 const STATUS_LABEL: Record<ReportDraft['status'], string> = {
-  draft: '초안 (draft)',
-  revised: '수정본 (revised)',
-  reviewed: '검토 완료 (reviewed)',
+  draft: '초안',
+  revised: '수정본',
+  reviewed: '검토 완료',
 }
 
 const SCENARIO_OPTIONS: { key: ValidationScenario; label: string }[] = [
-  { key: 'ready', label: '정상 검증 (ready)' },
+  { key: 'ready', label: '정상 검증' },
   { key: 'partial_error', label: '일부 문장 실패 (숨김+경고)' },
   { key: 'all_failed', label: '전체 실패 (템플릿 대체)' },
   { key: 'failed', label: '생성 실패 (재시도)' },
-  { key: 'pending', label: '생성 중 (pending)' },
+  { key: 'pending', label: '생성 중' },
 ]
 
 export default function ReportReview({ focusCaseId, onBackToDesk }: Props) {
@@ -241,8 +241,7 @@ export default function ReportReview({ focusCaseId, onBackToDesk }: Props) {
       <header className="rhead">
         <div className="rhead-main">
           <div>
-            <p className="eyebrow">D-I3 · D-I4 · D-I5 · D-I6 · D-I7 명세 준수 화면</p>
-            <h1 className="serif">심사 결과 및 보고서 검토</h1>
+            <h1 className="serif">심사 결과와 보고서</h1>
           </div>
           <div className="rhead-actions">
             <label className="case-picker">
@@ -272,8 +271,9 @@ export default function ReportReview({ focusCaseId, onBackToDesk }: Props) {
           </div>
         </div>
 
-        <div className="sim-bar" role="group" aria-label="D-I6 검증 상태 시뮬레이션">
-          <span className="sim-label">검증 상태 확인 (D-I6):</span>
+        <details className="sim-wrap">
+          <summary>시연용 · AI 의견 검증 상태 바꿔 보기</summary>
+        <div className="sim-bar" role="group" aria-label="AI 의견 검증 상태 시연">
           {SCENARIO_OPTIONS.map((opt) => (
             <button
               key={opt.key}
@@ -285,6 +285,7 @@ export default function ReportReview({ focusCaseId, onBackToDesk }: Props) {
             </button>
           ))}
         </div>
+        </details>
       </header>
 
       <div className="rgrid">
@@ -293,7 +294,7 @@ export default function ReportReview({ focusCaseId, onBackToDesk }: Props) {
           {/* CaseFacts 요약 */}
           <article className="rcard facts-card">
             <div className="rcard-head">
-              <h2 className="serif">거래 사실 요약 (CaseFacts)</h2>
+              <h2 className="serif">거래 사실 요약</h2>
               <span className="meta-pill">
                 <code>{caseFacts.case_id}</code> · 기준 버전 {caseFacts.criteria_version}
               </span>
@@ -301,7 +302,7 @@ export default function ReportReview({ focusCaseId, onBackToDesk }: Props) {
 
             <div className="cf-grid">
               <div>
-                <span className="k">거래 ID · 시각 (tx_time)</span>
+                <span className="k">거래 · 시각</span>
                 <strong className="v serif">
                   TX{caseFacts.target.tx_id} · {caseFacts.tx_time.replace('T', ' ').slice(0, 16)}
                 </strong>
@@ -325,7 +326,7 @@ export default function ReportReview({ focusCaseId, onBackToDesk }: Props) {
                 </strong>
               </div>
               <div>
-                <span className="k">화면 기준 시각 (visible_until)</span>
+                <span className="k">데이터 기준 시각</span>
                 <span className="v">{caseFacts.as_of.replace('T', ' ')}</span>
               </div>
               <div>
@@ -362,7 +363,7 @@ export default function ReportReview({ focusCaseId, onBackToDesk }: Props) {
 
             {caseFacts.related.length > 0 && (
               <div className="cf-related">
-                <h3>관련 거래 (related)</h3>
+                <h3>관련 거래</h3>
                 <ul>
                   {caseFacts.related.map((rel) => (
                     <li key={rel.tx.tx_id}>
@@ -419,7 +420,7 @@ export default function ReportReview({ focusCaseId, onBackToDesk }: Props) {
                   <div className="val-banner" role="alert">
                     <div className="val-banner-top">
                       <strong>
-                        ⚠ 검증 오류 {filtered.hiddenErrors.length}건 감지 — 실패한 문장은 기본 숨김 처리되었습니다 (D-I6)
+                        ⚠ 검증 오류 {filtered.hiddenErrors.length}건 감지 — 실패한 문장은 기본 숨김 처리되었습니다
                       </strong>
                       <button
                         type="button"
@@ -450,7 +451,7 @@ export default function ReportReview({ focusCaseId, onBackToDesk }: Props) {
                 <div className="split-fi">
                   <section className="fi-sec" aria-label="사실 문장">
                     <h3>
-                      사실 (Facts)
+                      사실
                       {filtered.usedTemplateFallback && <span className="tpl-badge">기본 템플릿 대체됨</span>}
                     </h3>
                     <ul>
@@ -468,7 +469,7 @@ export default function ReportReview({ focusCaseId, onBackToDesk }: Props) {
                   </section>
 
                   <section className="fi-sec" aria-label="추론 및 해석">
-                    <h3>추론 · 해석 (Inferences · 단정 금지)</h3>
+                    <h3>추론 · 해석 <small>단정하지 않음</small></h3>
                     {filtered.visibleInferences.length > 0 ? (
                       <ul>
                         {filtered.visibleInferences.map((inf, i) => (
@@ -490,7 +491,7 @@ export default function ReportReview({ focusCaseId, onBackToDesk }: Props) {
 
                 {/* 출처: 국내 법령 vs 해외 참고 자료 구분 (D-I7) */}
                 <div className="citations-sec">
-                  <h3>관련 근거 및 참고 출처 (D-I7)</h3>
+                  <h3>관련 근거와 참고 출처</h3>
                   <div className="cit-cols">
                     <div className="cit-group">
                       <h4>국내 법령 (지식베이스 조각)</h4>
@@ -547,7 +548,7 @@ export default function ReportReview({ focusCaseId, onBackToDesk }: Props) {
                 {/* 미확인 정보 및 추가 확인 (6번 수정: 검증 error 문장 숨김 적용) */}
                 <div className="extra-sec">
                   <div>
-                    <h4>확인하지 못한 정보 (missing_info)</h4>
+                    <h4>확인하지 못한 정보</h4>
                     <ul>
                       {filtered.visibleMissingInfo.map((m, i) => (
                         <li key={i}>{m}</li>
@@ -555,7 +556,7 @@ export default function ReportReview({ focusCaseId, onBackToDesk }: Props) {
                     </ul>
                   </div>
                   <div>
-                    <h4>추가 확인 사항 (additional_checks)</h4>
+                    <h4>추가 확인 사항</h4>
                     <ul>
                       {filtered.visibleAdditionalChecks.map((a, i) => (
                         <li key={i}>{a}</li>
@@ -570,19 +571,18 @@ export default function ReportReview({ focusCaseId, onBackToDesk }: Props) {
           {/* D-I4: AI 권고 vs 담당자 결정 완전 분리 */}
           <article className="rcard decision-card">
             <div className="rcard-head">
-              <h2 className="serif">AI 권고 vs 담당자 최종 결정 (D-I4)</h2>
+              <h2 className="serif">AI 권고와 담당자 결정</h2>
               <span className="meta-pill">이름 · 화면 · 저장 필드 분리</span>
             </div>
 
             <div className="di4-split">
               <div className="ai-rec-box">
-                <span className="box-label">AI 권고 (ai_recommendation · 참고용)</span>
+                <span className="box-label">AI 권고 · 참고용</span>
                 {assistResponse.ai_assist ? (
                   <>
                     <p className="rec-val serif">
                       {aiRecommendationLabel(assistResponse.ai_assist.ai_recommendation)}
                     </p>
-                    <code className="rec-code">{assistResponse.ai_assist.ai_recommendation}</code>
                     <p className="rec-note">
                       AI 권고일 뿐 담당자 결정이 아닙니다. 아래 담당자 의견 칸에 자동으로 채워지지 않습니다.
                     </p>
@@ -594,7 +594,7 @@ export default function ReportReview({ focusCaseId, onBackToDesk }: Props) {
 
               <form className="human-dec-box" onSubmit={handleSaveOpinion}>
                 <span className="box-label">
-                  담당자 결정 (BE <code>opinion</code>)
+                  담당자 결정
                 </span>
                 <label className="author-input">
                   <span>의견 작성자</span>
@@ -651,7 +651,7 @@ export default function ReportReview({ focusCaseId, onBackToDesk }: Props) {
           <article className="rcard report-card">
             <div className="rcard-head">
               <div>
-                <h2 className="serif">모의 의심거래 보고서 초안 (D-I5)</h2>
+                <h2 className="serif">모의 의심거래 보고서</h2>
                 <p className="sub-note">시행령 제7조 제1항 기재 순서 준용 · 버전별 보존 (덮어쓰기 없음)</p>
               </div>
               {versions.length === 0 ? (
@@ -670,11 +670,6 @@ export default function ReportReview({ focusCaseId, onBackToDesk }: Props) {
               )}
             </div>
 
-            {/* 불변 고지문 (INTERFACE_SPEC §4) */}
-            <div className="disclaimer-box" role="note">
-              <strong>고지:</strong> {activeDraft?.disclaimer ?? REPORT_DISCLAIMER}
-            </div>
-
             {reportError && (
               <p className="msg-err" role="alert">
                 {reportError}
@@ -686,49 +681,19 @@ export default function ReportReview({ focusCaseId, onBackToDesk }: Props) {
               </p>
             )}
 
-            {/* 버전 히스토리 타임라인 (오래된 순) */}
-            <div className="ver-history" aria-label="보고서 버전 히스토리">
-              <h3>버전 히스토리 (오래된 순)</h3>
-              {versions.length === 0 ? (
-                <p className="muted">
-                  아직 발행된 보고서 초안이 없습니다. 아래는 미리보기이며, 담당자 결정을 저장한 뒤{' '}
-                  <b>보고서 초안 v1 생성</b>을 누르면 v1이 기록됩니다.
-                </p>
-              ) : (
-                <ol>
-                  {versions.map((v) => {
-                    const isViewing = activeDraft?.version === v.version
-                    return (
-                      <li key={v.version} className={isViewing ? 'on' : undefined}>
-                        <button type="button" onClick={() => setViewingVersion(v.version)}>
-                          <span className="vnum serif">v{v.version}</span>
-                          <span className="vst">{STATUS_LABEL[v.status]}</span>
-                          <span className="vauth">작성·편집자: {v.author}</span>
-                          <span className="vrev">
-                            검토자: {v.reviewer ?? '미지정'}
-                          </span>
-                          {v.previous_version && <span className="vprev">← v{v.previous_version}</span>}
-                        </button>
-                      </li>
-                    )
-                  })}
-                </ol>
-              )}
-            </div>
-
             {/* 작성자 ≠ 검토자 명확히 표시 */}
             {activeDraft && (
               <>
                 <div className="role-sep-bar">
                   <div className="role-box ai">
-                    <span className="rk">작성·편집자 (Author)</span>
+                    <span className="rk">작성 · 편집</span>
                     <strong className="rv">{activeDraft.author}</strong>
                   </div>
                   <div className="role-sep-arrow" aria-hidden="true">
                     ≠
                   </div>
                   <div className="role-box human">
-                    <span className="rk">검토자 (Reviewer · 담당자)</span>
+                    <span className="rk">검토 (담당자)</span>
                     <strong className="rv">{activeDraft.reviewer ?? '미지정 (검토 대기)'}</strong>
                   </div>
                   <div className="role-box meta">
@@ -830,6 +795,41 @@ export default function ReportReview({ focusCaseId, onBackToDesk }: Props) {
                   </section>
                 </div>
 
+                {/* 불변 고지문 (INTERFACE_SPEC §4) */}
+                <div className="disclaimer-box" role="note">
+                  <strong>고지:</strong> {activeDraft?.disclaimer ?? REPORT_DISCLAIMER}
+                </div>
+
+                {/* 버전 히스토리 타임라인 (오래된 순) */}
+                <div className="ver-history" aria-label="보고서 버전 히스토리">
+                  <h3>버전 기록 <small>오래된 순</small></h3>
+                  {versions.length === 0 ? (
+                    <p className="muted">
+                      아직 발행된 보고서 초안이 없습니다. 아래는 미리보기이며, 담당자 결정을 저장한 뒤{' '}
+                      <b>보고서 초안 v1 생성</b>을 누르면 v1이 기록됩니다.
+                    </p>
+                  ) : (
+                    <ol>
+                      {versions.map((v) => {
+                        const isViewing = activeDraft?.version === v.version
+                        return (
+                          <li key={v.version} className={isViewing ? 'on' : undefined}>
+                            <button type="button" onClick={() => setViewingVersion(v.version)}>
+                              <span className="vnum serif">v{v.version}</span>
+                              <span className="vst">{STATUS_LABEL[v.status]}</span>
+                              <span className="vauth">작성·편집자: {v.author}</span>
+                              <span className="vrev">
+                                검토자: {v.reviewer ?? '미지정'}
+                              </span>
+                              {v.previous_version && <span className="vprev">← v{v.previous_version}</span>}
+                            </button>
+                          </li>
+                        )
+                      })}
+                    </ol>
+                  )}
+                </div>
+
                 {/* 새 버전 저장 폼 (v1 생성 이후) */}
                 {versions.length > 0 && (
                   <form className="revise-form" onSubmit={handleSaveNextVersion}>
@@ -854,8 +854,8 @@ export default function ReportReview({ focusCaseId, onBackToDesk }: Props) {
                             setNextStatus(e.target.value as Exclude<ReportVersionStatus, 'draft'>)
                           }
                         >
-                          <option value="revised">수정본 (revised)</option>
-                          <option value="reviewed">검토 완료 (reviewed)</option>
+                          <option value="revised">수정본</option>
+                          <option value="reviewed">검토 완료</option>
                         </select>
                       </label>
                     </div>
