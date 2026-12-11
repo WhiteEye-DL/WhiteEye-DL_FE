@@ -1,8 +1,8 @@
 import { useId, useState } from 'react'
-import type { CSSProperties, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { hhmm, usd } from '../../data/sample'
 import { Glass } from '../../ui/Glass'
-import { EyeMark } from '../../ui/WhiteEye'
+import { Byakugan } from '../../ui/Byakugan'
 import type { ReplayRowView } from './replayRows'
 import styles from './Radar.module.css'
 
@@ -24,6 +24,12 @@ function sector(degrees: number) {
   return 'M0 0 H' + RIM + ' A' + RIM + ' ' + RIM + ' 0 0 0 ' + RIM * Math.cos(a) + ' ' + (-RIM * Math.sin(a)) + ' Z'
 }
 
+const hourTicks = Array.from({ length: 24 }, (_, h) => {
+  const a = (h / 24 * 360 - 90) * Math.PI / 180
+  const outer = h % 6 ? RIM + 7 : RIM + 13
+  return { h, x1: Math.cos(a) * (RIM + 2), y1: Math.sin(a) * (RIM + 2), x2: Math.cos(a) * outer, y2: Math.sin(a) * outer }
+})
+
 export function Radar({ cases, alerts, reviewed, alertIds, minute, playing, onPick, summary }: {
   cases: readonly ReplayRowView[]
   alerts: readonly ReplayRowView[]
@@ -34,10 +40,8 @@ export function Radar({ cases, alerts, reviewed, alertIds, minute, playing, onPi
   onPick: (entryId: string) => void
   summary: ReactNode
 }) {
-  const clipId = useId()
   const beamId = useId()
   const [hover, setHover] = useState<ReplayRowView | null>(null)
-  const visibleAngle = minute / DAY * 360
   const marks = [
     ...alerts.map((row) => ({ row, radius: 165, kind: 'outside' })),
     ...cases.map((row) => ({
@@ -50,38 +54,38 @@ export function Radar({ cases, alerts, reviewed, alertIds, minute, playing, onPi
   const rules = active?.rule_hits.map((rule) => rule.rule_id + (rule.reason_text ? ' ' + rule.reason_text : '')).join(' · ')
 
   return (
-    <Glass tone="dark" title="레이더" detail={cases.length.toLocaleString('ko-KR') + '건 · 선택하면 거래를 열어요'}>
+    <Glass tone="dark" title="백안 레이더" detail={cases.length.toLocaleString('ko-KR') + '건 · 선택하면 거래를 열어요'}>
       <div className={styles.container}>
         <div className={styles.body}>
           <div className={styles.plot}>
             <div className={styles.radar} aria-label="처리한 거래와 검토 목록의 흐름">
               <svg className={styles.dial} viewBox="-200 -200 400 400" aria-hidden="true">
                 <defs>
-                  <clipPath id={clipId}><path d={sector(Math.min(45, visibleAngle))} /></clipPath>
-                  <linearGradient id={beamId}>
-                    <stop offset="0" stopColor="#edf7ff" stopOpacity="0" />
-                    <stop offset="1" stopColor="#edf7ff" stopOpacity=".33" />
+                  <linearGradient id={beamId} x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0" stopColor="#8fe3ff" stopOpacity="0" />
+                    <stop offset="1" stopColor="#8fe3ff" stopOpacity=".32" />
                   </linearGradient>
                 </defs>
-                {[48, 87, 126, RIM].map((r) => <circle key={r} className={styles.ring} r={r} />)}
+                {[48, 87, 126, RIM].map((r) => <circle key={r} className={r === 48 ? styles.ringTop : styles.ring} r={r} />)}
+                {hourTicks.map((t) => <line key={t.h} className={styles.hourTick} x1={t.x1} y1={t.y1} x2={t.x2} y2={t.y2} />)}
                 <path className={styles.axis} d="M-166 0H166M0 -166V166" />
                 {clockLabels.map((label) => <text key={label.text} x={label.x} y={label.y} textAnchor="middle" className={styles.tick}>{label.text}</text>)}
+                {/* 계속 도는 탐색 빛 — 재생 중일 때만 */}
+                {playing && (
+                  <g className={styles.beam} aria-hidden="true">
+                    <path d={sector(28)} fill={'url(#' + beamId + ')'} />
+                    <path d={'M0 0H' + RIM} stroke="#bff0ff" strokeOpacity=".8" />
+                  </g>
+                )}
                 {minute < DAY && (
                   <g className={styles.sweep} transform={'rotate(' + azimuth(minute) + ')'}>
-                    {playing && minute > 0 && (
-                      <g clipPath={'url(#' + clipId + ')'}>
-                        <g className={styles.beam} style={{ '--beam-start': -Math.min(33, visibleAngle) + 'deg' } as CSSProperties}>
-                          <path d={sector(12)} fill={'url(#' + beamId + ')'} />
-                          <path d={'M0 0H' + RIM} stroke="#e4f5ff" strokeOpacity=".7" />
-                        </g>
-                      </g>
-                    )}
                     <path className={styles.now} d={'M0 0H' + RIM} />
                   </g>
                 )}
-                <circle className={styles.center} r="39" />
+                <circle className={styles.center} r="44" />
+                <circle className={styles.centerDash} r="38" />
               </svg>
-              <EyeMark className={styles.eye} />
+              <Byakugan className={styles.eye} />
               {marks.map(({ row, radius, kind }) => {
                 const a = azimuth(row.candidate.minute) * Math.PI / 180
                 return (

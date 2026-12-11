@@ -58,6 +58,12 @@ export function FlowPage({ onOpenReview, controls }: {
   }
   const nextAlert = alerts[0]
   const alertIds = useMemo(() => new Set(alerts.map((alert) => alert.id)), [alerts])
+  const visibleCases = day.cases.filter((entry) => entry.candidate.minute <= minute)
+  const kpis = {
+    queue: visibleCases.length,
+    aiOnly: visibleCases.filter((entry) => entry.rule_hits.length === 0).length,
+    waiting: visibleCases.filter((entry) => !reviewed.has(entry.case_id)).length,
+  }
   const preview = day.cases.find((entry) => entry.id === previewId && entry.candidate.minute <= minute)
 
   function pick(id: string) {
@@ -70,15 +76,23 @@ export function FlowPage({ onOpenReview, controls }: {
       <header className={styles.topbar}>
         <div className={styles.heading}>
           <Brand />
-          <h1>거래 흐름</h1>
-          <label className={styles.date}>
-            <select aria-label="재생할 날" value={day.key} onChange={(event) => {
-              setPreviewId(null)
-              loadDay(event.target.value)
-            }}>
-              {DAYS.map((entry) => <option key={entry.key} value={entry.key}>{entry.key} 재생</option>)}
-            </select>
-          </label>
+          <h1 className={styles.srOnly}>거래 흐름</h1>
+          <dl className={styles.kpis}>
+            <div>
+              <dt>재생 중인 날</dt>
+              <dd>
+                <select aria-label="재생할 날" value={day.key} onChange={(event) => {
+                  setPreviewId(null)
+                  loadDay(event.target.value)
+                }}>
+                  {DAYS.map((entry) => <option key={entry.key} value={entry.key}>{entry.key}</option>)}
+                </select>
+              </dd>
+            </div>
+            <div><dt>{closed ? '오늘 검토 목록' : '잠정 검토 목록'}</dt><dd>{kpis.queue.toLocaleString('ko-KR')}건</dd></div>
+            <div><dt>AI만 찾은 거래</dt><dd data-tone="risk">{kpis.aiOnly.toLocaleString('ko-KR')}건</dd></div>
+            <div><dt>남은 검토</dt><dd>{kpis.waiting.toLocaleString('ko-KR')}건</dd></div>
+          </dl>
         </div>
         <div className={styles.actions}>
           <time className={styles.clock} aria-label={'재생 시각 ' + clock}>{clock}</time>

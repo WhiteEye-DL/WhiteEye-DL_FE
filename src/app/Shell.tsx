@@ -47,6 +47,9 @@ export function Shell({ screen, reviewDay, children }: { screen: Screen; reviewD
 
   return (
     <div className={'whiteeye-dark ' + styles.shell}>
+      <div className={styles.grid} aria-hidden="true" />
+      <div className={styles.scan} aria-hidden="true" />
+      <img className={styles.crow} src={import.meta.env.BASE_URL + 'whiteeye-brand-logo.svg'} alt="" aria-hidden="true" />
       <aside className={styles.sidebar} data-expanded={expanded}
         onPointerEnter={(event) => { if (event.pointerType === 'mouse') setHovered(true) }}
         onPointerLeave={() => setHovered(false)}

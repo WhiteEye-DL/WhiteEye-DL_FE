@@ -1,7 +1,7 @@
 .container { container-type: inline-size; }
-.body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(130px, 28%); align-items: center; gap: 12px; }
+.body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(190px, 38%); align-items: center; gap: 12px; }
 .plot { min-width: 0; }
-@container (max-width: 430px) { .body { grid-template-columns: minmax(0, 1fr); } }
+@container (max-width: 520px) { .body { grid-template-columns: minmax(0, 1fr); } }
 .radar {
   position: relative;
   width: min(100%, 420px);
@@ -10,29 +10,28 @@
   isolation: isolate;
 }
 .dial { display: block; width: 100%; height: 100%; }
-.ring, .axis { fill: none; stroke: var(--we-accent); stroke-opacity: .24; }
-.axis { stroke-dasharray: 3 5; }
-.tick { fill: var(--we-ink-soft); font-size: 14px; }
-.center { fill: var(--we-bg); stroke: var(--we-accent); stroke-opacity: .44; }
-.now { stroke: var(--we-accent); stroke-width: 1.2px; stroke-dasharray: 4 4; }
+.ring, .axis, .ringTop { fill: none; stroke: var(--we-accent); stroke-opacity: .22; }
+.ringTop { stroke-opacity: .5; stroke-dasharray: 3 5; }
+.axis { stroke-dasharray: 3 5; stroke-opacity: .16; }
+.hourTick { stroke: var(--we-accent); stroke-opacity: .45; }
+.tick { fill: var(--we-ink-soft); font-size: 14px; font-weight: 700; }
+.center { fill: #0b1014; stroke: var(--we-accent); stroke-opacity: .55; }
+.centerDash { fill: none; stroke: var(--we-accent); stroke-opacity: .25; stroke-dasharray: 2 4; animation: spin 18s linear infinite; }
+.now { stroke: var(--we-accent-hi); stroke-width: 1.2px; stroke-dasharray: 4 4; stroke-opacity: .8; }
 .sweep { pointer-events: none; }
-.beam { transform-box: fill-box; transform-origin: left bottom; animation: sweep 3.8s linear infinite; }
-@keyframes sweep {
-  0% { opacity: 0; transform: rotate(var(--beam-start)); }
-  17%, 80% { opacity: .92; }
-  100% { opacity: 0; transform: rotate(0); }
-}
+.beam { pointer-events: none; animation: spin 5s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
 .eye {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 15%;
+  width: 19%;
   height: auto;
   transform: translate(-50%, -50%);
-  color: var(--we-hi);
-  filter: drop-shadow(0 0 8px #ffffff99);
   pointer-events: none;
+  animation: gaze 4s ease-in-out infinite;
 }
+@keyframes gaze { 50% { filter: drop-shadow(0 0 9px #dff4ff); } }
 .point {
   position: absolute;
   display: grid;
@@ -50,13 +49,28 @@
 .point::after, .legend span::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 .point:hover::after, .point:focus-visible::after { box-shadow: 0 0 0 2px var(--we-hi), 0 0 10px currentColor; }
 .point[data-kind='ai'], .legend [data-kind='ai']::before { color: var(--we-risk); }
+.point[data-kind='ai']::after { box-shadow: 0 0 8px var(--we-risk); }
+/* AI만 찾은 거래는 퍼지는 고리로 눈에 띄게 */
+.point[data-kind='ai']:not([data-arrived='true'])::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border: 1px solid var(--we-risk);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: ping 2.4s ease-out infinite;
+}
+@keyframes ping { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(3); } }
 .point[data-kind='outside'], .legend [data-kind='outside']::before { color: var(--we-accent); }
 .point[data-kind='done']::after, .legend [data-kind='done']::before { background: transparent; border: 1px solid var(--we-ink-soft); }
 .legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px 13px; color: var(--we-ink-soft); font-size: 13px; }
 .legend span { display: inline-flex; gap: 5px; align-items: center; }
 .legend span::before { color: var(--we-hi); }
 .readout { min-height: 2.8em; margin: 8px 0 0; color: var(--we-sub); text-align: center; font-size: 13px; }
-@media (prefers-reduced-motion: reduce) { .beam { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .beam { display: none; }
+  .centerDash, .eye, .point[data-kind='ai']::before { animation: none; }
+}
 .point[data-arrived='true']::before {
   content: '';
   position: absolute;
