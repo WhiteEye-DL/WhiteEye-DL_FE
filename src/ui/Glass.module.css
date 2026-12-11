@@ -1,12 +1,24 @@
 .panel {
+  position: relative;
   min-width: 0;
   padding: 14px 16px;
   border: 1px solid var(--we-line);
-  border-radius: 6px;
-  background: var(--we-surface);
-  box-shadow: inset 0 1px 0 var(--we-line-soft);
-  animation: whiteeye-rise .55s var(--we-ease) both;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #181d22d9, #13171bd0);
+  backdrop-filter: blur(3px);
+  animation: whiteeye-boot .7s var(--we-ease) both;
 }
+/* HUD 모서리 꺾쇠 */
+.panel::before, .panel::after {
+  content: '';
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--we-accent);
+  pointer-events: none;
+}
+.panel::before { left: -1px; top: -1px; border-right: 0; border-bottom: 0; }
+.panel::after { right: -1px; bottom: -1px; border-left: 0; border-top: 0; }
 
 .header {
   display: flex;
@@ -16,10 +28,11 @@
   margin: 0 0 12px;
 }
 
-.header h2 { color: var(--we-ink); margin: 0; font-size: 17px; }
-.header span, .header small { color: var(--we-label); font-size: 14px; }
+.header h2 { color: var(--we-ink-soft); margin: 0; font-size: 15px; font-weight: 750; }
+.header span, .header small { color: var(--we-sub); font-size: 13px; }
+.header span { margin-left: auto; }
 .source { margin-left: auto; overflow-wrap: anywhere; display: inline-flex; align-items: center; gap: 6px; }
-.source::before { content: ''; display: inline-block; width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--we-hi); box-shadow: 0 0 8px #ffffff90; }
+.source::before { content: ''; display: inline-block; width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--we-accent); box-shadow: 0 0 8px var(--we-accent); }
 
 @media (prefers-reduced-motion: reduce) {
   .panel { animation: none; }

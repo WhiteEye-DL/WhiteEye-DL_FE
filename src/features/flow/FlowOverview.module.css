@@ -21,7 +21,7 @@
 .queueCard {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
   align-items: center;
   gap: 5px 8px;
   min-width: 0;
@@ -44,20 +44,35 @@
   opacity: 0;
   transition: opacity .16s;
 }
-.queueCard:is(:hover, :focus-visible) { border-color: var(--we-accent); outline-offset: -2px; }
+.queueCard:is(:hover, :focus-visible) { border-color: var(--we-accent); outline-offset: -2px; box-shadow: 0 0 16px #3fb8dc26 inset; }
+.cardRank { grid-row: 1 / 4; align-self: center; color: var(--we-sub); font-size: 18px; font-weight: 800; }
+.meter { grid-column: 2 / -1; height: 3px; overflow: hidden; border-radius: 2px; background: #ffffff10; }
+.meter i { display: block; height: 100%; background: linear-gradient(90deg, var(--we-accent), var(--we-accent-hi)); box-shadow: 0 0 8px var(--we-accent); transform-origin: left; animation: fill 1.2s var(--we-ease) both; }
+@keyframes fill { from { transform: scaleX(0); } }
 .queueCard:is(:hover, :focus-visible)::before { opacity: 1; }
-.queueCard strong { font-size: 15px; color: var(--we-accent); }
+.queueCard strong { font-size: 15px; color: var(--we-accent-hi); }
 .cardAmount { font-weight: 750; overflow-wrap: anywhere; }
-.cardMeta { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 5px; color: var(--we-label); font-size: 13px; }
+.cardMeta { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 5px; color: var(--we-label); font-size: 13px; }
 .ruleBadge, .aiBadge { padding: 1px 5px; border-radius: 3px; background: var(--we-glass-hi); }
 .aiBadge { color: var(--we-risk-ink); background: var(--we-risk-soft); }
 .empty { margin: 0; color: var(--we-sub); font-size: 14px; }
 
-.tally { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; align-self: center; margin: 0; background: var(--we-line); border: 1px solid var(--we-line); border-radius: 6px; overflow: hidden; }
-.tally > div { min-width: 0; padding: 9px 11px; background: var(--we-surface); }
-.tally dt { font-size: 13px; color: var(--we-label); }
-.tally dd { margin: 2px 0 0; font-size: clamp(17px, 1.8vw, 22px); font-weight: 750; overflow-wrap: anywhere; }
-.overview[data-presenting='true'] .tally dd { font-size: clamp(17px, 2.6vw, 30px); }
+/* 걸러내기 단계: 들어온 거래 → 검토 목록 → 검토 끝 */
+.funnel { display: grid; align-content: center; gap: 4px; min-width: 0; }
+.funnel h3 { margin: 0 0 6px; color: var(--we-ink-soft); font-size: 14px; }
+.funnel dl { display: grid; margin: 0; }
+.step { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 3px 10px; padding: 8px 0 11px; }
+.step + .step::before { content: ''; position: absolute; left: 6px; top: -6px; height: 11px; border-left: 1px dashed var(--we-line-strong); }
+.step dt { color: var(--we-label); font-size: 14px; }
+.step dd { margin: 0; font-size: clamp(18px, 1.8vw, 23px); font-weight: 800; letter-spacing: -.02em; }
+.step dd span { color: var(--we-sub); font-size: 14px; font-weight: 600; }
+.step[data-key='true'] dd { color: var(--we-accent-hi); text-shadow: 0 0 14px #8fe3ff66; }
+.step small { grid-column: 1 / -1; color: var(--we-sub); font-size: 13px; }
+.step small b { color: var(--we-risk-ink); font-weight: 700; }
+.bar { grid-column: 1 / -1; display: flex; height: 5px; overflow: hidden; border-radius: 3px; background: #ffffff0d; }
+.bar i { display: block; height: 100%; background: linear-gradient(90deg, #3fb8dc66, var(--we-accent)); box-shadow: 0 0 8px #3fb8dc66; transition: width .4s var(--we-ease); }
+.bar i[data-tone='risk'] { background: var(--we-risk); box-shadow: 0 0 8px #ff5a4e88; }
+.overview[data-presenting='true'] .step dd { font-size: clamp(20px, 2.6vw, 32px); }
 
 .stages { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 24px; padding: 6px 0 11px; margin: 0; list-style: none; text-align: center; container-type: inline-size; }
 .stages li { position: relative; min-width: 0; }
@@ -78,11 +93,26 @@
 @media (max-width: 660px) {
   .dashboard, .dashboard[data-feed='false'] { grid-template-columns: minmax(0, 1fr); grid-template-areas: "radar" "queue" "chart" "feed"; }
   .queueList { max-height: 320px; }
-  .tally { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stages { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
   .stages li .stage::before, .stages li .stage::after { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .meter i { animation: none; }
   .overview[data-playing='true'] .stages li .stage::after { animation: none; }
   .queueCard::before { transition: none; }
 }
+
+/* 시간대 그래프를 HUD 패널로 */
+.chart :global(.hc) {
+  position: relative;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #181d22d9, #13171bd0);
+  animation: whiteeye-boot .7s var(--we-ease) .2s both;
+}
+.chart :global(.hc)::before, .chart :global(.hc)::after { content: ''; position: absolute; width: 14px; height: 14px; border: 2px solid var(--we-accent); pointer-events: none; }
+.chart :global(.hc)::before { left: -1px; top: -1px; border-right: 0; border-bottom: 0; }
+.chart :global(.hc)::after { right: -1px; bottom: -1px; border-left: 0; border-top: 0; }
+.chart :global(.hc .title) { color: var(--we-ink-soft); font-size: 15px; }
+.chart :global(.hc .grid line) { stroke: #3fb8dc1c; }
+.chart :global(.hc .now) { stroke: var(--we-accent-hi); stroke-dasharray: 4 4; }
+.chart :global(.hc .m-rule), .chart :global(.hc .sw.rule) { fill: #6b7781; background-color: #6b7781; }

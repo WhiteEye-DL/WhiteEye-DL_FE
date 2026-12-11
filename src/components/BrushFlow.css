@@ -21,10 +21,11 @@
     animation: draw 0.35s var(--ease-ink) var(--d) forwards;
   }
 
+  /* 지금 보는 거래 = 빨간 선 (범례 · 순서 표와 같은 색) */
   .stroke.cand {
-    stroke: var(--we-hi);
+    stroke: var(--we-risk);
     stroke-width: 3.2;
-    filter: drop-shadow(0 0 5px var(--we-glow-color));
+    filter: drop-shadow(0 0 6px #ff5a4e99);
   }
 
   .blot {
@@ -71,12 +72,12 @@
   }
 
   .step.cand circle {
-    fill: var(--ink);
-    stroke: var(--ink);
+    fill: var(--we-risk);
+    stroke: var(--we-risk);
   }
 
   .step.cand text {
-    fill: var(--paper);
+    fill: #fff;
   }
 
   &.instant .step {

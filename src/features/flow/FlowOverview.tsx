@@ -24,6 +24,7 @@ type Replay = {
 
 const noReviews: ReadonlySet<string> = new Set()
 const fmt = (n: number) => n.toLocaleString('ko-KR')
+const share = (part: number, total: number) => (total ? part / total * 100 : 0) + '%'
 
 export function FlowOverview({ replay, savedOpinions, reviewed = noReviews, alertIds = noReviews, onOpenCase, presenting = false, source = demoOpsSource, feed, chart }: {
   replay: Replay
@@ -54,21 +55,38 @@ export function FlowOverview({ replay, savedOpinions, reviewed = noReviews, aler
         <div className={styles.radarPanel}>
           <Radar cases={visibleCases} alerts={visibleAlerts} reviewed={reviewed} alertIds={alertIds}
             minute={minute} playing={playing} onPick={onOpenCase} summary={(
-              <dl className={styles.tally}>
-                <div><dt>처리한 거래</dt><dd>{fmt(replay.processed)}</dd></div>
-                <div><dt>오늘 검토 목록</dt><dd>{fmt(visibleCases.length)}</dd></div>
-                <div><dt>AI만 찾은 거래</dt><dd>{fmt(aiOnly.length)}</dd></div>
-                <div><dt>검토 끝</dt><dd>{fmt(visibleCases.length - waiting.length)}</dd></div>
-                <div><dt>목록 밖 규칙 경보</dt><dd>{fmt(visibleAlerts.length)}</dd></div>
-      </dl>
+              <div className={styles.funnel}>
+                <h3>오늘 거래가 어떻게 걸러졌나</h3>
+                <dl>
+                  <div className={styles.step}>
+                    <dt>들어온 거래</dt><dd>{fmt(replay.processed)}</dd>
+                    <span className={styles.bar}><i style={{ width: Math.min(100, minute / 1440 * 100) + '%' }} /></span>
+                    <small>하루 재생 진도 {Math.floor(Math.min(100, minute / 1440 * 100))}%</small>
+                  </div>
+                  <div className={styles.step} data-key="true">
+                    <dt>검토 목록</dt><dd>{fmt(visibleCases.length)}</dd>
+                    <span className={styles.bar}>
+                      <i style={{ width: share(visibleCases.length - aiOnly.length, visibleCases.length) }} />
+                      <i data-tone="risk" style={{ width: share(aiOnly.length, visibleCases.length) }} />
+                    </span>
+                    <small>규칙도 걸린 거래 {fmt(visibleCases.length - aiOnly.length)} · <b>AI만 찾은 거래 {fmt(aiOnly.length)}</b></small>
+                  </div>
+                  <div className={styles.step}>
+                    <dt>검토 끝</dt><dd>{fmt(visibleCases.length - waiting.length)}<span> / {fmt(visibleCases.length)}</span></dd>
+                    <span className={styles.bar}><i style={{ width: share(visibleCases.length - waiting.length, visibleCases.length) }} /></span>
+                    <small>목록 밖 규칙 경보 {fmt(visibleAlerts.length)} · 따로 확인</small>
+                  </div>
+                </dl>
+              </div>
           )} />
         </div>
         <div className={styles.queuePanel}>
           <Glass title="검토 대기열" detail={fmt(waiting.length) + '건 · 위험 점수 순'}>
             <div className={styles.queueList}>
-              {waiting.map((entry) => (
+              {waiting.map((entry, index) => (
                 <button type="button" key={entry.id} className={styles.queueCard} onClick={() => onOpenCase(entry.id)}
                   aria-label={entry.name + ' 거래 상세 보기'}>
+                  <span className={styles.cardRank}>{index + 1}</span>
                   <span className={styles.cardAmount}>{usd(entry.candidate.usd)}</span>
                   <strong>{entry.score?.toFixed(2) ?? '—'}</strong>
                   <span className={styles.cardMeta}>
@@ -77,6 +95,7 @@ export function FlowOverview({ replay, savedOpinions, reviewed = noReviews, aler
                       <span key={rule.rule_id} title={rule.reason_text} className={styles.ruleBadge}>{rule.rule_id}</span>
                     )) : <span className={styles.aiBadge}>AI만</span>}
                   </span>
+                  <span className={styles.meter}><i style={{ width: Math.min(100, Math.max(0, (entry.score ?? 0) / 4 * 100)) + '%' }} /></span>
                 </button>
               ))}
               {!waiting.length && <p className={styles.empty}>검토할 거래가 아직 없어요.</p>}
