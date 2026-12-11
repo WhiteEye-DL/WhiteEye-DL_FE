@@ -46,7 +46,11 @@ export function TransactionPreview({ entry, onClose, onOpenReview }: {
         <section className={styles.space} aria-labelledby="preview-graph">
           <header className={styles.head}>
             <h2 id="preview-graph">돈의 흐름 <b>3D</b> <small>기준 거래까지 · {entry.cluster}</small></h2>
-            <p className={styles.guide}>원은 <b>계좌</b>, 선은 <b>돈이 오간 이동</b>, 선 위 번호는 <b>시간 순서</b>예요. <span className={styles.red}>빨간 선</span>이 지금 보는 거래예요. 원이나 선, 아래 순서를 누르면 상세가 떠요.</p>
+            <ul className={styles.guide}>
+              <li>원은 <b>계좌</b>, 선은 <b>돈이 오간 이동</b>, 선 위 번호는 <b>시간 순서</b>예요.</li>
+              <li><span className={styles.red}>빨간 선</span>이 지금 보는 거래예요.</li>
+              <li>원이나 선, 아래 거래 순서를 누르면 상세가 떠요.</li>
+            </ul>
           </header>
           <FlowGraph3D candidate={candidate} transactions={transactions} />
         </section>

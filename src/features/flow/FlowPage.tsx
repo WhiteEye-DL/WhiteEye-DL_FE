@@ -1,11 +1,13 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Brand } from '../../app/Brand'
 import HourChart from '../../components/HourChart'
 import { DAYS, SPEEDS, hhmm, processedUntil, usd } from '../../data/sample'
 import { useReviewLog } from '../../store/reviews'
 import { Glass } from '../../ui/Glass'
 import { FlowOverview } from './FlowOverview'
+import { AnomalyAlert } from './AnomalyAlert'
 import { TransactionPreview } from './TransactionPreview'
+import { useAlertModalSetting } from './useAlertModalSetting'
 import { toReplayRow, toReviewView } from './replayRows'
 import type { useFlowReplay } from './useFlowReplay'
 import styles from './FlowPage.module.css'
@@ -17,6 +19,8 @@ export function FlowPage({ onOpenReview, controls }: {
   const { day, minute, speed, closed, running, alerts, acknowledgeAlert, loadDay, restart, setSpeed, setPlaying } = controls
   const [presenting, setPresenting] = useState(false)
   const [previewId, setPreviewId] = useState<string | null>(null)
+  const [alertModalOn, toggleAlertModal] = useAlertModalSetting()
+  const [alarmSeen, setAlarmSeen] = useState<ReadonlySet<string>>(() => new Set())
   const reviews = useReviewLog()
 
   const caseEvents = useMemo(() => day.cases.map((entry) => ({
@@ -66,6 +70,22 @@ export function FlowPage({ onOpenReview, controls }: {
   }
   const preview = day.cases.find((entry) => entry.id === previewId && entry.candidate.minute <= minute)
 
+  // AI만 찾은 거래가 새로 들어오면 가운데 경고 창을 띄우고 재생을 멈춘다(설정에서 끌 수 있음)
+  const unseenAi = alerts.filter((alert) => alert.aiOnly && !alarmSeen.has(alert.id))
+  const alarm = alertModalOn && !preview && unseenAi.length
+    ? day.cases.find((entry) => entry.id === unseenAi[0].id) ?? null
+    : null
+  const alarmId = alarm?.id ?? null
+  useEffect(() => {
+    if (alarmId) setPlaying(false)
+  }, [alarmId, setPlaying])
+  function markSeen(ids: string[]) {
+    setAlarmSeen((previous) => new Set([...previous, ...ids]))
+  }
+  function resetAlarms() {
+    setAlarmSeen(new Set())
+  }
+
   function pick(id: string) {
     if (day.cases.some((entry) => entry.id === id && entry.candidate.minute <= minute)) setPreviewId(id)
     else onOpenReview(day.key, id)
@@ -83,6 +103,7 @@ export function FlowPage({ onOpenReview, controls }: {
               <dd>
                 <select aria-label="재생할 날" value={day.key} onChange={(event) => {
                   setPreviewId(null)
+                  resetAlarms()
                   loadDay(event.target.value)
                 }}>
                   {DAYS.map((entry) => <option key={entry.key} value={entry.key}>{entry.key}</option>)}
@@ -115,7 +136,12 @@ export function FlowPage({ onOpenReview, controls }: {
                 </button>
               ))}
             </div>
-            <button type="button" onClick={() => restart(0)}>처음부터</button>
+            <button type="button" onClick={() => { resetAlarms(); restart(0) }}>처음부터</button>
+            <button type="button" aria-pressed={alertModalOn} onClick={toggleAlertModal}
+              aria-describedby="alert-modal-help">
+              경고 창 {alertModalOn ? '켬' : '끔'}
+            </button>
+            <span id="alert-modal-help" className={styles.srOnly}>켜 두면 AI만 찾은 이상거래가 들어올 때 화면 가운데에 경고 창을 띄우고 재생을 멈춰요</span>
             <button type="button" aria-pressed={presenting} onClick={() => setPresenting((value) => !value)}>
               {presenting ? '평소 화면으로' : '발표 모드'}
             </button>
@@ -152,7 +178,7 @@ export function FlowPage({ onOpenReview, controls }: {
             </Glass>
           )} />
       </div>
-      {nextAlert && (
+      {nextAlert && !alarm && (
         <div className={styles.arrival} data-risk={alerts.some((alert) => alert.aiOnly)}>
           <div role="status">
             <strong>새 검토 경보 {alerts.length}건</strong>
@@ -165,6 +191,11 @@ export function FlowPage({ onOpenReview, controls }: {
           }}>바로 검토</button>
         </div>
       )}
+      {alarm && <AnomalyAlert entry={alarm} others={unseenAi.length - 1}
+        onDetail={() => { markSeen([alarm.id]); acknowledgeAlert(alarm.id); setPreviewId(alarm.id) }}
+        onReview={() => { markSeen([alarm.id]); acknowledgeAlert(alarm.id); onOpenReview(day.key, alarm.id) }}
+        onContinue={() => { markSeen(unseenAi.map((alert) => alert.id)); setPlaying(true) }}
+        onDismiss={() => markSeen([alarm.id])} />}
       {preview && <TransactionPreview entry={preview} onClose={() => setPreviewId(null)}
         onOpenReview={() => { setPreviewId(null); onOpenReview(day.key, preview.id) }} />}
     </>

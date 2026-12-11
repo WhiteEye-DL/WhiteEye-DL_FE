@@ -54,7 +54,7 @@ export function Radar({ cases, alerts, reviewed, alertIds, minute, playing, onPi
   const rules = active?.rule_hits.map((rule) => rule.rule_id + (rule.reason_text ? ' ' + rule.reason_text : '')).join(' · ')
 
   return (
-    <Glass tone="dark" title="백안 레이더" detail={cases.length.toLocaleString('ko-KR') + '건 · 선택하면 거래를 열어요'}>
+    <Glass tone="dark" title="레이더" detail={cases.length.toLocaleString('ko-KR') + '건 · 선택하면 거래를 열어요'}>
       <div className={styles.container}>
         <div className={styles.body}>
           <div className={styles.plot}>
@@ -111,7 +111,7 @@ export function Radar({ cases, alerts, reviewed, alertIds, minute, playing, onPi
                 active.score === null ? '점수 없음' : '점수 ' + active.score.toFixed(2),
                 rules || 'AI만 찾은 거래',
                 reviewed.has(active.case_id) ? '검토 끝' : '',
-              ].filter(Boolean).join(' · ') : '각도는 거래 시각, 중심에 가까울수록 높은 위험 점수'}
+              ].filter(Boolean).join(' · ') : <>각도는 거래 시각이에요.<br />가운데에 가까울수록 위험 점수가 높아요.</>}
             </p>
           </div>
           {summary}

@@ -105,7 +105,7 @@
 .recent :is(th, td) { padding: 7px 8px; border-bottom: 1px solid var(--we-line-soft); }
 .recent th, .recent td:first-child { color: var(--we-sub); font-size: 14px; }
 .recent :is(th, td):last-child { text-align: right; white-space: nowrap; }
-.detailCell { overflow-wrap: anywhere; }
+.detailCell { overflow-wrap: break-word; }
 .caseLink { padding: 0; border: 0; background: transparent; color: var(--we-ink-soft); text-align: left; cursor: pointer; }
 .caseLink:hover { color: var(--we-hi); text-decoration: underline; }
 .empty { color: var(--we-sub); font-size: 15px; margin: 0; }
