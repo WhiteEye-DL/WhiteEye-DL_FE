@@ -74,7 +74,7 @@ describe('이슈 #7 회귀 검증 (리뷰 피드백 반영)', () => {
     expect(relAfter.after_target).toBe(true)
   })
 
-  it('4. 이전 버전 편집자·의견 작성자와 검토자가 동일하면 422 차단되고, reviewed 저장 시 직전 author는 보존되며 서술 수정은 반영된다', () => {
+  it('4. 이전 버전 편집자·의견 작성자와 검토자가 동일하면 422 차단되고, reviewed 저장 시 직전 author와 서술이 보존된다', () => {
     const testCaseId = 'C-20220907-TEST-V4'
     const filtered = filterValidatedAssist(EXAMPLE_CASE_FACTS_TX100, EXAMPLE_REVIEW_OPINION_TX100, {
       ok: true,
@@ -147,12 +147,12 @@ describe('이슈 #7 회귀 검증 (리뷰 피드백 반영)', () => {
     })
     expect(blockedByNextOpinionAuthor.ok).toBe(false)
 
-    // v3 시도 4: 제3자(검토자C)가 검토 완료(reviewed) 저장 -> 성공, v2의 author는 보존되고 수정된 narrative가 반영됨
+    // v3 시도 4: 제3자(검토자C)가 검토 완료(reviewed) 저장 -> 성공, v2의 author와 narrative는 보존됨
     const v3Res = saveNextReportVersion({
       caseId: testCaseId,
       reviewer: '검토자C',
       status: 'reviewed',
-      narrative: '검토 완료 시 다듬은 의심 근거 본문',
+      narrative: '검토 완료 시 임의로 넘긴 서술',
       reviewerNote: '최종 검토 승인',
       reviewerOpinion: v1.sections['5_suspicion_basis'].reviewer_opinion,
     })
@@ -160,7 +160,7 @@ describe('이슈 #7 회귀 검증 (리뷰 피드백 반영)', () => {
     if (v3Res.ok) {
       expect(v3Res.draft.author).toBe('담당자B')
       expect(v3Res.draft.reviewer).toBe('검토자C')
-      expect(v3Res.draft.sections['5_suspicion_basis'].narrative).toBe('검토 완료 시 다듬은 의심 근거 본문')
+      expect(v3Res.draft.sections['5_suspicion_basis'].narrative).toBe('담당자B가 보완한 의심 근거 본문')
     }
     expect(getVersions(testCaseId)).toHaveLength(3)
   })
