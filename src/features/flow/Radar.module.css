@@ -25,13 +25,15 @@
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 19%;
+  width: 21%;
   height: auto;
   transform: translate(-50%, -50%);
   pointer-events: none;
-  animation: gaze 4s ease-in-out infinite;
+  animation: gaze 4s ease-in-out infinite, blink 7s ease-in-out infinite;
 }
 @keyframes gaze { 50% { filter: drop-shadow(0 0 9px #dff4ff); } }
+/* 7초에 한 번 짧게 깜빡임 */
+@keyframes blink { 0%, 95%, 100% { scale: 1 1; } 97% { scale: 1 .08; } }
 .point {
   position: absolute;
   display: grid;

@@ -9,7 +9,7 @@ import { useFlowReplay } from '../src/features/flow/useFlowReplay'
 
 afterEach(cleanup)
 
-describe('레이더와 파이프라인', () => {
+describe('레이더와 검토 대기열', () => {
   const [day] = DAYS
   const sorted = [...day.cases].sort((a, b) => a.candidate.minute - b.candidate.minute)
 
@@ -19,7 +19,6 @@ describe('레이더와 파이프라인', () => {
     render(
       <FlowOverview
         replay={{ day: day.key, dayLabel: day.label, minute: visible.candidate.minute, playing: false, speed: 10, processed: 1000, cases: [visible, future], outOfListRules: [] }}
-        savedOpinions={4}
         onOpenCase={onOpenCase}
       />,
     )
@@ -28,8 +27,6 @@ describe('레이더와 파이프라인', () => {
     expect(within(lanes).queryAllByRole('button')).toHaveLength(1)
     fireEvent.click(within(lanes).getByRole('button'))
     expect(onOpenCase).toHaveBeenCalledWith(visible.id)
-    expect(screen.getByText('0건')).toBeTruthy()
-    expect(screen.getByText('4건')).toBeTruthy()
   })
 
   it('API 거래와 순위가 비어 있는 규칙 경보를 같은 화면에서 표시한다', () => {
@@ -46,7 +43,6 @@ describe('레이더와 파이프라인', () => {
     render(
       <FlowOverview
         replay={{ day: day.key, dayLabel: day.label, minute: 540, playing: false, speed: 10, processed: 1500, cases: [row, future], outOfListRules: [alert] }}
-        savedOpinions={0}
         onOpenCase={vi.fn()}
       />,
     )

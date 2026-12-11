@@ -17,7 +17,6 @@ export function FlowPage({ onOpenReview, controls }: {
   controls: ReturnType<typeof useFlowReplay>
 }) {
   const { day, minute, speed, closed, running, alerts, acknowledgeAlert, loadDay, restart, setSpeed, setPlaying } = controls
-  const [presenting, setPresenting] = useState(false)
   const [previewId, setPreviewId] = useState<string | null>(null)
   const [alertModalOn, toggleAlertModal] = useAlertModalSetting()
   const [alarmSeen, setAlarmSeen] = useState<ReadonlySet<string>>(() => new Set())
@@ -40,18 +39,15 @@ export function FlowPage({ onOpenReview, controls }: {
   const recent = [...caseEvents, ...outsideEvents]
     .filter((entry) => entry.minute <= minute).sort((a, b) => b.minute - a.minute).slice(0, 60)
 
-  const { savedOpinions, reviewed } = useMemo(() => {
+  const { reviewed } = useMemo(() => {
     const reviewed = new Set<string>()
     const cases = new Map(day.cases.map((entry) => [entry.case_id, toReplayRow(entry, day.key)]))
-    let savedOpinions = 0
     for (const [caseId, history] of Object.entries(reviews)) {
       const row = cases.get(caseId)
       if (!row) continue
-      const count = history.filter((review) => toReviewView(review, row) !== null).length
-      if (count) reviewed.add(caseId)
-      savedOpinions += count
+      if (history.some((review) => toReviewView(review, row) !== null)) reviewed.add(caseId)
     }
-    return { reviewed, savedOpinions }
+    return { reviewed }
   }, [day, reviews])
 
   const seconds = Math.min(59, Math.floor((minute - Math.floor(minute)) * 60))
@@ -142,13 +138,10 @@ export function FlowPage({ onOpenReview, controls }: {
               경고 창 {alertModalOn ? '켬' : '끔'}
             </button>
             <span id="alert-modal-help" className={styles.srOnly}>켜 두면 AI만 찾은 이상거래가 들어올 때 화면 가운데에 경고 창을 띄우고 재생을 멈춰요</span>
-            <button type="button" aria-pressed={presenting} onClick={() => setPresenting((value) => !value)}>
-              {presenting ? '평소 화면으로' : '발표 모드'}
-            </button>
             {closed && <button className={styles.play} onClick={() => onOpenReview(day.key, null)}>오늘 검토 시작</button>}
           </div>
         </div>
-        <FlowOverview replay={replay} savedOpinions={savedOpinions} reviewed={reviewed} alertIds={alertIds} presenting={presenting}
+        <FlowOverview replay={replay} reviewed={reviewed} alertIds={alertIds}
           onOpenCase={pick}
           chart={<HourChart aiLabel="AI만 찾은 거래" ruleMinutes={[...caseEvents.filter((entry) => entry.ruleIds), ...outsideEvents].map((entry) => entry.minute)}
             aiMinutes={caseEvents.filter((entry) => !entry.ruleIds).map((entry) => entry.minute)} now={minute} />}
