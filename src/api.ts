@@ -88,20 +88,41 @@ export interface ModelCard {
   commit: string | null
 }
 
+function errorMessage(detail: unknown): string | undefined {
+  if (typeof detail === 'string') return detail.trim() ? detail : undefined
+  if (!Array.isArray(detail)) return undefined
+  const messages = detail.flatMap((entry: unknown) => {
+    if (entry && typeof entry === 'object' && 'msg' in entry && typeof entry.msg === 'string') {
+      const message = entry.msg.trim()
+      return message ? [message] : []
+    }
+    return []
+  })
+  return messages.length ? messages.join(', ') : undefined
+}
+
 export class ApiError extends Error {
   readonly status: number
   readonly detail: unknown
 
   constructor(status: number, detail: unknown) {
-    super(typeof detail === 'string' && detail ? detail : `서버 요청에 실패했습니다 (HTTP ${status}).`)
+    super(errorMessage(detail) ?? `서버 요청에 실패했습니다 (HTTP ${status}).`)
     this.name = 'ApiError'
     this.status = status
     this.detail = detail
   }
 }
 
+export function replaySocketUrl(): string {
+  const configured = import.meta.env.VITE_WS_URL?.trim()
+  if (configured) return configured
+  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+  return protocol + '//' + window.location.host + '/ws/replay'
+}
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const response = await fetch(`/api${path}`, options)
+  const base = import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/+$/, '') || '/api'
+  const response = await fetch(base + path, options)
   if (response.ok) return response.json() as Promise<T>
   const body: unknown = await response.json().catch(() => null)
   const detail = body && typeof body === 'object' && 'detail' in body ? body.detail : response.statusText

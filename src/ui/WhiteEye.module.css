@@ -1,0 +1,7 @@
+.lid {
+  transform-origin: 50% 50%;
+  animation: blink 6s var(--we-ease) infinite;
+}
+.iris { filter: drop-shadow(0 0 4px #fffd); }
+@keyframes blink { 0%, 90%, 100% { transform: scaleY(1); } 94% { transform: scaleY(.08); } }
+@media (prefers-reduced-motion: reduce) { .lid { animation: none; } }

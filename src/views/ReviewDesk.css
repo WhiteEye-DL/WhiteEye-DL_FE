@@ -1,10 +1,13 @@
-/* 今 오늘 검토 */
+/* 오늘 검토 */
 
 .desk {
   & {
     display: grid;
-    grid-template-columns: minmax(340px, 400px) 1fr;
+    grid-template-columns: minmax(330px, 36%) minmax(0, 1fr);
     height: 100%;
+    grid-template-rows: minmax(0, 1fr);
+    gap: 14px;
+    padding: 18px 24px 20px;
   }
 
   /* ── 목록 ── */
@@ -12,48 +15,54 @@
     display: grid;
     grid-template-rows: auto auto 1fr auto;
     min-height: 0;
-    background: var(--paper-deep);
+    background: var(--we-panel);
+    border: 1px solid var(--we-line);
+    border-radius: 6px;
+    overflow: hidden;
+    backdrop-filter: blur(18px);
   }
 
   .sum {
-    padding: 20px 20px 12px;
+    padding: 16px 16px 8px;
   }
 
   .date {
     display: flex;
-    gap: 14px;
+    gap: 6px;
     align-items: baseline;
   }
 
   .date button {
-    padding: 0;
-    border: 0;
+    padding: 5px 8px;
+    border: 1px solid var(--we-line);
     background: none;
-    font-size: 18px;
+    font-size: 15px;
     font-weight: 700;
     color: var(--wash);
     cursor: pointer;
+    border-radius: 7px;
   }
 
   .date button.on {
-    font-size: 26px;
-    font-weight: 900;
+    font-size: 15px;
+    font-weight: 700;
     color: var(--ink);
+    background: var(--we-glass-hi);
   }
 
   .basis {
     margin: 4px 0 10px;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--ink-2);
   }
 
   .prog {
-    margin-bottom: 12px;
+    margin-bottom: 8px;
   }
 
   .pline {
     margin: 0 0 6px;
-    font-size: 15px;
+    font-size: 16px;
   }
 
   .pline b {
@@ -67,7 +76,7 @@
   .pbar {
     height: 8px;
     border-radius: 4px;
-    background: #e2ddd1;
+    background: var(--we-line);
     overflow: hidden;
   }
 
@@ -89,7 +98,7 @@
 
   .line {
     margin: 0 0 6px;
-    font-size: 14px;
+    font-size: 15px;
     color: var(--ink-2);
   }
 
@@ -106,7 +115,7 @@
   }
 
   .gauge .rule {
-    background: var(--ink);
+    background: var(--we-sub);
   }
 
   .gauge .ai {
@@ -115,7 +124,7 @@
 
   .cap {
     margin: 6px 0 0;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--wash);
   }
 
@@ -127,7 +136,7 @@
   }
 
   .tools {
-    padding: 0 20px 8px;
+    padding: 0 16px 10px;
     border-bottom: 1px solid var(--hair);
   }
 
@@ -142,7 +151,7 @@
     border: 0;
     border-bottom: 2px solid transparent;
     background: none;
-    font-size: 15px;
+    font-size: 16px;
     color: var(--ink-2);
     cursor: pointer;
   }
@@ -169,7 +178,7 @@
     border: 1px solid var(--wash-2);
     border-radius: 4px;
     background: var(--paper);
-    font-size: 13px;
+    font-size: 14px;
     color: var(--ink-2);
     cursor: pointer;
   }
@@ -195,7 +204,7 @@
     display: flex;
     gap: 16px;
     margin-top: 8px;
-    font-size: 14px;
+    font-size: 15px;
     color: var(--ink-2);
   }
 
@@ -224,12 +233,12 @@
     top: 0;
     z-index: 1;
     display: grid;
-    grid-template-columns: 52px 50px 1fr 92px 24px;
+    grid-template-columns: 50px 56px minmax(64px, 1fr) 64px 22px;
     gap: 6px;
     padding: 6px 14px 6px 20px;
     border-bottom: 1px solid var(--wash-2);
     background: var(--paper-deep);
-    font-size: 13px;
+    font-size: 14px;
     color: var(--wash);
   }
 
@@ -240,25 +249,26 @@
   .row {
     position: relative;
     display: grid;
-    grid-template-columns: 52px 50px 1fr 92px 24px;
+    grid-template-columns: 50px 56px minmax(64px, 1fr) 64px 22px;
     align-items: center;
     gap: 2px 6px;
     width: 100%;
     padding: 8px 14px 8px 20px;
     border: 0;
-    border-bottom: 1px solid #e2ddd1;
+    border-bottom: 1px solid var(--we-line);
     background: none;
-    font-size: 15px;
+    font-size: 16px;
     text-align: left;
     cursor: pointer;
   }
 
   .row:hover {
-    background: rgba(255, 255, 255, 0.55);
+    background: var(--we-glass);
   }
 
   .row.on {
-    background: #fff;
+    background: var(--we-select);
+    box-shadow: inset 0 0 0 1px var(--we-line-strong);
   }
 
   .row.on::before {
@@ -268,15 +278,28 @@
     top: 6px;
     bottom: 6px;
     width: 4px;
-    border-radius: 1px 3px 2px 1px;
+    border-radius: 0 3px 3px 0;
     background: var(--seal);
+    box-shadow: var(--we-glow);
   }
 
   .row .rank {
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 700;
     color: var(--seal-deep);
     font-variant-numeric: tabular-nums;
+  }
+
+  .row.ai:not(:has(.rule-badge)) .rank::before {
+    content: '';
+    display: inline-block;
+    vertical-align: middle;
+    margin-right: 5px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--we-risk);
+    box-shadow: 0 0 8px var(--we-risk);
   }
 
   .row .rank.out {
@@ -285,7 +308,7 @@
   }
 
   .row .src {
-    font-size: 13px;
+    font-size: 14px;
     color: var(--wash);
   }
 
@@ -296,17 +319,22 @@
 
   .row .t {
     font-family: var(--serif);
+    font-size: 17px;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
 
   .row .amt {
     text-align: right;
+    font-size: 17px;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
 
   .row .tag {
     text-align: right;
+    font-size: 17px;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
     color: var(--ink-2);
   }
@@ -333,12 +361,12 @@
 
   .rule-badge {
     display: inline-block;
-    padding: 1px 6px;
-    border: 1px solid var(--seal);
-    border-radius: 3px;
-    background: rgba(255, 90, 78, 0.08);
-    color: var(--seal-deep);
-    font-size: 11px;
+    padding: 1px 7px;
+    border: 1px solid var(--we-line-strong);
+    border-radius: 4px;
+    background: var(--we-glass-hi);
+    color: var(--we-ink);
+    font-size: 14px;
     font-weight: 700;
     line-height: 1.4;
     font-variant-numeric: tabular-nums;
@@ -352,7 +380,7 @@
 
   .row .desc {
     overflow: hidden;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--wash);
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -370,15 +398,17 @@
     --rot: -8deg;
     display: grid;
     place-items: center;
-    width: 20px;
-    height: 20px;
-    border: 1.5px solid var(--seal);
-    border-radius: 3px;
+    width: 11px;
+    height: 11px;
+    border: 0;
+    border-radius: 50%;
     color: var(--seal);
     font-style: normal;
-    font-size: 13px;
+    font-size: 0;
     font-weight: 900;
-    animation: stamp 0.35s var(--ease-stamp) both;
+    animation: none;
+    background: currentColor;
+    margin-inline: auto;
   }
 
   .mini.investigate {
@@ -400,7 +430,7 @@
     margin: 0;
     padding: 8px 20px;
     border-top: 1px solid var(--hair);
-    font-size: 13px;
+    font-size: 14px;
     color: var(--wash);
   }
 
@@ -411,41 +441,49 @@
     display: grid;
     grid-template-rows: auto 1fr auto;
     min-height: 0;
-    border-left: 1px solid var(--wash-2);
-    background: #fff;
-    box-shadow: -14px 0 28px -18px rgba(10, 10, 10, 0.28);
+    background: var(--we-panel);
+    min-width: 0;
+    border: 1px solid var(--we-line);
+    border-radius: 6px;
+    overflow: hidden;
+    backdrop-filter: blur(18px);
   }
 
   .demo {
     margin: 0;
-    padding: 10px 32px 0;
-    font-size: 13px;
+    padding: 12px 18px 0;
+    font-size: 14px;
     color: var(--wash);
   }
 
   .body {
     overflow-y: auto;
     min-height: 0;
-    padding: 10px 32px 20px;
+    padding: 12px 18px 20px;
     animation: fade 0.18s ease-out;
+    scrollbar-gutter: stable;
   }
 
   .facts {
     position: relative;
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-end;
-    gap: 10px 34px;
+    align-items: center;
+    gap: 12px 20px;
     padding-bottom: 14px;
-    border-bottom: 2px solid var(--ink);
+    background: var(--we-glass);
+    border: 1px solid var(--we-line);
+    border-radius: 6px;
+    padding: 13px 14px;
   }
 
   .money .n {
-    font-size: clamp(44px, 4.4vw, 64px);
+    font-size: clamp(28px, 3.1vw, 49px);
     font-weight: 900;
     line-height: 1;
     letter-spacing: -0.03em;
     font-variant-numeric: tabular-nums;
+    text-shadow: none;
   }
 
   .money .u {
@@ -460,19 +498,20 @@
   }
 
   .cell .k {
-    font-size: 13px;
+    font-size: 14px;
     color: var(--wash);
   }
 
   .cell .v {
-    font-size: 24px;
+    font-size: 17px;
     font-weight: 700;
     line-height: 1.15;
     font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
   }
 
   .cell .v:not(.serif) {
-    font-size: 18px;
+    font-size: 16px;
     font-weight: 500;
   }
 
@@ -488,10 +527,10 @@
     display: grid;
     justify-items: center;
     padding: 8px 12px 6px;
-    border: 3px solid var(--seal);
-    border-radius: 6px;
-    color: var(--seal);
-    transform: rotate(-5deg);
+    border: 1px solid var(--we-line);
+    border-radius: 9px;
+    color: var(--we-ink);
+    background: var(--we-glass-hi);
   }
 
   .go-report {
@@ -499,7 +538,7 @@
     border: 1.5px solid var(--ink);
     border-radius: 4px;
     background: var(--paper);
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 700;
     cursor: pointer;
     white-space: nowrap;
@@ -514,15 +553,15 @@
     margin-top: 12px;
     padding: 10px 14px;
     border: 1px solid var(--wash-2);
-    border-left: 3px solid var(--seal);
-    border-radius: 4px;
+    border-left: 1px solid var(--we-line);
+    border-radius: 9px;
     background: var(--paper);
   }
 
   .rule-hit-box .rh-label {
     display: block;
     margin-bottom: 6px;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 700;
     color: var(--ink-2);
   }
@@ -533,7 +572,7 @@
     margin: 0;
     padding: 0;
     list-style: none;
-    font-size: 14px;
+    font-size: 15px;
   }
 
   .rule-hit-box li {
@@ -546,42 +585,28 @@
     padding: 1px 5px;
     border-radius: 3px;
     background: var(--paper-deep);
-    font-size: 13px;
+    font-size: 14px;
   }
 
   .seal .v {
-    font-size: 32px;
+    font-size: 24px;
     font-weight: 900;
     line-height: 1;
   }
 
   .seal .k {
     margin-top: 3px;
-    font-size: 13px;
+    font-size: 14px;
   }
 
   .stamp {
-    --rot: -10deg;
-    position: absolute;
-    right: 130px;
-    top: -6px;
-    display: grid;
-    place-items: center;
-    width: 92px;
-    height: 92px;
-    border: 5px solid var(--seal);
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.88);
-    color: var(--seal);
-    font-size: 62px;
-    font-weight: 900;
-    animation: stamp 0.4s var(--ease-stamp) both;
+    display: none;
   }
 
   .why {
     max-width: 62em;
     margin: 14px 0 0;
-    font-size: 16px;
+    font-size: 17px;
     color: var(--ink-2);
   }
 
@@ -593,22 +618,25 @@
     display: block;
     margin-top: 2px;
     color: var(--wash);
-    font-size: 15px;
+    font-size: 16px;
   }
 
   .crit {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px 22px;
+    gap: 6px;
     margin: 12px 0 0;
     padding: 0;
     list-style: none;
-    font-size: 16px;
+    font-size: 15px;
   }
 
   .crit .mark {
     margin-right: 6px;
-    font-size: 13px;
+    font-size: 14px;
+    padding: 2px 5px;
+    border-radius: 5px;
+    background: var(--we-glass-hi);
   }
 
   .crit .hit {
@@ -625,10 +653,14 @@
 
   .evidence {
     display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr);
-    gap: 24px;
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 1fr);
+    gap: 14px;
     align-items: center;
-    margin-top: 6px;
+    margin-top: 12px;
+    padding: 10px 13px;
+    background: var(--we-glass);
+    border: 1px solid var(--we-line);
+    border-radius: 6px;
   }
 
   .evidence .brushflow {
@@ -638,7 +670,7 @@
   .tl {
     width: 100%;
     border-collapse: collapse;
-    font-size: 15px;
+    font-size: 16px;
   }
 
   .tl caption {
@@ -649,10 +681,17 @@
   }
 
   .tl td {
-    padding: 7px 10px 7px 0;
+    padding: 6px 8px 6px 0;
     border-top: 1px solid var(--hair);
-    white-space: nowrap;
+    white-space: normal;
     font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+    font-size: 14px;
+  }
+
+  .tl :is(.t, .amt, .fmt) {
+    white-space: nowrap;
+    overflow-wrap: normal;
   }
 
   .tl .t {
@@ -680,7 +719,7 @@
 
   .hist h2 {
     margin: 0 0 6px;
-    font-size: 16px;
+    font-size: 17px;
   }
 
   .hist dl {
@@ -688,7 +727,7 @@
     grid-template-columns: 56px 1fr;
     gap: 4px 12px;
     margin: 0;
-    font-size: 15px;
+    font-size: 16px;
   }
 
   .hist .pair {
@@ -712,7 +751,7 @@
 
   .log h2 {
     margin: 0 0 6px;
-    font-size: 16px;
+    font-size: 17px;
   }
 
   .log ol {
@@ -721,7 +760,7 @@
     margin: 0;
     padding: 0;
     list-style: none;
-    font-size: 15px;
+    font-size: 16px;
   }
 
   .log li {
@@ -746,12 +785,12 @@
   }
 
   .log .who {
-    font-size: 14px;
+    font-size: 15px;
     color: var(--ink-2);
   }
 
   .log .ed {
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 700;
     color: var(--seal-deep);
   }
@@ -766,20 +805,19 @@
   /* 판단 막대 */
   .decide {
     display: grid;
-    grid-template-columns: auto 1fr auto;
-    gap: 14px;
+    grid-template-columns: auto minmax(120px, 1fr) auto;
+    gap: 8px;
     align-items: center;
     margin: 0;
-    padding: 12px 32px;
+    padding: 10px 16px;
     border-top: 1px solid var(--wash-2);
     background: var(--paper);
-    box-shadow: 0 -10px 20px -16px rgba(10, 10, 10, 0.22);
   }
 
   .decide.note {
     display: block;
     color: var(--wash);
-    font-size: 15px;
+    font-size: 16px;
   }
 
   .ops {
@@ -790,12 +828,13 @@
   .ops button {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 11px 14px;
-    border: 1.5px solid var(--ink);
-    border-radius: 4px;
-    background: #fff;
-    font-size: 16px;
+    gap: 6px;
+    min-height: 42px;
+    padding: 8px 12px;
+    border: 1px solid var(--we-line-strong);
+    border-radius: 8px;
+    background: var(--paper);
+    font-size: 15px;
     font-weight: 600;
     white-space: nowrap;
     cursor: pointer;
@@ -808,7 +847,7 @@
     height: 20px;
     border: 1px solid currentColor;
     border-radius: 3px;
-    font-size: 13px;
+    font-size: 14px;
   }
 
   .ops button.on {
@@ -818,12 +857,12 @@
 
   .decide textarea {
     width: 100%;
-    min-width: 160px;
+    min-width: 0;
     padding: 8px 10px;
     border: 1.5px solid var(--wash-2);
-    border-radius: 4px;
-    background: #fff;
-    font-size: 15px;
+    border-radius: 8px;
+    background: var(--paper);
+    font-size: 16px;
     resize: none;
   }
 
@@ -833,12 +872,12 @@
   }
 
   .save {
-    padding: 12px 22px;
+    padding: 10px 14px;
     border: 0;
-    border-radius: 4px;
-    background: var(--seal);
-    color: #fff;
-    font-size: 16px;
+    border-radius: 8px;
+    background: var(--we-hi);
+    color: var(--paper);
+    font-size: 15px;
     font-weight: 700;
     white-space: nowrap;
     cursor: pointer;
@@ -847,6 +886,7 @@
   .save:disabled {
     background: var(--wash-2);
     cursor: not-allowed;
+    color: var(--we-sub);
   }
 
   .warn {
@@ -855,7 +895,7 @@
     gap: 8px;
     align-items: center;
     margin: -4px 0 0;
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 600;
     color: var(--seal-deep);
   }
@@ -868,8 +908,18 @@
     height: 20px;
     border: 1.5px solid currentColor;
     border-radius: 3px;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 900;
+  }
+
+  .ju {
+    font-size: 0;
+    border-radius: 50%;
+  }
+
+  .ju::before {
+    content: '!';
+    font-size: 14px;
   }
 
   .find {
@@ -881,10 +931,10 @@
     width: 100%;
     padding: 7px 64px 7px 10px;
     border: 1.5px solid var(--wash-2);
-    border-radius: 4px;
-    background: #fff;
+    border-radius: 8px;
+    background: var(--paper);
     font: inherit;
-    font-size: 15px;
+    font-size: 16px;
   }
 
   .find input:focus {
@@ -917,7 +967,7 @@
     border: 0;
     background: none;
     font: inherit;
-    font-size: 14px;
+    font-size: 15px;
     color: var(--ink-2);
     text-decoration: underline;
     text-underline-offset: 3px;
@@ -931,8 +981,41 @@
 
   .found {
     margin: 6px 0 0;
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 700;
+  }
+
+  @media (max-width: 1300px) {
+    .decide {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .ops {
+      grid-column: 1 / -1;
+      flex-wrap: wrap;
+    }
+  }
+
+  @media (max-width: 1000px) {
+    & {
+      grid-template-columns: 1fr;
+      grid-template-rows: auto auto;
+      overflow: auto;
+      padding: 12px;
+    }
+
+    .side {
+      max-height: 54vh;
+      min-height: 360px;
+    }
+
+    .detail {
+      overflow: visible;
+    }
+
+    .body {
+      overflow: visible;
+    }
   }
 
   @media (max-width: 1280px) {
@@ -941,7 +1024,7 @@
     }
     .ops button {
       padding: 10px 10px;
-      font-size: 15px;
+      font-size: 16px;
     }
   }
 }

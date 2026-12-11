@@ -41,10 +41,12 @@ function buildUnifiedList(
   grouped: boolean,
   query: string,
   reviews: Record<string, Review>,
+  criterion: Criterion | null = null,
 ): UnifiedCase[] {
   let xs = cases
   if (tab === 'todo') xs = xs.filter((c) => !reviews[c.case_id])
   if (tab === 'rule_hit') xs = xs.filter((c) => c.rule_hits.length > 0)
+  if (criterion !== null) xs = xs.filter((c) => c.criteria.includes(criterion))
   const q = query.trim()
   if (q) xs = xs.filter((c) => matchesUnified(c, q))
 
@@ -96,11 +98,12 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
   const [sort, setSort] = useState<Sort>('score')
   const [grouped, setGrouped] = useState(false)
   const [query, setQuery] = useState('')
+  const [criterion, setCriterion] = useState<Criterion | null>(null)
   const searchBox = useRef<HTMLInputElement>(null)
 
   const unifiedList = useMemo(
-    () => (tab === 'out_of_list' ? [] : buildUnifiedList(day.cases, tab, sort, grouped, query, reviews)),
-    [day.cases, tab, sort, grouped, query, reviews],
+    () => (tab === 'out_of_list' ? [] : buildUnifiedList(day.cases, tab, sort, grouped, query, reviews, criterion)),
+    [day.cases, tab, sort, grouped, query, reviews, criterion],
   )
 
   const outOfList = useMemo(() => {
@@ -129,6 +132,14 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
     setQuery(q)
   }
 
+  function changeCriterion(value: string) {
+    const next = value === '' ? null : Number(value) as Criterion
+    setCriterion(next)
+    if (tab === 'out_of_list') return
+    const matches = buildUnifiedList(day.cases, tab, sort, grouped, query, reviews, next)
+    if (!matches.some((entry) => entry.id === selectedId)) setSelectedId(matches[0]?.id ?? null)
+  }
+
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const selectedCase = useMemo(
     () => (tab !== 'out_of_list' ? day.cases.find((c) => c.id === selectedId) ?? null : null),
@@ -141,14 +152,25 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
 
   useLayoutEffect(() => {
     const d = DAYS.find((x) => x.key === dayKey) ?? DAYS[0]
-    setTab('unified')
+    setCriterion(null)
     if (focusCase) {
-      const matched = d.cases.find((c) => c.id === focusCase || c.case_id === focusCase)
+      const rule = d.outOfListRules.find((entry) => entry.id === focusCase)
+      if (rule) {
+        setQuery('')
+        setTab('out_of_list')
+        setSelectedId(rule.id)
+        return
+      }
+      const matched = d.cases.find((entry) => entry.id === focusCase)
+        ?? d.cases.find((entry) => entry.case_id === focusCase)
       if (matched) {
+        setQuery('')
+        setTab('unified')
         setSelectedId(matched.id)
         return
       }
     }
+    setTab('unified')
     const first = buildUnifiedList(d.cases, 'unified', sort, grouped, '', reviews)[0]
     setSelectedId(first?.id ?? null)
   }, [dayKey, focusCase])
@@ -158,7 +180,7 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
     if (nextTab === 'out_of_list') {
       setSelectedId(day.outOfListRules[0]?.id ?? null)
     } else {
-      const nextList = buildUnifiedList(day.cases, nextTab, sort, grouped, query, reviews)
+      const nextList = buildUnifiedList(day.cases, nextTab, sort, grouped, query, reviews, criterion)
       if (!nextList.some((c) => c.id === selectedId)) {
         setSelectedId(nextList[0]?.id ?? null)
       }
@@ -363,12 +385,21 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
               <kbd>/</kbd>
             )}
           </div>
-          {query.trim() && (
+          {(query.trim() || (tab !== 'out_of_list' && criterion !== null)) && (
             <p className="found">
-              「{query.trim()}」 {tab === 'out_of_list' ? outOfList.length : unifiedList.length}건
+              {query.trim() ? '「' + query.trim() + '」 ' : ''}{tab !== 'out_of_list' && criterion !== null ? CRITERIA[criterion] + ' · ' : ''}{tab === 'out_of_list' ? outOfList.length : unifiedList.length}건
             </p>
           )}
           <div className="opts">
+            {tab !== 'out_of_list' && (
+              <label>
+                의심 유형
+                <select value={criterion ?? ''} onChange={(event) => changeCriterion(event.target.value)}>
+                  <option value="">전체 유형</option>
+                  {Object.entries(CRITERIA).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                </select>
+              </label>
+            )}
             <label>
               정렬
               <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>

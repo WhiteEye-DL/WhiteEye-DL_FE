@@ -1,3 +1,4 @@
+import lawCitationSources from './lawCitationSources.json'
 import { AI_RECOMMENDATIONS, CRITERIA, DAYS, OPINIONS } from './sample'
 import type {
   CaseFacts,
@@ -28,30 +29,17 @@ export const LAW_KB_META: Record<
     url?: string
   }
 > = {
-  'FTRA_Act-제4조-1': {
-    kind: 'domestic_law',
-    law_name: '특정 금융거래정보의 보고 및 이용 등에 관한 법률(특금법)',
-    effective_date: '2026-10-02',
-    title: '제4조(불법재산 등으로 의심되는 거래의 보고 등)',
-    excerpt:
-      '① 금융회사등은 다음 각 호의 어느 하나에 해당하는 경우에는 대통령령으로 정하는 바에 따라 지체 없이 그 사실을 금융정보분석원장에게 보고하여야 한다.\n1. 금융거래등과 관련하여 수수(授受)한 재산이 불법재산이라고 의심되는 합당한 근거가 있는 경우\n2. 금융거래등의 상대방이 「금융실명거래 및 비밀보장에 관한 법률」 제3조제3항을 위반하여 불법적인 금융거래등을 하는 등 자금세탁행위나 공중협박자금조달행위를 하고 있다고 의심되는 합당한 근거가 있는 경우',
-  },
-  'FTRA_Rep-제3조-1': {
-    kind: 'domestic_law',
-    law_name: '특정 금융거래정보 보고 및 감독규정',
-    effective_date: '2026-10-02',
-    title: '제3조(의심되는 거래의 보고시기)',
-    excerpt:
-      '법 제4조제1항 및 제4조의2제2항의 규정에 의한 보고를 함에 있어서 금융회사등은 자신이 취급하는 금융거래등에 대하여 법 제5조제1항제1호 및 영 제9조의 규정에 의하여 보고업무를 담당할 자로 임명된 자(이하 "보고책임자"라 한다)가 자체적으로 파악한 내용 또는 그 임직원으로부터 보고된 내용과 자체적으로 파악한 관련자료등을 종합적으로 검토한 후 법 제4조제1항 및 제4조의2제2항의 규정에 의하여 금융정보분석원장에게 보고하는 금융거래등(이하 "의심되는 거래 보고대상 금융거래등"이라 한다)으로 결정한 날로부터 3영업일 이내에 보고하여야 한다.',
-  },
-  'AML_CFT-제82조-1': {
-    kind: 'domestic_law',
-    law_name: '자금세탁방지 업무규정',
-    effective_date: '2026-01-22',
-    title: '제82조(내부보고체제)',
-    excerpt:
-      '보고 여부 검토자 또는 보고책임자는 당해 의심거래의 보고서 작성자가 될 수 없다.',
-  },
+  ...Object.fromEntries(lawCitationSources.map((source) => {
+    const title = source.article + '(' + source.title + ')'
+    const body = source.text.slice(source.text.indexOf(title) + title.length).trimStart()
+    return [source.id, {
+      kind: 'domestic_law',
+      law_name: source.law,
+      effective_date: source.effective,
+      title,
+      excerpt: body.split('\n').slice(0, source.lines).join('\n'),
+    }] as const
+  })),
   FFIEC_APPX_F: {
     kind: 'foreign_ref',
     law_name: 'FFIEC BSA/AML Examination Manual — Appendix F',
@@ -231,7 +219,7 @@ export function caseFactsFor(dayKey: string, c: UnifiedCase): CaseFacts {
     return EXAMPLE_CASE_FACTS_TX100
   }
   const txTime = minuteToIso(dayKey, c.candidate.minute)
-  // 3번 수정: 대상 거래 이전(e.minute < c.candidate.minute) 거래만 집계 및 심사 기준 근거에 포함 (같은 분 제외)
+  // 대상 거래 이전(e.minute < c.candidate.minute) 거래만 집계 및 심사 기준 근거에 포함 (같은 분 제외)
   const priorEvidence = c.evidence.filter((e) => e.minute < c.candidate.minute)
   const inSum = priorEvidence.filter((e) => e.to === c.candidate.from).reduce((s, e) => s + e.usd, 0)
   const outSum =
@@ -558,7 +546,6 @@ export function filterValidatedAssist(
   const visibleInferences = opinion.inferences.filter((_, idx) => !isErrorAt(issues, 'inferences', idx))
   const visibleCriteria = opinion.criteria.filter((_, idx) => !isErrorAt(issues, 'criteria', idx))
   const visibleCitations = opinion.citations.filter((_, idx) => !isErrorAt(issues, 'citations', idx))
-  // 6번 수정: missing_info · additional_checks 역시 severity=error 문장 숨김 처리
   const visibleMissingInfo = opinion.missing_info.filter((_, idx) => !isErrorAt(issues, 'missing_info', idx))
   const visibleAdditionalChecks = opinion.additional_checks.filter((_, idx) => !isErrorAt(issues, 'additional_checks', idx))
 

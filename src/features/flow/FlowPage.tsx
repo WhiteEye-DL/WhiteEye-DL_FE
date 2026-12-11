@@ -1,0 +1,158 @@
+import { useMemo, useState } from 'react'
+import { Brand } from '../../app/Brand'
+import HourChart from '../../components/HourChart'
+import { DAYS, SPEEDS, hhmm, processedUntil, usd } from '../../data/sample'
+import { useReviewLog } from '../../store/reviews'
+import { Glass } from '../../ui/Glass'
+import { FlowOverview } from './FlowOverview'
+import { TransactionPreview } from './TransactionPreview'
+import { toReplayRow, toReviewView } from './replayRows'
+import type { useFlowReplay } from './useFlowReplay'
+import styles from './FlowPage.module.css'
+
+export function FlowPage({ onOpenReview, controls }: {
+  onOpenReview: (day: string, entryId: string | null) => void
+  controls: ReturnType<typeof useFlowReplay>
+}) {
+  const { day, minute, speed, closed, running, alerts, acknowledgeAlert, loadDay, restart, setSpeed, setPlaying } = controls
+  const [presenting, setPresenting] = useState(false)
+  const [previewId, setPreviewId] = useState<string | null>(null)
+  const reviews = useReviewLog()
+
+  const caseEvents = useMemo(() => day.cases.map((entry) => ({
+    id: entry.id,
+    minute: entry.candidate.minute,
+    amount: entry.candidate.usd,
+    text: entry.headline,
+    ruleIds: entry.rule_hits.map(({ rule_id }) => rule_id).join(', '),
+  })), [day])
+  const outsideEvents = useMemo(() => day.outOfListRules.map((entry) => ({
+    id: entry.id,
+    minute: entry.minute,
+    amount: entry.txn.usd,
+    text: entry.rule_hits.map(({ reason_text }) => reason_text).join(' · '),
+    ruleIds: entry.rule_hits.map(({ rule_id }) => rule_id).join(', '),
+  })), [day])
+  const recent = [...caseEvents, ...outsideEvents]
+    .filter((entry) => entry.minute <= minute).sort((a, b) => b.minute - a.minute).slice(0, 60)
+
+  const { savedOpinions, reviewed } = useMemo(() => {
+    const reviewed = new Set<string>()
+    const cases = new Map(day.cases.map((entry) => [entry.case_id, toReplayRow(entry, day.key)]))
+    let savedOpinions = 0
+    for (const [caseId, history] of Object.entries(reviews)) {
+      const row = cases.get(caseId)
+      if (!row) continue
+      const count = history.filter((review) => toReviewView(review, row) !== null).length
+      if (count) reviewed.add(caseId)
+      savedOpinions += count
+    }
+    return { reviewed, savedOpinions }
+  }, [day, reviews])
+
+  const seconds = Math.min(59, Math.floor((minute - Math.floor(minute)) * 60))
+  const clock = hhmm(minute) + ':' + String(seconds).padStart(2, '0')
+  const replay = {
+    day: day.key, dayLabel: day.label, minute, speed, playing: running,
+    processed: processedUntil(minute), cases: day.cases, outOfListRules: day.outOfListRules,
+  }
+  const nextAlert = alerts[0]
+  const alertIds = useMemo(() => new Set(alerts.map((alert) => alert.id)), [alerts])
+  const preview = day.cases.find((entry) => entry.id === previewId && entry.candidate.minute <= minute)
+
+  function pick(id: string) {
+    if (day.cases.some((entry) => entry.id === id && entry.candidate.minute <= minute)) setPreviewId(id)
+    else onOpenReview(day.key, id)
+  }
+
+  return (
+    <>
+      <header className={styles.topbar}>
+        <div className={styles.heading}>
+          <Brand />
+          <h1>거래 흐름</h1>
+          <label className={styles.date}>
+            <select aria-label="재생할 날" value={day.key} onChange={(event) => {
+              setPreviewId(null)
+              loadDay(event.target.value)
+            }}>
+              {DAYS.map((entry) => <option key={entry.key} value={entry.key}>{entry.key} 재생</option>)}
+            </select>
+          </label>
+        </div>
+        <div className={styles.actions}>
+          <time className={styles.clock} aria-label={'재생 시각 ' + clock}>{clock}</time>
+          <span className={styles.status} data-playing={running}>{closed ? '재생 완료' : running ? '재생 중' : '일시정지'}</span>
+          <button className={styles.play} disabled={closed} onClick={() => setPlaying((value) => !value)}>
+            {running ? '일시정지' : '재생'}
+          </button>
+        </div>
+      </header>
+      <div className={styles.content}>
+        <div className={styles.toolbar}>
+          <span className={styles.queueNote}>
+            과거 거래 재생 시연 · {closed ? '상위 K(' + day.k + ') 확정' : '잠정 목록 · 24시 마감'}
+          </span>
+          <div className={styles.tools}>
+            <div className={styles.speeds} role="radiogroup" aria-label="재생 속도">
+              {SPEEDS.map((entry) => (
+                <button key={entry.value} type="button" role="radio" aria-checked={speed === entry.value} onClick={() => setSpeed(entry.value)}>
+                  {entry.label}
+                </button>
+              ))}
+            </div>
+            <button type="button" onClick={() => restart(0)}>처음부터</button>
+            <button type="button" aria-pressed={presenting} onClick={() => setPresenting((value) => !value)}>
+              {presenting ? '평소 화면으로' : '발표 모드'}
+            </button>
+            {closed && <button className={styles.play} onClick={() => onOpenReview(day.key, null)}>오늘 검토 시작</button>}
+          </div>
+        </div>
+        <FlowOverview replay={replay} savedOpinions={savedOpinions} reviewed={reviewed} alertIds={alertIds} presenting={presenting}
+          onOpenCase={pick}
+          chart={<HourChart aiLabel="AI만 찾은 거래" ruleMinutes={[...caseEvents.filter((entry) => entry.ruleIds), ...outsideEvents].map((entry) => entry.minute)}
+            aiMinutes={caseEvents.filter((entry) => !entry.ruleIds).map((entry) => entry.minute)} now={minute} />}
+          feed={(
+            <Glass title="들어온 경보" detail="최근 순서">
+              {recent.length > 0 ? (
+                <div className={styles.feedTable}>
+                  <table className={styles.recent} aria-label="들어온 경보">
+                    <thead><tr><th scope="col">시각</th><th scope="col">거래 내역</th><th scope="col">금액</th></tr></thead>
+                    <tbody>
+                      {recent.map((entry) => (
+                        <tr key={entry.id}>
+                          <td>{hhmm(entry.minute)}</td>
+                          <td className={styles.detailCell}>
+                            <button type="button" className={styles.caseLink} onClick={() => pick(entry.id)}>
+                              {entry.text || '거래 열기'}
+                            </button>
+                            {entry.ruleIds && <small className={styles.feedRules}>{entry.ruleIds}</small>}
+                          </td>
+                          <td>{usd(entry.amount)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : <p className={styles.empty}>아직 들어온 경보가 없습니다.</p>}
+            </Glass>
+          )} />
+      </div>
+      {nextAlert && (
+        <div className={styles.arrival} data-risk={alerts.some((alert) => alert.aiOnly)}>
+          <div role="status">
+            <strong>새 검토 경보 {alerts.length}건</strong>
+            <span>{hhmm(nextAlert.minute)} · {usd(nextAlert.amount)} · {nextAlert.aiOnly ? 'AI만 찾은 거래' : '모의 규칙 적중'}</span>
+          </div>
+          <button type="button" className={styles.arrivalClose} aria-label="새 경보 알림 닫기" onClick={() => acknowledgeAlert()}>×</button>
+          <button type="button" className={styles.arrivalAction} onClick={() => {
+            acknowledgeAlert(nextAlert.id)
+            onOpenReview(day.key, nextAlert.id)
+          }}>바로 검토</button>
+        </div>
+      )}
+      {preview && <TransactionPreview entry={preview} onClose={() => setPreviewId(null)}
+        onOpenReview={() => { setPreviewId(null); onOpenReview(day.key, preview.id) }} />}
+    </>
+  )
+}
