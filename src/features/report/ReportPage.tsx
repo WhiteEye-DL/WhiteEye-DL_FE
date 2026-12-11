@@ -1,0 +1,309 @@
+import { useEffect, useMemo, useState } from 'react'
+import type { FormEvent } from 'react'
+import {
+  EXAMPLE_CASE_FACTS_TX100,
+  FEATURED_CASES,
+  buildReportDraftV1,
+  buildReviewAssistScenario,
+  caseFactsFor,
+  filterValidatedAssist,
+  findUnifiedCase,
+  opinionLabel,
+  reviewOpinionFor,
+  type ValidationScenario,
+} from '../../data/reviewReports'
+import { DAYS } from '../../data/sample'
+import { createInitialDraft, saveNextReportVersion, useReportHistory } from '../../store/reports'
+import { record, useReviewLog } from '../../store/reviews'
+import type { Opinion, ReportDraft, ReportVersionStatus } from '../../types'
+import { AssistPanel } from './AssistPanel'
+import { CaseFactsPanel } from './CaseFactsPanel'
+import { DecisionPanel } from './DecisionPanel'
+import { ReportDraftPanel } from './ReportDraftPanel'
+import styles from './ReportPage.module.css'
+
+const SCENARIO_OPTIONS: { key: ValidationScenario; label: string }[] = [
+  { key: 'ready', label: '정상 검증 (ready)' },
+  { key: 'partial_error', label: '일부 문장 실패 (숨김+경고)' },
+  { key: 'all_failed', label: '전체 실패 (템플릿 대체)' },
+  { key: 'failed', label: '생성 실패 (재시도)' },
+  { key: 'pending', label: '생성 중 (pending)' },
+]
+
+/**
+ * 심사 · 보고 화면. 옛 views/ReportReview를 패널 네 개로 나눠 옮겼다.
+ * 상태와 저장 규칙(data · store 호출)은 그대로 두고 화면만 새 테마로 바꿨다.
+ */
+export function ReportPage({ focusCaseId, onBackToDesk }: {
+  focusCaseId: string | null
+  onBackToDesk: (dayKey: string, caseId: string) => void
+}) {
+  const defaultCaseId = EXAMPLE_CASE_FACTS_TX100.case_id
+  const [selectedCaseId, setSelectedCaseId] = useState<string>(focusCaseId || defaultCaseId)
+
+  useEffect(() => {
+    if (focusCaseId) setSelectedCaseId(focusCaseId)
+  }, [focusCaseId])
+
+  const caseEntry = useMemo(
+    () => findUnifiedCase(selectedCaseId) ?? FEATURED_CASES[0],
+    [selectedCaseId],
+  )
+  const dayKey = caseEntry.dayKey
+  const unifiedCase = caseEntry.item
+
+  const caseFacts = useMemo(() => caseFactsFor(dayKey, unifiedCase), [dayKey, unifiedCase])
+  const baseOpinion = useMemo(() => reviewOpinionFor(caseFacts, unifiedCase), [caseFacts, unifiedCase])
+
+  // D-I6 검증 시나리오 상태
+  const [scenario, setScenario] = useState<ValidationScenario>('ready')
+  const [showErrorDetails, setShowErrorDetails] = useState(false)
+
+  useEffect(() => {
+    setShowErrorDetails(false)
+  }, [selectedCaseId, scenario])
+
+  const assistResponse = useMemo(
+    () => buildReviewAssistScenario(caseFacts, baseOpinion, scenario),
+    [caseFacts, baseOpinion, scenario],
+  )
+
+  const filtered = useMemo(
+    () =>
+      assistResponse.ai_assist
+        ? filterValidatedAssist(caseFacts, assistResponse.ai_assist, assistResponse.validation)
+        : null,
+    [caseFacts, assistResponse],
+  )
+
+  // D-I4: 담당자 결정(opinion) — AI 권고와 이름·화면·상태 완전 분리 (미리 채우지 않음)
+  // 의견 작성자(opinionAuthorName)와 보고서 검토자(reviewerName) 입력 분리
+  const reviewLog = useReviewLog()
+  const savedHistory = reviewLog[caseFacts.case_id] ?? []
+  const savedReview = savedHistory[savedHistory.length - 1]
+
+  const [opinionInput, setOpinionInput] = useState<Opinion | null>(savedReview?.opinion ?? null)
+  const [reasonInput, setReasonInput] = useState<string>(savedReview?.reason ?? '')
+  const [opinionAuthorName, setOpinionAuthorName] = useState<string>('김성진 (의견 작성자)')
+  const [reviewerName, setReviewerName] = useState<string>('이성진 (검토자)')
+  const [opinionSavedMsg, setOpinionSavedMsg] = useState<string | null>(null)
+
+  useEffect(() => {
+    const latestRev = (reviewLog[caseFacts.case_id] ?? []).slice(-1)[0]
+    setOpinionInput(latestRev?.opinion ?? null)
+    setReasonInput(latestRev?.reason ?? '')
+    setOpinionSavedMsg(null)
+  }, [caseFacts.case_id, reviewLog])
+
+  function handleSaveOpinion(e: FormEvent) {
+    e.preventDefault()
+    if (!opinionInput || !reasonInput.trim()) return
+    record(caseFacts.case_id, opinionInput, reasonInput.trim(), opinionAuthorName.trim() || '담당자')
+    setOpinionSavedMsg('담당자 결정이 저장되었습니다.')
+  }
+
+  // D-I5: 보고서 초안 & 버전 히스토리
+  const reportHistoryMap = useReportHistory()
+  const versions = reportHistoryMap[caseFacts.case_id] ?? []
+  const latestDraft = versions[versions.length - 1] ?? null
+
+  const [viewingVersion, setViewingVersion] = useState<number | null>(null)
+  const [narrativeEdit, setNarrativeEdit] = useState('')
+  const [reviewerNoteEdit, setReviewerNoteEdit] = useState('')
+  const [nextStatus, setNextStatus] = useState<Exclude<ReportVersionStatus, 'draft'>>('reviewed')
+  const reviewPreservesNarrative = nextStatus === 'reviewed'
+  const editedNarrativeNeedsRevision = reviewPreservesNarrative && latestDraft !== null &&
+    narrativeEdit.trim() !== latestDraft.sections['5_suspicion_basis'].narrative.trim()
+  const [reportError, setReportError] = useState<string | null>(null)
+  const [reportSuccess, setReportSuccess] = useState<string | null>(null)
+
+  const previewDraft = useMemo(() => {
+    if (!assistResponse.ai_assist || !filtered) return null
+    const placeholderReview = savedReview ?? {
+      caseId: caseFacts.case_id,
+      opinion: 'investigate' as Opinion,
+      reason: '미리보기',
+      by: '미지정',
+      savedAt: new Date().toISOString(),
+    }
+    const base = buildReportDraftV1({
+      facts: caseFacts,
+      assist: assistResponse.ai_assist,
+      filtered,
+      validation: assistResponse.validation,
+      review: placeholderReview,
+    })
+    if (!savedReview) {
+      base.sections['5_suspicion_basis'].reviewer_opinion = null
+    }
+    return base
+  }, [assistResponse, filtered, caseFacts, savedReview])
+
+  const activeDraft: ReportDraft | null = useMemo(() => {
+    if (versions.length === 0) return previewDraft
+    if (viewingVersion !== null) {
+      return versions.find((v) => v.version === viewingVersion) ?? latestDraft
+    }
+    return latestDraft
+  }, [versions, viewingVersion, latestDraft, previewDraft])
+
+  useEffect(() => {
+    setViewingVersion(null)
+    setReportError(null)
+    setReportSuccess(null)
+  }, [caseFacts.case_id])
+
+  useEffect(() => {
+    if (latestDraft) {
+      setNarrativeEdit(latestDraft.sections['5_suspicion_basis'].narrative)
+      setReviewerNoteEdit(latestDraft.sections['6_analysis_notes'].reviewer_note ?? '')
+    } else if (previewDraft) {
+      setNarrativeEdit(previewDraft.sections['5_suspicion_basis'].narrative)
+      setReviewerNoteEdit('')
+    }
+  }, [latestDraft?.version, previewDraft?.sections['5_suspicion_basis'].narrative])
+
+  function handleCreateV1() {
+    setReportError(null)
+    setReportSuccess(null)
+    if (!savedReview) {
+      setReportError('담당자 결정(opinion)이 없는 거래는 보고서 초안을 생성할 수 없습니다 (BE 409 규칙).')
+      return
+    }
+    if (!assistResponse.ai_assist || !filtered) {
+      setReportError('심사 의견 생성이 완료된 뒤 초안 v1을 발행할 수 있습니다.')
+      return
+    }
+    const v1 = buildReportDraftV1({
+      facts: caseFacts,
+      assist: assistResponse.ai_assist,
+      filtered,
+      validation: assistResponse.validation,
+      review: savedReview,
+    })
+    const res = createInitialDraft(v1)
+    if (!res.ok) {
+      setReportError(res.error)
+      return
+    }
+    setViewingVersion(1)
+    setReportSuccess('보고서 초안 v1 (작성자: AI)을 생성했습니다.')
+  }
+
+  function handleSaveNextVersion(e: FormEvent) {
+    e.preventDefault()
+    setReportError(null)
+    setReportSuccess(null)
+    if (!latestDraft) return
+    if (editedNarrativeNeedsRevision) {
+      setReportError('변경한 서술은 수정본으로 먼저 저장해 주세요.')
+      return
+    }
+    const res = saveNextReportVersion({
+      caseId: caseFacts.case_id,
+      reviewer: reviewerName,
+      editor: reviewerName,
+      status: nextStatus,
+      narrative: narrativeEdit.trim() || latestDraft.sections['5_suspicion_basis'].narrative,
+      reviewerNote: reviewerNoteEdit,
+      reviewerOpinion: savedReview
+        ? {
+            opinion: savedReview.opinion,
+            label: opinionLabel(savedReview.opinion),
+            reason: savedReview.reason,
+            by: savedReview.by,
+            saved_at: savedReview.savedAt,
+          }
+        : latestDraft.sections['5_suspicion_basis'].reviewer_opinion,
+    })
+    if (!res.ok) {
+      setReportError(res.error)
+      return
+    }
+    setViewingVersion(res.draft.version)
+    setReportSuccess(
+      res.draft.status === 'reviewed'
+        ? `보고서 v${res.draft.version} (검토자: ${res.draft.reviewer}) 검토 완료 저장되었습니다.`
+        : `보고서 v${res.draft.version} (편집자: ${res.draft.author}) 수정본이 저장되었습니다.`,
+    )
+  }
+
+  return (
+    <section className={styles.page}>
+      <div className={styles.toolbar}>
+        <label className={styles.picker}>
+          <span>검토 케이스</span>
+          <select value={caseFacts.case_id} onChange={(e) => setSelectedCaseId(e.target.value)}>
+            {FEATURED_CASES.map((fc) => (
+              <option key={fc.item.case_id} value={fc.item.case_id}>
+                [{fc.dayLabel}] #{fc.item.rank_in_day} {fc.item.name} ({fc.item.case_id})
+              </option>
+            ))}
+            {!FEATURED_CASES.some((fc) => fc.item.case_id === caseFacts.case_id) && (
+              <option value={caseFacts.case_id}>
+                [{DAYS.find((d) => d.key === dayKey)?.label}] #{unifiedCase.rank_in_day} {unifiedCase.name} ({caseFacts.case_id})
+              </option>
+            )}
+          </select>
+        </label>
+
+        <div className={styles.scenarios} role="group" aria-label="D-I6 검증 상태 시뮬레이션">
+          <span className={styles.label}>검증 상태 확인 (D-I6)</span>
+          {SCENARIO_OPTIONS.map((opt) => (
+            <button key={opt.key} type="button" aria-pressed={scenario === opt.key} onClick={() => setScenario(opt.key)}>
+              {opt.label}
+            </button>
+          ))}
+        </div>
+
+        <button type="button" className={styles.button} onClick={() => onBackToDesk(dayKey, unifiedCase.id)}>
+          ← 오늘 검토로 돌아가기
+        </button>
+      </div>
+
+      <div className={styles.grid}>
+        <div className={styles.column}>
+          <CaseFactsPanel facts={caseFacts} />
+          <AssistPanel response={assistResponse} filtered={filtered} showErrorDetails={showErrorDetails}
+            onToggleErrors={() => setShowErrorDetails((v) => !v)} onRetry={() => setScenario('ready')} />
+          <DecisionPanel
+            recommendation={assistResponse.ai_assist?.ai_recommendation ?? null}
+            savedReview={savedReview}
+            author={opinionAuthorName}
+            opinion={opinionInput}
+            reason={reasonInput}
+            savedMessage={opinionSavedMsg}
+            onAuthor={setOpinionAuthorName}
+            onOpinion={setOpinionInput}
+            onReason={setReasonInput}
+            onSubmit={handleSaveOpinion}
+          />
+        </div>
+        <div className={styles.column}>
+          <ReportDraftPanel
+            versions={versions}
+            activeDraft={activeDraft}
+            latestDraft={latestDraft}
+            viewingVersion={viewingVersion}
+            canCreate={!!assistResponse.ai_assist}
+            error={reportError}
+            success={reportSuccess}
+            reviewerName={reviewerName}
+            nextStatus={nextStatus}
+            narrative={narrativeEdit}
+            reviewerNote={reviewerNoteEdit}
+            narrativeLocked={reviewPreservesNarrative}
+            narrativeNeedsRevision={editedNarrativeNeedsRevision}
+            onCreate={handleCreateV1}
+            onView={setViewingVersion}
+            onReviewerName={setReviewerName}
+            onNextStatus={setNextStatus}
+            onNarrative={setNarrativeEdit}
+            onReviewerNote={setReviewerNoteEdit}
+            onSubmit={handleSaveNextVersion}
+          />
+        </div>
+      </div>
+    </section>
+  )
+}

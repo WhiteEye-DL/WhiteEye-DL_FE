@@ -1,0 +1,160 @@
+import { LAW_KB_META, type FilteredAssistView } from '../../data/reviewReports'
+import type { ReviewAssistResponse } from '../../types'
+import { Glass } from '../../ui/Glass'
+import styles from './ReportPage.module.css'
+
+/** RAG 심사 의견 보조: 사실 · 추론 · 출처 분리, 검증 실패 문장 숨김 · 템플릿 대체 (D-I6 · D-I7) */
+export function AssistPanel({ response, filtered, showErrorDetails, onToggleErrors, onRetry }: {
+  response: ReviewAssistResponse
+  filtered: FilteredAssistView | null
+  showErrorDetails: boolean
+  onToggleErrors: () => void
+  onRetry: () => void
+}) {
+  const assist = response.ai_assist
+  const domestic = filtered?.visibleCitations.filter((c) => LAW_KB_META[c.doc_id]?.kind === 'domestic_law') ?? []
+  const foreign = filtered?.visibleCitations.filter((c) => LAW_KB_META[c.doc_id]?.kind !== 'domestic_law') ?? []
+
+  return (
+    <Glass title="RAG 심사 의견 보조"
+      detail={assist ? `생성기: ${assist.generator.mode} / ${assist.generator.prompt_version}` : undefined}>
+      {response.status === 'pending' && (
+        <div className={styles.stateBox} role="status">
+          <p>심사 의견과 근거를 생성하고 검증하는 중입니다...</p>
+        </div>
+      )}
+
+      {response.status === 'failed' && (
+        <div className={styles.stateBox} data-tone="risk" role="alert">
+          <p><b>생성 실패:</b> {response.validation.issues[0]?.message ?? '심사 의견을 불러오지 못했습니다.'}</p>
+          <button type="button" className={styles.button} onClick={onRetry}>다시 시도</button>
+        </div>
+      )}
+
+      {filtered && assist && (
+        <>
+          {filtered.hiddenErrors.length > 0 && (
+            <div className={styles.banner} role="alert">
+              <div className={styles.bannerTop}>
+                <strong>
+                  ⚠ 검증 오류 {filtered.hiddenErrors.length}건 감지 — 실패한 문장은 기본 숨김 처리되었습니다 (D-I6)
+                </strong>
+                <button type="button" className={styles.button} onClick={onToggleErrors}>
+                  {showErrorDetails ? '오류 상세 접기' : '오류 내역 보기'}
+                </button>
+              </div>
+              {showErrorDetails && (
+                <ul className={styles.errList}>
+                  {filtered.hiddenErrors.map((iss, idx) => (
+                    <li key={idx}><code>{iss.where}</code> · <code>{iss.code}</code>: {iss.message}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+          {filtered.usedTemplateFallback && (
+            <p className={styles.fallback} role="note">
+              사실 문장이 전부 검증에 실패하여 <b>CaseFacts 기반 기본 템플릿 문장</b>으로 자동 대체했습니다.
+            </p>
+          )}
+
+          <div className={styles.split}>
+            <section className={styles.block} aria-label="사실 문장">
+              <h3 className={styles.subhead}>
+                사실 (Facts)
+                {filtered.usedTemplateFallback && <span className={styles.tplBadge}>기본 템플릿 대체됨</span>}
+              </h3>
+              <ul className={styles.sentences}>
+                {filtered.visibleFacts.map((f, i) => (
+                  <li key={i}>
+                    <p>{f.text}</p>
+                    <div className={styles.refs}>{f.refs.map((r) => <code key={r}>{r}</code>)}</div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            <section className={styles.block} aria-label="추론 및 해석">
+              <h3 className={styles.subhead}>추론 · 해석 (Inferences · 단정 금지)</h3>
+              {filtered.visibleInferences.length > 0 ? (
+                <ul className={styles.sentences}>
+                  {filtered.visibleInferences.map((inf, i) => (
+                    <li key={i}>
+                      <p>{inf.text}</p>
+                      <div className={styles.refs}>{inf.basis_refs.map((r) => <code key={r}>{r}</code>)}</div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className={styles.muted}>검증을 통과한 추론 문장이 없어 숨김 처리되었습니다.</p>
+              )}
+            </section>
+          </div>
+
+          <h3 className={styles.subhead}>관련 근거 및 참고 출처 (D-I7)</h3>
+          <div className={styles.split}>
+            <section className={styles.block}>
+              <h4>국내 법령 (지식베이스 조각)</h4>
+              {domestic.length > 0 ? (
+                <ul className={styles.citations}>
+                  {domestic.map((c) => {
+                    const kb = LAW_KB_META[c.doc_id]
+                    return (
+                      <li key={c.doc_id}>
+                        <div className={styles.citTop}>
+                          <code>{c.doc_id}</code>
+                          {c.article && <span className={styles.article}>{c.article}</span>}
+                          <span className={styles.note}>{c.purpose}</span>
+                        </div>
+                        {kb && (
+                          <p className={styles.kbMeta}>
+                            {kb.law_name} · {kb.title}{kb.effective_date && ` (시행 ${kb.effective_date})`}
+                          </p>
+                        )}
+                      </li>
+                    )
+                  })}
+                </ul>
+              ) : (
+                <p className={styles.muted}>표시할 국내 법령 인용이 없습니다.</p>
+              )}
+            </section>
+
+            <section className={styles.block} data-tone="dim">
+              <h4>해외 참고 자료 (법적 근거 아님)</h4>
+              {foreign.length > 0 ? (
+                <ul className={styles.citations}>
+                  {foreign.map((c) => {
+                    const kb = LAW_KB_META[c.doc_id]
+                    return (
+                      <li key={c.doc_id}>
+                        <div className={styles.citTop}>
+                          <code>{c.doc_id}</code>
+                          <span className={styles.note}>{c.purpose}</span>
+                        </div>
+                        {kb && <p className={styles.kbMeta}>{kb.law_name} (요약 · 참고 링크)</p>}
+                      </li>
+                    )
+                  })}
+                </ul>
+              ) : (
+                <p className={styles.muted}>해외 참고 자료 없음.</p>
+              )}
+            </section>
+          </div>
+
+          <div className={styles.split}>
+            <section className={styles.block}>
+              <h4>확인하지 못한 정보 (missing_info)</h4>
+              <ul className={styles.plain}>{filtered.visibleMissingInfo.map((m, i) => <li key={i}>{m}</li>)}</ul>
+            </section>
+            <section className={styles.block}>
+              <h4>추가 확인 사항 (additional_checks)</h4>
+              <ul className={styles.plain}>{filtered.visibleAdditionalChecks.map((a, i) => <li key={i}>{a}</li>)}</ul>
+            </section>
+          </div>
+        </>
+      )}
+    </Glass>
+  )
+}

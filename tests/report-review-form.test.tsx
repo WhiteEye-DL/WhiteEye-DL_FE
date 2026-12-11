@@ -5,7 +5,7 @@ import { afterEach, expect, it } from 'vitest'
 import { buildReportDraftV1, caseFactsFor, EXAMPLE_REVIEW_OPINION_TX100, filterValidatedAssist } from '../src/data/reviewReports'
 import { DAYS } from '../src/data/sample'
 import { createInitialDraft } from '../src/store/reports'
-import ReportReview from '../src/views/ReportReview'
+import { ReportPage } from '../src/features/report/ReportPage'
 
 afterEach(cleanup)
 
@@ -23,7 +23,7 @@ it('검토 완료가 수정한 서술을 버리지 않도록 먼저 수정본 �
     },
   })
   expect(createInitialDraft(draft).ok).toBe(true)
-  render(<ReportReview focusCaseId={entry.case_id} onBackToDesk={() => {}} />)
+  render(<ReportPage focusCaseId={entry.case_id} onBackToDesk={() => {}} />)
 
   const editor = screen.getByRole('textbox', { name: /의심 근거 서술 보완/ }) as HTMLTextAreaElement
   const form = editor.closest('form')!
