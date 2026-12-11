@@ -12,6 +12,7 @@ const icons = {
   flow: 'M3 12h4l3-7 4 14 3-7h4',
   today: 'M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Zm2 8 2 2 4-4',
   report: 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6m-6 4h4',
+  compare: 'M3 5h7v14H3zM14 5h7v14h-7M14 9h7m-7 5h4',
   ops: 'M4 19V9m6 10V5m6 14v-7m6 7H2',
   compliance: 'M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z',
 }
@@ -20,6 +21,7 @@ const labels: Record<Screen, string> = {
   flow: '거래 흐름',
   today: '오늘 검토',
   report: '심사·보고',
+  compare: '사례 비교',
   ops: '운영 상태',
 }
 
@@ -68,7 +70,7 @@ export function Shell({ screen, reviewDay, children }: { screen: Screen; reviewD
         <nav id="workspace-nav" aria-label="업무 메뉴" className={styles.nav}
           onFocus={() => setFocused(true)}
           onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false) }}>
-          {(['flow', 'today', 'report', 'ops'] as const).map(screenLink)}
+          {(['flow', 'today', 'report', 'compare', 'ops'] as const).map(screenLink)}
           {grafanaUrl && (
             <a className={styles.link} href={grafanaUrl} target="_blank" rel="noreferrer">
               <Icon name="compliance" /><span>준법감시 ↗</span>

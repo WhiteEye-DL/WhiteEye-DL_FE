@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Shell } from './app/Shell'
 import { screenHref, useHashRoute } from './app/useHashRoute'
 import { DAYS } from './data/sample'
+import { ComparePage } from './features/compare/ComparePage'
 import { OpsPage } from './features/ops/OpsPage'
 import { FlowPage } from './features/flow/FlowPage'
 import { useFlowReplay } from './features/flow/useFlowReplay'
@@ -37,6 +38,7 @@ export default function App() {
         <ReviewDesk key={dayKey} dayKey={dayKey} focusCase={focusId} onOpenReportReview={openReportReview} />
       )}
       {screen === 'report' && <ReportPage key={caseId} focusCaseId={caseId} onBackToDesk={openReview} />}
+      {screen === 'compare' && <ComparePage />}
       {screen === 'ops' && <OpsPage />}
     </Shell>
   )

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-export const screens = ['flow', 'today', 'report', 'ops'] as const
+export const screens = ['flow', 'today', 'report', 'compare', 'ops'] as const
 export type Screen = (typeof screens)[number]
 
 function subscribe(listener: () => void) {
