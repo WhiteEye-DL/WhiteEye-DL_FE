@@ -5,7 +5,7 @@ import { DAYS } from './data/sample'
 import { OpsPage } from './features/ops/OpsPage'
 import { FlowPage } from './features/flow/FlowPage'
 import { useFlowReplay } from './features/flow/useFlowReplay'
-import ReportReview from './views/ReportReview'
+import { ReportPage } from './features/report/ReportPage'
 import ReviewDesk from './views/ReviewDesk'
 
 export default function App() {
@@ -36,7 +36,7 @@ export default function App() {
       {screen === 'today' && (
         <ReviewDesk key={dayKey} dayKey={dayKey} focusCase={focusId} onOpenReportReview={openReportReview} />
       )}
-      {screen === 'report' && <ReportReview key={caseId} focusCaseId={caseId} onBackToDesk={openReview} />}
+      {screen === 'report' && <ReportPage key={caseId} focusCaseId={caseId} onBackToDesk={openReview} />}
       {screen === 'ops' && <OpsPage />}
     </Shell>
   )

@@ -6,6 +6,7 @@
   isolation: isolate;
   position: relative;
   overflow: hidden;
+  overflow: clip; /* 주사선(.scan)이 아래로 넘쳐도 포커스 이동 · scrollIntoView로 셸이 밀려 올라가지 않게 */
   background-image: radial-gradient(ellipse at 60% 25%, #12202a, transparent 65%);
 }
 
@@ -194,8 +195,8 @@
 .workspace :is(input, textarea)::placeholder { color: var(--we-sub); opacity: 1; }
 .workspace :is(select option, select optgroup) { color: var(--we-ink); background: var(--paper); }
 
-/* 오늘 검토 · 심사·보고 상자에도 같은 HUD 틀: 반투명 차콜 + 청록 모서리 꺾쇠 + 켜질 때 그려짐 */
-.workspace :is(:global(.desk > .side), :global(.desk > .detail), :global(.rview .rcard)) {
+/* 오늘 검토 상자에도 같은 HUD 틀: 반투명 차콜 + 청록 모서리 꺾쇠 + 켜질 때 그려짐 */
+.workspace :is(:global(.desk > .side), :global(.desk > .detail)) {
   position: relative;
   border-radius: 4px;
   background: linear-gradient(180deg, #181d22e0, #13171bd8);
@@ -203,8 +204,8 @@
   animation: whiteeye-boot .7s var(--we-ease) both;
 }
 .workspace :global(.desk > .detail) { animation-delay: .12s; }
-.workspace :is(:global(.desk > .side), :global(.desk > .detail), :global(.rview .rcard))::before,
-.workspace :is(:global(.desk > .side), :global(.desk > .detail), :global(.rview .rcard))::after {
+.workspace :is(:global(.desk > .side), :global(.desk > .detail))::before,
+.workspace :is(:global(.desk > .side), :global(.desk > .detail))::after {
   content: '';
   position: absolute;
   z-index: 2;
@@ -213,11 +214,11 @@
   border: 2px solid var(--we-accent);
   pointer-events: none;
 }
-.workspace :is(:global(.desk > .side), :global(.desk > .detail), :global(.rview .rcard))::before { left: 0; top: 0; border-right: 0; border-bottom: 0; }
-.workspace :is(:global(.desk > .side), :global(.desk > .detail), :global(.rview .rcard))::after { right: 0; bottom: 0; border-left: 0; border-top: 0; }
+.workspace :is(:global(.desk > .side), :global(.desk > .detail))::before { left: 0; top: 0; border-right: 0; border-bottom: 0; }
+.workspace :is(:global(.desk > .side), :global(.desk > .detail))::after { right: 0; bottom: 0; border-left: 0; border-top: 0; }
 
 @media (prefers-reduced-motion: reduce) {
-  .workspace :is(:global(.desk > .side), :global(.desk > .detail), :global(.rview .rcard)) { animation: none; }
+  .workspace :is(:global(.desk > .side), :global(.desk > .detail)) { animation: none; }
 }
 
 @media (max-width: 800px) {
