@@ -37,7 +37,7 @@ export function FlowPage({ onOpenReview, controls }: {
     ruleIds: entry.rule_hits.map(({ rule_id }) => rule_id).join(', '),
   })), [day])
   const recent = [...caseEvents, ...outsideEvents]
-    .filter((entry) => entry.minute <= minute).sort((a, b) => b.minute - a.minute).slice(0, 60)
+    .filter((entry) => entry.minute <= minute).sort((a, b) => b.minute - a.minute).slice(0, 24)
 
   const { reviewed } = useMemo(() => {
     const reviewed = new Set<string>()
