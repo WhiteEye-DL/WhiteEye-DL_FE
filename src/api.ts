@@ -187,7 +187,11 @@ export interface ResearchMetric {
   model_id: string
   day: string
   k: number
+  /** K ÷ 그날 후보 거래 수 */
+  k_ratio: number | null
   n_candidates: number | null
+  n_positives: number | null
+  n_reviewed: number | null
   n_tp: number | null
   ap: number | null
   recall_at_k: number | null

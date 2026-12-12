@@ -20,7 +20,7 @@ const row = (scenario: ResearchCaseRow['scenario'], status: ResearchCaseRow['sta
 })
 
 const metric = (day: string, n_candidates: number | null): ResearchMetric => ({
-  bank_id: '070', scenario: 'A', model_id: 'E1-LightGBM', day, k: 500, n_candidates, n_tp: null, ap: null,
+  bank_id: '070', scenario: 'A', model_id: 'E1-LightGBM', day, k: 500, k_ratio: null, n_candidates, n_positives: null, n_reviewed: null, n_tp: null, ap: null,
   recall_at_k: null, precision_at_k: null, status: 'preliminary', run_id: 'r-A',
 })
 /** 경로마다 정해 둔 답을 주는 가짜 BE */
