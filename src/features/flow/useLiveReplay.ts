@@ -40,18 +40,18 @@ function toAlert(row: Row, day: string, aiOnly: boolean): Alert {
 }
 
 /**
- * 새로 들어온 경보를 고른다. 처음 받은 스냅샷에 이미 있던 거래는 경보로 띄우지 않는다.
+ * 새로 들어온 경보를 고른다. 경보는 검토 목록(잠정 상위 목록)에 새로 든 거래만 센다.
+ * 목록 밖 규칙 경보는 하루 수만 건이라 경보로 띄우지 않고 오늘 검토의 보조 탭에서 본다.
+ * 처음 받은 스냅샷에 이미 있던 거래는 경보로 띄우지 않는다.
  * 날이 바뀌거나 시각이 뒤로 가면(다시 불러옴) 본 목록을 비우고, 그 뒤 들어오는 거래를 경보로 띄운다.
  */
 export function arrivals(previous: Snapshot | null, next: Snapshot, seen: Set<string>): Alert[] {
   if (previous && (previous.day !== next.day || next.t < previous.t)) seen.clear()
   const fresh: Alert[] = []
-  for (const [rows, fromQueue] of [[next.queue_top, true], [next.rule_outside_recent, false]] as const) {
-    for (const row of rows) {
-      if (seen.has(row.tx_id)) continue
-      seen.add(row.tx_id)
-      if (previous) fresh.push(toAlert(row, next.day, fromQueue && row.rule_hits.length === 0))
-    }
+  for (const row of next.queue_top) {
+    if (seen.has(row.tx_id)) continue
+    seen.add(row.tx_id)
+    if (previous) fresh.push(toAlert(row, next.day, row.rule_hits.length === 0))
   }
   return fresh
 }
@@ -77,7 +77,6 @@ export function useLiveReplay(): { available: boolean; controls: FlowControls | 
     getReplayState(controller.signal).then((state) => {
       if (!previous.current) previous.current = state
       state.queue_top.forEach((row) => seen.current.add(row.tx_id))
-      state.rule_outside_recent.forEach((row) => seen.current.add(row.tx_id))
     }, () => undefined)
     const stop = connect()
     return () => {

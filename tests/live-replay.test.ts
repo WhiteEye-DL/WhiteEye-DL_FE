@@ -23,12 +23,12 @@ describe('arrivals', () => {
     expect(seen.has('1')).toBe(true)
   })
 
-  it('이어 보는 중 새로 들어온 거래만 경보가 되고, 규칙이 없으면 AI만 찾은 거래다', () => {
+  it('검토 목록에 새로 든 거래만 경보가 되고(목록 밖 규칙 경보는 제외), 규칙이 없으면 AI만 찾은 거래다', () => {
     const seen = new Set<string>()
     const first = snap('2022-09-07T10:00:00', [row('1', false)])
     arrivals(null, first, seen)
-    const fresh = arrivals(first, snap('2022-09-07T11:00:00', [row('1', false), row('2', false)], [row('3', true)]), seen)
-    expect(fresh.map((a) => [a.id, a.aiOnly])).toEqual([['2', true], ['3', false]])
+    const fresh = arrivals(first, snap('2022-09-07T11:00:00', [row('1', false), row('2', false), row('4', true)], [row('3', true)]), seen)
+    expect(fresh.map((a) => [a.id, a.aiOnly])).toEqual([['2', true], ['4', false]])
   })
 
   it('다시 불러오면(시각이 뒤로 감) 본 목록을 비우고 다시 경보를 띄운다', () => {
