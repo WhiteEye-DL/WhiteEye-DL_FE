@@ -60,6 +60,8 @@ BE가 떠 있으면 화면은 BE API와 WebSocket으로 동작해요. BE가 없�
 > main에 합치면 Vercel이 자동으로 다시 배포해요.
 >
 > 실행: `npm install` → `npm run dev` (http://localhost:5173).
+>
+> 발표 시연: `Dockerfile`로 만든 화면이 `/api` · `/ws` · `/prom`을 같은 주소에서 BE와 Prometheus로 전달해요. 실행은 BE [`docs/시연.md`](https://github.com/WhiteEye-DL/WhiteEye-DL_BE/blob/main/docs/%EC%8B%9C%EC%97%B0.md)를 따라요.
 
 ## 🌿 브랜치 · PR
 
