@@ -162,6 +162,67 @@ export const getHistory = (id: string, signal?: AbortSignal) =>
   request<SavedReview[]>(`/reviews/${encodeURIComponent(id)}/history`, { signal })
 export const getModels = (signal?: AbortSignal) => request<ModelCard[]>('/models', { signal })
 
+/* 연구 결과 (읽기 전용, 공통 명세 INTERFACE §7-3 · BE API v3.4) — 연구 화면 S1 · S2에서만 쓴다 */
+export type ResearchScenario = 'A' | 'B1' | 'C-ref'
+/** 예비 · 확정 · 미실행 · 참고(C-ref처럼 조건이 다른 결과) */
+export type ResearchStatus = 'preliminary' | 'final' | 'not_run' | 'reference'
+
+export interface ResearchRun {
+  run_id: string
+  bank_id: string
+  scenario: ResearchScenario
+  model_id: string
+  data_version?: string
+  training_scope: string
+  evaluation_scope: string
+  candidate_count: number | null
+  status: ResearchStatus
+  created_at: string
+  notes?: string | null
+}
+
+export interface ResearchMetric {
+  bank_id: string
+  scenario: ResearchScenario
+  model_id: string
+  day: string
+  k: number
+  n_candidates: number | null
+  n_tp: number | null
+  ap: number | null
+  recall_at_k: number | null
+  precision_at_k: number | null
+  status: ResearchStatus
+  run_id: string
+}
+
+export interface ResearchCaseRow {
+  bank_id: string
+  tx_id: number
+  day: string
+  scenario: ResearchScenario
+  model_id: string
+  /** 은행 관여 후보 안에서 다시 매긴 순위 */
+  rank_in_bank: number | null
+  /** 전체 시야 순위 — C-ref 행에만 있음 */
+  rank_global?: number | null
+  score: number | null
+  in_top_k: boolean | null
+  k: number
+  status: ResearchStatus
+  run_id: string
+}
+
+const researchQuery = (params: Record<string, string | number | undefined>) =>
+  new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => [k, String(v)])).toString()
+
+export const getResearchRuns = (params: { bank_id?: string; scenario?: ResearchScenario } = {}, signal?: AbortSignal) =>
+  request<ResearchRun[]>(`/research/runs?${researchQuery(params)}`, { signal })
+export const getResearchMetrics = (params: { bank_id?: string; day?: string; k?: number } = {}, signal?: AbortSignal) =>
+  request<ResearchMetric[]>(`/research/metrics?${researchQuery(params)}`, { signal })
+export const getCaseComparison = (params: { tx_id: string; day?: string; bank_id?: string }, signal?: AbortSignal) =>
+  request<ResearchCaseRow[]>(`/research/case-comparison?${researchQuery(params)}`, { signal })
+
 /* ── 분석 의견 초안 (ReviewAssist) · 모의 보고서 (Report) — BE API v3.2 ── */
 
 export interface AssistSentence {
