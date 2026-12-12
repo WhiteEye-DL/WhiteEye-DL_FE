@@ -1,23 +1,32 @@
 import { LAW_KB_META, type FilteredAssistView } from '../../data/reviewReports'
+import { splitCitations } from '../live/liveReport'
 import type { ReviewAssistResponse } from '../../types'
 import { Glass } from '../../ui/Glass'
 import styles from './ReportPage.module.css'
 
 /** RAG 심사 의견 보조: 사실 · 추론 · 출처 분리, 검증 실패 문장 숨김 · 템플릿 대체 (D-I6 · D-I7) */
-export function AssistPanel({ response, filtered, showErrorDetails, onToggleErrors, onRetry }: {
+export function AssistPanel({ response, filtered, showErrorDetails, onToggleErrors, onRetry, sourceLabel }: {
   response: ReviewAssistResponse
   filtered: FilteredAssistView | null
   showErrorDetails: boolean
   onToggleErrors: () => void
   onRetry: () => void
+  /** 분석 의견을 만든 방식(BE의 mode). 시연은 「저장본」 */
+  sourceLabel?: string | null
 }) {
   const assist = response.ai_assist
-  const domestic = filtered?.visibleCitations.filter((c) => LAW_KB_META[c.doc_id]?.kind === 'domestic_law') ?? []
-  const foreign = filtered?.visibleCitations.filter((c) => LAW_KB_META[c.doc_id]?.kind !== 'domestic_law') ?? []
+  const { domestic, foreign } = splitCitations(filtered?.visibleCitations ?? [], (id) => LAW_KB_META[id]?.kind)
+  const generator = assist ? `생성기: ${assist.generator.mode} / ${assist.generator.prompt_version}` : undefined
 
   return (
     <Glass title="RAG 심사 의견 보조"
-      detail={assist ? `생성기: ${assist.generator.mode} / ${assist.generator.prompt_version}` : undefined}>
+      detail={sourceLabel ? [sourceLabel, generator].filter(Boolean).join(' · ') : generator}>
+      {sourceLabel && (
+        <p className={styles.note} role="note" data-source={sourceLabel}>
+          <span className={styles.tplBadge}>{sourceLabel}</span>
+          {sourceLabel === '저장본' ? ' 미리 만들어 검증을 통과한 분석 의견을 보여 줘요(시연 중 새로 생성하지 않음).' : null}
+        </p>
+      )}
       {response.status === 'pending' && (
         <div className={styles.stateBox} role="status">
           <p>심사 의견과 근거를 생성하고 검증하는 중입니다...</p>

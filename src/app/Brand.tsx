@@ -7,7 +7,7 @@ export function Brand() {
       <img src={import.meta.env.BASE_URL + 'whiteeye-brand-logo.svg'} width="64" height="56" alt="" />
       <span className={styles.brandName}>
         <strong>White<em>Eye</em></strong>
-        <small>이상거래 모니터링 관제</small>
+        <small>의심거래 분석 서비스</small>
       </span>
     </a>
   )

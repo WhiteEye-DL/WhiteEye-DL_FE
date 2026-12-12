@@ -4,6 +4,7 @@ import { CRITERIA, OPINIONS, hhmm, historyOf, money, usd } from '../data/sample'
 import { useEvidence, useFeed } from '../features/live/dayFeed'
 import { latest, seen, useReviewLog } from '../store/reviews'
 import { saveOpinion, useServerHistory, useServerReviews } from '../features/live/reviewSync'
+import { DecisionStamp } from '../ui/DecisionStamp'
 import type { Criterion, Opinion, OutOfListRuleAlert, Review, UnifiedCase } from '../types'
 import './ReviewDesk.css'
 
@@ -283,7 +284,7 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
         const next = order.slice(at + 1).find((x) => !latest(x.case_id)) ?? order.find((x) => !latest(x.case_id))
         if (next) setSelectedId(next.id)
       }
-    }, 650)
+    }, 1100) // 각인이 내려앉는 걸 본 뒤 다음 거래로 넘어간다
   }
 
   const onKey = (e: KeyboardEvent) => {
@@ -619,11 +620,6 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
                   </button>
                 </div>
               )}
-              {justSaved === activeItemId && (
-                <div className="stamp serif" aria-hidden="true">
-                  審
-                </div>
-              )}
             </header>
 
             {selectedCase && (
@@ -773,9 +769,16 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
               aria-label="사유"
               placeholder="사유 (필수). 왜 이렇게 판단했는지 적어 주세요."
             />
-            <button type="submit" className="save" disabled={!canSave}>
-              {saving ? '저장 중' : last ? '고친 의견 저장' : '의견 저장'}
-            </button>
+            <div className="act">
+              <button type="submit" className="save" disabled={!canSave}>
+                {saving ? '저장 중' : last ? '고친 의견 저장' : '의견 저장'}
+              </button>
+              {/* 저장된 결정 각인: BE 저장이 성공한 순간에만 내려앉는 모션 */}
+              {last && (
+                <DecisionStamp key={`${activeItemId}-${savedVersion}`} opinion={last.opinion} by={last.by}
+                  animate={justSaved === activeItemId} />
+              )}
+            </div>
             {(saveError || loadError) && (
               <p className="save-error" role="alert">
                 {saveError ? `BE에 저장하지 못했어요: ${saveError}` : `BE에 저장된 의견을 읽지 못했어요: ${loadError}`}

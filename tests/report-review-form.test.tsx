@@ -29,9 +29,9 @@ it('검토 완료가 수정한 서술을 버리지 않도록 먼저 수정본 �
   const form = editor.closest('form')!
   const status = within(form).getByRole('combobox')
   const save = within(form).getByRole('button', { name: /새 버전으로 보존 저장/ }) as HTMLButtonElement
-  expect(editor.readOnly).toBe(true)
-
-  fireEvent.change(status, { target: { value: 'revised' } })
+  // 기본은 「수정본」이고 검토자 · 수정자 칸은 비어 있다(검토하지 않은 사람이 검토 완료자로 남지 않게)
+  expect((status as HTMLSelectElement).value).toBe('revised')
+  expect((within(form).getByPlaceholderText('담당자 이름') as HTMLInputElement).value).toBe('')
   expect(editor.readOnly).toBe(false)
   fireEvent.change(editor, { target: { value: '담당자가 편집한 서술' } })
   fireEvent.change(status, { target: { value: 'reviewed' } })
