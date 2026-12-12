@@ -14,7 +14,8 @@ import {
 } from '../../data/reviewReports'
 import { findCaseIn, useCaseFacts, useFeed } from '../live/dayFeed'
 import { createInitialDraft, saveNextReportVersion, useReportHistory } from '../../store/reports'
-import { record, useReviewLog } from '../../store/reviews'
+import { useReviewLog } from '../../store/reviews'
+import { saveOpinion, useServerReviews } from '../live/reviewSync'
 import type { Opinion, ReportDraft, ReportVersionStatus } from '../../types'
 import { AssistPanel } from './AssistPanel'
 import { CaseFactsPanel } from './CaseFactsPanel'
@@ -101,11 +102,25 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
     setOpinionSavedMsg(null)
   }, [caseFacts.case_id, reviewLog])
 
-  function handleSaveOpinion(e: FormEvent) {
+  // BE 목록에서 온 거래면 그날 BE에 저장된 의견을 먼저 읽어 온다
+  useServerReviews(fromApi ? feed.days.find((d) => d.key === dayKey) : undefined, fromApi ? 'api' : 'sample')
+
+  async function handleSaveOpinion(e: FormEvent) {
     e.preventDefault()
     if (!opinionInput || !reasonInput.trim()) return
-    record(caseFacts.case_id, opinionInput, reasonInput.trim(), opinionAuthorName.trim() || '담당자')
-    setOpinionSavedMsg('담당자 결정이 저장되었습니다.')
+    try {
+      await saveOpinion({
+        key: caseFacts.case_id,
+        txId: unifiedCase.tx_id,
+        opinion: opinionInput,
+        reason: reasonInput.trim(),
+        by: opinionAuthorName.trim() || '담당자',
+        source: fromApi ? 'api' : 'sample',
+      })
+      setOpinionSavedMsg(fromApi ? '담당자 결정이 BE에 저장되었습니다.' : '담당자 결정이 저장되었습니다.')
+    } catch (error) {
+      setOpinionSavedMsg(`BE에 저장하지 못했어요: ${error instanceof Error ? error.message : '알 수 없는 오류'}`)
+    }
   }
 
   // D-I5: 보고서 초안 & 버전 히스토리
