@@ -44,3 +44,8 @@
   .grid { grid-template-columns: minmax(0, 1fr); }
   .side { overflow: visible; }
 }
+
+.global { display: block; color: var(--we-sub); font-size: 13px; }
+.status[data-state='reference'] { border-style: solid; color: var(--we-accent-hi); border-color: var(--we-line-strong); }
+.status[data-state='preliminary'] { border-style: solid; color: var(--we-ink-soft); }
+.status[data-state='final'] { border-style: solid; color: var(--we-ink); border-color: var(--we-accent); }

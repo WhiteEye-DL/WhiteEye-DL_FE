@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { hhmm, usd } from '../../data/sample'
 import { Glass } from '../../ui/Glass'
 import { FlowGraph3D } from '../flow/FlowGraph3D'
+import { SCENARIOS, STATUS_LABEL, useCaseResearch } from '../live/research'
 import { BANK_DAY_FACTS, CASE_TXNS, DAY_TOTAL, SAMPLE_DAY, TARGET_ID, VIEW_BANK, visibleTo } from './sampleCase'
 import styles from './ComparePage.module.css'
 
@@ -26,6 +27,8 @@ export function ComparePage() {
   const onwardTo = [...new Set(onward.map((t) => t.to))]
   const lastOnward = onward.at(-1)
   const bankName = bank.padStart(3, '0') + ' 은행'
+  // 순위 칸: BE 연구 결과(읽기 전용)를 먼저 쓰고, 없으면 시연 값(C-ref만)으로
+  const research = useCaseResearch(target.id, SAMPLE_DAY, bank.padStart(3, '0'))
 
   return (
     <section className={styles.page}>
@@ -37,7 +40,12 @@ export function ComparePage() {
             </button>
           ))}
         </div>
-        <p className={styles.draft}>시안 · {SAMPLE_DAY} 샘플 거래 · 결과 수치는 실험 뒤 채워요</p>
+        <p className={styles.draft}>
+          시안 · {SAMPLE_DAY} 샘플 거래 ·{' '}
+          {research.source === 'api'
+            ? '연구 결과 묶음 ' + research.runs.map((r) => `${r.scenario} ${STATUS_LABEL[r.status]}`).join(' · ')
+            : '결과 수치는 실험 뒤 채워요'}
+        </p>
       </div>
 
       <div className={styles.grid}>
@@ -63,13 +71,42 @@ export function ComparePage() {
           <Glass title="검토 순위" detail={`하루 ${DAY_TOTAL.toLocaleString('en-US')}건 중`}>
             <table className={styles.ranks}>
               <thead><tr><th scope="col">조건</th><th scope="col">순위</th><th scope="col">상태</th></tr></thead>
-              <tbody>
-                <tr><th scope="row">A · 은행 시야 모델</th><td>—</td><td><span className={styles.status}>미실행</span></td></tr>
-                <tr><th scope="row">B · 통계 공유</th><td>—</td><td><span className={styles.status}>미실행</span></td></tr>
-                <tr data-on="true"><th scope="row">C-ref · 기존 전체 시야</th><td>{target.rank.toLocaleString('en-US')}위</td><td><span className={styles.status} data-state="ref">참고</span></td></tr>
-              </tbody>
+              {research.source === 'api' ? (
+                <tbody>
+                  {SCENARIOS.map(({ key, label }) => {
+                    const cell = research.cells[key]
+                    return (
+                      <tr key={key} data-on={key === 'C-ref' || undefined}>
+                        <th scope="row">{label}</th>
+                        <td>
+                          {cell.rank}
+                          {cell.global && <small className={styles.global}>전체 {cell.global}</small>}
+                          {cell.inTopK !== null && <small className={styles.global}>상위 {cell.k} {cell.inTopK ? '안' : '밖'}</small>}
+                        </td>
+                        <td><span className={styles.status} data-state={cell.state}>{cell.status}</span></td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              ) : (
+                <tbody>
+                  <tr><th scope="row">A · 은행 시야 모델</th><td>N/A</td><td><span className={styles.status}>미실행</span></td></tr>
+                  <tr><th scope="row">B1 · 통계 1개 공유</th><td>N/A</td><td><span className={styles.status}>미실행</span></td></tr>
+                  <tr data-on="true"><th scope="row">C-ref · 기존 전체 시야</th><td>{target.rank.toLocaleString('en-US')}위</td><td><span className={styles.status} data-state="ref">참고</span></td></tr>
+                </tbody>
+              )}
             </table>
-            <p className={styles.note}>하루 검토량 {BANK_DAY_FACTS.k}건 기준이면 C-ref에서도 목록 밖이에요.</p>
+            {research.source === 'api' ? (
+              <p className={styles.note}>
+                BE 연구 결과에서 읽은 값이에요(순위는 {bankName} 관여 후보 안). 「예비」는 바뀔 수 있어요.
+                {' '}「결과 없음」은 그 결과 파일에 이 거래 행이 없다는 뜻이에요.
+              </p>
+            ) : (
+              <p className={styles.note} role="status">
+                {research.source === 'loading' ? '연구 결과를 읽는 중이에요.' : `시연 값이에요 — ${research.reason}.`}
+                {' '}하루 검토량 {BANK_DAY_FACTS.k}건 기준이면 C-ref에서도 목록 밖이에요.
+              </p>
+            )}
           </Glass>
 
           <Glass title={view === 'bank' ? `${bankName}이 모르는 것` : '전체 시야에서 더 보이는 것'}>
