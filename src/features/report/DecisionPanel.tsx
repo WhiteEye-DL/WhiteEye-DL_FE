@@ -7,7 +7,7 @@ import styles from './ReportPage.module.css'
 
 /** AI 권고 vs 담당자 최종 결정 (D-I4): 이름 · 화면 · 저장 필드를 나누고, AI 권고로 미리 채우지 않는다 */
 export function DecisionPanel({
-  recommendation, savedReview, author, opinion, reason, savedMessage,
+  recommendation, savedReview, author, opinion, reason, savedMessage, saving = false,
   onAuthor, onOpinion, onReason, onSubmit,
 }: {
   recommendation: AiRecommendation | null
@@ -16,6 +16,8 @@ export function DecisionPanel({
   opinion: Opinion | null
   reason: string
   savedMessage: string | null
+  /** 저장 중이면 버튼을 잠가 같은 의견이 BE 이력에 두 줄 남지 않게 한다 */
+  saving?: boolean
   onAuthor: (value: string) => void
   onOpinion: (value: Opinion) => void
   onReason: (value: string) => void
@@ -56,8 +58,8 @@ export function DecisionPanel({
           <textarea rows={2} value={reason} onChange={(e) => onReason(e.target.value)}
             placeholder="담당자 판단 사유를 입력하세요 (필수)" aria-label="담당자 판단 사유" />
           <div className={styles.foot}>
-            <button type="submit" className={styles.primary} disabled={!opinion || !reason.trim()}>
-              {savedReview ? '담당자 결정 수정 저장' : '담당자 결정 저장'}
+            <button type="submit" className={styles.primary} disabled={!opinion || !reason.trim() || saving}>
+              {saving ? '저장 중…' : savedReview ? '담당자 결정 수정 저장' : '담당자 결정 저장'}
             </button>
             {savedReview && (
               <span className={styles.pill}>

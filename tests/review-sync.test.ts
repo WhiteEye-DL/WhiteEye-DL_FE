@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SavedReview } from '../src/api'
 import { absorbReviews, resetLoadedReviewsForTest, reviewKeyFor, saveOpinion } from '../src/features/live/reviewSync'
-import { latest } from '../src/store/reviews'
+import { renderHook } from '@testing-library/react'
+import { latest, useReviewLog } from '../src/store/reviews'
+
+const useLogLength = (key: string) => renderHook(() => useReviewLog()).result.current[key]?.length ?? 0
 import type { Day } from '../src/types'
 
 const fetchMock = vi.fn<typeof fetch>()
@@ -67,5 +70,22 @@ describe('담당자 의견 ↔ BE /reviews', () => {
     expect(latest('C-20220907-100')?.reason).toBe('사유 3')
     expect(reviewKeyFor(rows[2], day)).toBe('out:2022-09-07:555')
     expect(latest('out:2022-09-07:555')?.reason).toBe('사유 4')
+  })
+
+  it('저장한 뒤에 그날 목록에서 옛 의견이 늦게 와도 화면 기록은 방금 저장한 의견을 유지한다', async () => {
+    fetchMock.mockResolvedValueOnce(Response.json(saved(9, '201', '2026-12-12T12:00:00'), { status: 201 }))
+    await saveOpinion({ key: 'out:2022-09-07:201', txId: '201', opinion: 'exclude', reason: '사유 9', source: 'api' })
+    absorbReviews([saved(5, '201', '2026-12-12T08:00:00')], day)        // 저장 전에 쌓인 옛 의견이 늦게 도착
+    expect(latest('out:2022-09-07:201')?.reason).toBe('사유 9')
+  })
+
+  it('저장 응답보다 목록이 먼저 와도 같은 의견을 두 번 쌓지 않고, 첫 저장은 new로 돌려준다', async () => {
+    let release!: (r: Response) => void
+    fetchMock.mockReturnValueOnce(new Promise<Response>((resolve) => { release = resolve }))
+    const pending = saveOpinion({ key: 'out:2022-09-07:202', txId: '202', opinion: 'investigate', reason: '사유 7', source: 'api' })
+    absorbReviews([saved(7, '202', '2026-12-12T12:00:00')], day)        // 목록이 먼저 도착
+    release(Response.json(saved(7, '202', '2026-12-12T12:00:00'), { status: 201 }))
+    expect(await pending).toBe('new')
+    expect(useLogLength('out:2022-09-07:202')).toBe(1)
   })
 })

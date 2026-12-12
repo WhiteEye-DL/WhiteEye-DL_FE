@@ -91,9 +91,11 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
 
   const [opinionInput, setOpinionInput] = useState<Opinion | null>(savedReview?.opinion ?? null)
   const [reasonInput, setReasonInput] = useState<string>(savedReview?.reason ?? '')
-  const [opinionAuthorName, setOpinionAuthorName] = useState<string>('김성진 (의견 작성자)')
+  // 작성자는 BE에 by로 저장되므로 팀원 이름을 미리 넣지 않는다(비우면 '담당자')
+  const [opinionAuthorName, setOpinionAuthorName] = useState<string>('')
   const [reviewerName, setReviewerName] = useState<string>('이성진 (검토자)')
   const [opinionSavedMsg, setOpinionSavedMsg] = useState<string | null>(null)
+  const [savingOpinion, setSavingOpinion] = useState(false)
 
   useEffect(() => {
     const latestRev = (reviewLog[caseFacts.case_id] ?? []).slice(-1)[0]
@@ -107,7 +109,8 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
 
   async function handleSaveOpinion(e: FormEvent) {
     e.preventDefault()
-    if (!opinionInput || !reasonInput.trim()) return
+    if (!opinionInput || !reasonInput.trim() || savingOpinion) return
+    setSavingOpinion(true)
     try {
       await saveOpinion({
         key: caseFacts.case_id,
@@ -120,6 +123,8 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
       setOpinionSavedMsg(fromApi ? '담당자 결정이 BE에 저장되었습니다.' : '담당자 결정이 저장되었습니다.')
     } catch (error) {
       setOpinionSavedMsg(`BE에 저장하지 못했어요: ${error instanceof Error ? error.message : '알 수 없는 오류'}`)
+    } finally {
+      setSavingOpinion(false)
     }
   }
 
@@ -296,6 +301,7 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
             opinion={opinionInput}
             reason={reasonInput}
             savedMessage={opinionSavedMsg}
+            saving={savingOpinion}
             onAuthor={setOpinionAuthorName}
             onOpinion={setOpinionInput}
             onReason={setReasonInput}
