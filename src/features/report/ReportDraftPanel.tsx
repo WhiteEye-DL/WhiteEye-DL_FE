@@ -16,7 +16,7 @@ type NextStatus = Exclude<ReportVersionStatus, 'draft'>
 export function ReportDraftPanel({
   versions, activeDraft, latestDraft, viewingVersion, canCreate, error, success,
   reviewerName, nextStatus, narrative, reviewerNote, narrativeLocked, narrativeNeedsRevision,
-  onCreate, onView, onReviewerName, onNextStatus, onNarrative, onReviewerNote, onSubmit, live,
+  onCreate, onView, onReviewerName, onNextStatus, onNarrative, onReviewerNote, onSubmit, live, saving = false,
 }: {
   versions: readonly ReportDraft[]
   activeDraft: ReportDraft | null
@@ -40,6 +40,8 @@ export function ReportDraftPanel({
   onSubmit: (event: FormEvent) => void
   /** BE 보고서일 때: 고친 이유 입력 · 읽기 상태 */
   live?: { editReason: string; onEditReason: (value: string) => void; loading: boolean; error: string | null }
+  /** 저장 · 생성 요청 중이면 단추를 잠근다 */
+  saving?: boolean
 }) {
   const nextVersion = (latestDraft?.version ?? 1) + 1
   const actions = versions.length === 0
@@ -153,8 +155,8 @@ export function ReportDraftPanel({
                 </label>
               )}
               <div className={styles.foot}>
-                <button type="submit" className={styles.primary} disabled={narrativeNeedsRevision}>
-                  v{nextVersion} 새 버전으로 보존 저장
+                <button type="submit" className={styles.primary} disabled={narrativeNeedsRevision || saving}>
+                  {saving ? '저장하는 중…' : `v${nextVersion} 새 버전으로 보존 저장`}
                 </button>
                 {viewingVersion !== null && latestDraft && viewingVersion !== latestDraft.version && (
                   <span className={styles.muted}>

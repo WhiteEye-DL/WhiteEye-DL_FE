@@ -1,13 +1,14 @@
 import type { FormEvent } from 'react'
-import { aiRecommendationLabel, opinionLabel } from '../../data/reviewReports'
+import { aiRecommendationLabel } from '../../data/reviewReports'
 import { OPINIONS } from '../../data/sample'
 import type { AiRecommendation, Opinion, Review } from '../../types'
+import { DecisionStamp } from '../../ui/DecisionStamp'
 import { Glass } from '../../ui/Glass'
 import styles from './ReportPage.module.css'
 
 /** AI 권고 vs 담당자 최종 결정 (D-I4): 이름 · 화면 · 저장 필드를 나누고, AI 권고로 미리 채우지 않는다 */
 export function DecisionPanel({
-  recommendation, savedReview, author, opinion, reason, savedMessage, saving = false,
+  recommendation, savedReview, author, opinion, reason, savedMessage, saving = false, stampKey = 0,
   onAuthor, onOpinion, onReason, onSubmit,
 }: {
   recommendation: AiRecommendation | null
@@ -18,6 +19,8 @@ export function DecisionPanel({
   savedMessage: string | null
   /** 저장 중이면 버튼을 잠가 같은 의견이 BE 이력에 두 줄 남지 않게 한다 */
   saving?: boolean
+  /** 저장이 성공할 때마다 1씩 늘어 각인 모션을 다시 재생한다 */
+  stampKey?: number
   onAuthor: (value: string) => void
   onOpinion: (value: Opinion) => void
   onReason: (value: string) => void
@@ -62,9 +65,7 @@ export function DecisionPanel({
               {saving ? '저장 중…' : savedReview ? '담당자 결정 수정 저장' : '담당자 결정 저장'}
             </button>
             {savedReview && (
-              <span className={styles.pill}>
-                현재 저장됨: <b>{opinionLabel(savedReview.opinion)}</b> ({savedReview.by})
-              </span>
+              <DecisionStamp key={stampKey} opinion={savedReview.opinion} by={savedReview.by} animate={stampKey > 0} />
             )}
             {savedMessage && <span className={styles.ok}>{savedMessage}</span>}
           </div>

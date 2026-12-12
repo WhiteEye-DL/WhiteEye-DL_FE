@@ -60,10 +60,8 @@ describe('새 검토 경보', () => {
     try {
       const { result, unmount } = renderHook(() => useFlowReplay())
       const day = result.current.day
-      const events = [
-        ...day.cases.map((entry) => ({ id: entry.id, minute: entry.candidate.minute })),
-        ...day.outOfListRules,
-      ]
+      // 경보는 검토 목록 안 거래만 센다(목록 밖 규칙 경보는 오늘 검토 보조 탭에서 본다)
+      const events = day.cases.map((entry) => ({ id: entry.id, minute: entry.candidate.minute }))
       const firstMinute = Math.min(...events.filter((entry) => entry.minute > 0).map((entry) => entry.minute))
       const expected = events.filter((entry) => entry.minute === firstMinute).map((entry) => entry.id).sort()
       expect(result.current.alerts).toEqual([])

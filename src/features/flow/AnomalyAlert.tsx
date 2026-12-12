@@ -7,11 +7,13 @@ import styles from './AnomalyAlert.module.css'
  * AI만 찾은 이상거래가 재생 중 들어오면 화면 가운데에 띄우는 경고 창.
  * 띄우는 동안 재생은 멈춰 있고, 담당자가 상세 보기 · 검토 · 계속 재생 중 하나를 고른다.
  */
-export function AnomalyAlert({ entry, others, onDetail, onReview, onContinue, onDismiss }: {
+export function AnomalyAlert({ entry, others, onDetail, onReview, onContinue, onDismiss, reviewLockedNote }: {
   entry: UnifiedCase
   others: number
   onDetail: () => void
   onReview: () => void
+  /** 값이 있으면 「오늘 검토에서 열기」를 끄고 이 안내를 보여 준다(BE 재생 마감 전) */
+  reviewLockedNote?: string
   onContinue: () => void
   onDismiss: () => void
 }) {
@@ -57,9 +59,10 @@ export function AnomalyAlert({ entry, others, onDetail, onReview, onContinue, on
         {others > 0 && <p className={styles.more}>같이 들어온 AI만 찾은 거래가 {others}건 더 있어요. 검토 대기열에서 볼 수 있어요.</p>}
         <div className={styles.actions}>
           <button type="button" className={styles.primary} onClick={onDetail} autoFocus>거래 상세 보기</button>
-          <button type="button" onClick={onReview}>오늘 검토에서 열기</button>
+          <button type="button" onClick={onReview} disabled={!!reviewLockedNote}>오늘 검토에서 열기</button>
           <button type="button" onClick={onContinue}>계속 재생</button>
         </div>
+        {reviewLockedNote && <p className={styles.more} role="note">{reviewLockedNote}.</p>}
         <p className={styles.hint}>경고 창은 위 도구줄의 「경고 창」 버튼으로 끌 수 있어요.</p>
       </div>
     </dialog>
