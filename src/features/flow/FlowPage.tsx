@@ -6,6 +6,7 @@ import { useReviewLog } from '../../store/reviews'
 import { Glass } from '../../ui/Glass'
 import { FlowOverview } from './FlowOverview'
 import { AnomalyAlert } from './AnomalyAlert'
+import { AlertToasts } from './AlertToasts'
 import { TransactionPreview } from './TransactionPreview'
 import { useAlertModalSetting } from './useAlertModalSetting'
 import { toReplayRow, toReviewView } from './replayRows'
@@ -18,6 +19,7 @@ export function FlowPage({ onOpenReview, controls }: {
 }) {
   const { day, minute, speed, closed, running, alerts, acknowledgeAlert, loadDay, restart, setSpeed, setPlaying } = controls
   const [previewId, setPreviewId] = useState<string | null>(null)
+  const [missedId, setMissedId] = useState<string | null>(null)
   const [alertModalOn, toggleAlertModal] = useAlertModalSetting()
   const [alarmSeen, setAlarmSeen] = useState<ReadonlySet<string>>(() => new Set())
   const reviews = useReviewLog()
@@ -62,7 +64,6 @@ export function FlowPage({ onOpenReview, controls }: {
     day: day.key, dayLabel: day.label, minute, speed, playing: running,
     processed: controls.processed ?? processedUntil(minute), cases: day.cases, outOfListRules: day.outOfListRules,
   }
-  const nextAlert = alerts[0]
   const alertIds = useMemo(() => new Set(alerts.map((alert) => alert.id)), [alerts])
   const visibleCases = day.cases.filter((entry) => entry.candidate.minute <= minute)
   const kpis = {
@@ -72,7 +73,7 @@ export function FlowPage({ onOpenReview, controls }: {
   }
   const preview = day.cases.find((entry) => entry.id === previewId && entry.candidate.minute <= minute)
 
-  // AI만 찾은 거래가 새로 들어오면 가운데 경고 창을 띄우고 재생을 멈춘다(설정에서 끌 수 있음)
+  // 기본은 재생을 멈추지 않는 알림 칸(AlertToasts). 「멈춤 경고」를 켜면 AI만 찾은 거래에서 가운데 창을 띄우고 멈춘다
   const unseenAi = alerts.filter((alert) => alert.aiOnly && !alarmSeen.has(alert.id))
   const alarm = alertModalOn && !preview && unseenAi.length
     ? day.cases.find((entry) => entry.id === unseenAi[0].id) ?? null
@@ -93,10 +94,25 @@ export function FlowPage({ onOpenReview, controls }: {
     pausedFor.current = null
   }
 
+  const isListed = (id: string) => day.cases.some((entry) => entry.id === id && entry.candidate.minute <= minute)
+  /** 거래를 열었으면 true. 마감 전인데 잠정 목록에 없으면 열 곳이 없으니 안내만 띄우고 false */
   function pick(id: string) {
-    if (day.cases.some((entry) => entry.id === id && entry.candidate.minute <= minute)) setPreviewId(id)
-    else openReview(id)
+    if (isListed(id)) {
+      setMissedId(null)
+      setPreviewId(id)
+      return true
+    }
+    if (reviewLocked) {
+      setMissedId(id)
+      return false
+    }
+    openReview(id)
+    return true
   }
+  // 그 거래가 다시 목록에 들어오거나 마감되면 안내를 거둔다
+  const missedNote = missedId && reviewLocked && !isListed(missedId)
+    ? '이 거래는 지금은 잠정 상위 50건 밖이에요. 마감 뒤 확인해 주세요' : undefined
+  const toastsShown = !alarm && alerts.length > 0
 
   return (
     <>
@@ -110,6 +126,7 @@ export function FlowPage({ onOpenReview, controls }: {
               <dd>
                 <select aria-label="재생할 날" value={day.key} onChange={(event) => {
                   setPreviewId(null)
+                  setMissedId(null)
                   resetAlarms()
                   loadDay(event.target.value)
                 }}>
@@ -137,6 +154,7 @@ export function FlowPage({ onOpenReview, controls }: {
             과거 거래 재생 시연 · {controls.source === 'api' ? 'BE 재생' : '시연 데이터'} ·{' '}
             {closed ? '상위 K(' + day.k + ') 확정' : controls.source === 'api' ? '잠정 목록(점수 상위 50건) · 목록 밖 규칙 경보는 최근 50건 기준 · 24시 마감' : '잠정 목록 · 24시 마감'}
             {controls.note && <b role="status"> · {controls.note}</b>}
+            {missedNote && !toastsShown && <b role="status"> · {missedNote}</b>}
           </span>
           <div className={styles.tools}>
             <div className={styles.speeds} role="radiogroup" aria-label="재생 속도">
@@ -146,12 +164,12 @@ export function FlowPage({ onOpenReview, controls }: {
                 </button>
               ))}
             </div>
-            <button type="button" onClick={() => { resetAlarms(); restart(0) }}>처음부터</button>
+            <button type="button" onClick={() => { setMissedId(null); resetAlarms(); restart(0) }}>처음부터</button>
             <button type="button" aria-pressed={alertModalOn} onClick={toggleAlertModal}
               aria-describedby="alert-modal-help">
-              경고 창 {alertModalOn ? '켬' : '끔'}
+              멈춤 경고 {alertModalOn ? '켬' : '끔'}
             </button>
-            <span id="alert-modal-help" className={styles.srOnly}>켜 두면 AI만 찾은 이상거래가 들어올 때 화면 가운데에 경고 창을 띄우고 재생을 멈춰요</span>
+            <span id="alert-modal-help" className={styles.srOnly}>기본은 재생을 멈추지 않고 오른쪽 아래 알림 칸에 경보를 쌓아요. 켜 두면 AI만 찾은 이상거래가 들어올 때 화면 가운데에 경고 창을 띄우고 재생을 멈춰요</span>
             {closed && <button className={styles.play} onClick={() => onOpenReview(day.key, null)}>오늘 검토 시작</button>}
           </div>
         </div>
@@ -185,19 +203,11 @@ export function FlowPage({ onOpenReview, controls }: {
             </Glass>
           )} />
       </div>
-      {nextAlert && !alarm && (
-        <div className={styles.arrival} data-risk={alerts.some((alert) => alert.aiOnly)}>
-          <div role="status">
-            <strong>새 검토 경보 {alerts.length}건</strong>
-            <span>{hhmm(nextAlert.minute)} · {usd(nextAlert.amount)} · {nextAlert.aiOnly ? 'AI만 찾은 거래' : '모의 규칙 적중'}</span>
-          </div>
-          <button type="button" className={styles.arrivalClose} aria-label="새 경보 알림 닫기" onClick={() => acknowledgeAlert()}>×</button>
-          <button type="button" className={styles.arrivalAction} disabled={reviewLocked}
-            title={reviewLocked ? lockedNote : undefined} onClick={() => {
-              acknowledgeAlert(nextAlert.id)
-              openReview(nextAlert.id)
-            }}>{reviewLocked ? '마감 뒤 검토' : '바로 검토'}</button>
-        </div>
+      {!alarm && (
+        <AlertToasts alerts={alerts} reviewLockedNote={reviewLocked ? lockedNote : undefined} notice={missedNote}
+          onDetail={(id) => { if (pick(id)) acknowledgeAlert(id) }}
+          onReview={(id) => { acknowledgeAlert(id); openReview(id) }}
+          onClearAll={() => acknowledgeAlert()} />
       )}
       {alarm && <AnomalyAlert entry={alarm} others={unseenAi.length - 1}
         onDetail={() => { markSeen([alarm.id]); acknowledgeAlert(alarm.id); setPreviewId(alarm.id) }}

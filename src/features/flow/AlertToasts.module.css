@@ -1,0 +1,95 @@
+/* 재생을 멈추지 않는 경보 알림 칸 — HUD 톤(차콜 · 청록, 빨강은 AI만 찾은 거래에만) */
+.stack {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 5;
+  display: grid;
+  gap: 8px;
+  width: min(340px, calc(100vw - 36px));
+  pointer-events: none;
+}
+.stack > * { pointer-events: auto; }
+
+.head {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding: 9px 40px 9px 12px;
+  border: 1px solid var(--we-line-strong);
+  border-radius: 4px;
+  background: linear-gradient(180deg, #181d22f0, #13171bf0);
+  box-shadow: 0 8px 26px #0009;
+}
+.head strong { color: var(--we-ink); font-size: 15px; }
+.head span { color: var(--we-sub); font-size: 13px; }
+.head span[data-tone='risk'] { color: var(--we-risk-ink); }
+.head .notice { color: var(--we-ink); font-weight: 600; }
+.close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--we-line-strong);
+  border-radius: 4px;
+  color: var(--we-ink);
+  background: var(--we-glass);
+  cursor: pointer;
+}
+
+.card {
+  --tone: var(--we-accent);
+  --tone-soft: var(--we-accent-soft);
+  position: relative;
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px 12px;
+  overflow: hidden;
+  border: 1px solid var(--tone);
+  border-left-width: 3px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #181d22f2, #101418f2);
+  box-shadow: 0 0 18px var(--tone-soft), 0 8px 22px #0008;
+  animation: toast-in .32s var(--we-ease) both;
+}
+.card[data-tone='risk'] { --tone: var(--we-risk); --tone-soft: var(--we-risk-soft); }
+
+.line { display: grid; gap: 2px; margin: 0; }
+.line b { color: var(--we-ink); font-size: 14px; }
+.card[data-tone='risk'] .line b { color: var(--we-risk-ink); }
+.line span { color: var(--we-ink-soft); font-size: 13px; }
+
+.actions { display: flex; gap: 6px; }
+.actions button {
+  padding: 4px 9px;
+  border: 1px solid var(--we-line-strong);
+  border-radius: 4px;
+  color: var(--we-ink);
+  background: var(--we-glass);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.actions button:hover:not(:disabled) { background: var(--we-glass-hi); }
+.actions button:disabled { color: var(--we-sub); cursor: not-allowed; }
+
+/* 남은 표시 시간 — 아래 가는 빛 줄이 줄어든다 */
+.bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  width: 100%;
+  background: var(--tone);
+  box-shadow: 0 0 8px var(--tone);
+  transform-origin: left;
+  animation: toast-bar linear both;
+}
+
+@keyframes toast-in { from { opacity: 0; transform: translateX(16px); } }
+@keyframes toast-bar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .card { animation: none; }
+  .bar { display: none; }
+}

@@ -24,13 +24,13 @@ describe('이상거래 경고 창', () => {
     expect(onContinue).toHaveBeenCalledOnce()
   })
 
-  it('켬/끔 설정은 기본 켬이고, 끄면 브라우저에 저장돼 다시 열어도 꺼져 있다', () => {
+  it('멈춤 경고는 기본 끔이고(재생을 멈추지 않음), 켜면 브라우저에 저장돼 다시 열어도 켜져 있다', () => {
     const first = renderHook(() => useAlertModalSetting())
-    expect(first.result.current[0]).toBe(true)
-    act(() => first.result.current[1]())
     expect(first.result.current[0]).toBe(false)
+    act(() => first.result.current[1]())
+    expect(first.result.current[0]).toBe(true)
     first.unmount()
     const again = renderHook(() => useAlertModalSetting())
-    expect(again.result.current[0]).toBe(false)
+    expect(again.result.current[0]).toBe(true)
   })
 })

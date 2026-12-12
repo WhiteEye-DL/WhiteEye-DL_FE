@@ -1,12 +1,15 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DAYS } from '../src/data/sample'
 import type { FlowControls } from '../src/features/flow/useLiveReplay'
 
 // 3D · canvas는 jsdom에서 그릴 수 없어서 겉모양만 남긴다
-vi.mock('../src/features/flow/FlowOverview', () => ({ FlowOverview: () => null }))
+const overview = vi.hoisted(() => ({ feed: null as unknown }))
+vi.mock('../src/features/flow/FlowOverview', () => ({
+  FlowOverview: ({ feed }: { feed: unknown }) => { overview.feed = feed; return null },
+}))
 vi.mock('../src/components/HourChart', () => ({ default: () => null }))
 
 const { FlowPage } = await import('../src/features/flow/FlowPage')
@@ -28,7 +31,9 @@ function controls(over: Partial<FlowControls>): FlowControls {
   } as FlowControls
 }
 
-describe('BE 재생 마감 전 경보', () => {
+describe('BE 재생 마감 전 경보 (멈춤 경고를 켠 경우)', () => {
+  beforeEach(() => window.localStorage.setItem('whiteeye.alertPause', 'on'))
+
   it('오늘 검토에서 열기를 끄고 안내만 보여 준다(다른 거래가 열리지 않게)', () => {
     const onOpenReview = vi.fn()
     render(<FlowPage onOpenReview={onOpenReview} controls={controls({})} />)
@@ -56,6 +61,69 @@ describe('BE 재생 마감 전 경보', () => {
     expect(first).toHaveBeenCalledTimes(1)
     expect(first).toHaveBeenCalledWith(false)
     expect(later).not.toHaveBeenCalled()
+  })
+})
+
+describe('기본: 재생을 멈추지 않는 알림 칸', () => {
+  it('경보가 와도 일시정지를 보내지 않고, 오른쪽 아래 알림 칸에 쌓는다', () => {
+    const setPlaying = vi.fn()
+    render(<FlowPage onOpenReview={vi.fn()} controls={controls({ setPlaying })} />)
+    expect(setPlaying).not.toHaveBeenCalled()
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    const stack = screen.getByRole('complementary', { name: '새 검토 경보' })
+    expect(stack.textContent).toContain('새 검토 경보 1건')
+    expect(stack.textContent).toContain('재생은 계속돼요')
+    expect(screen.getAllByRole('article')).toHaveLength(1)
+  })
+
+  it('마감 전에는 알림 칸의 「검토」도 꺼져 있고, 마감 뒤에는 오늘 검토로 연다', () => {
+    const onOpenReview = vi.fn()
+    const { rerender } = render(<FlowPage onOpenReview={onOpenReview} controls={controls({})} />)
+    expect((screen.getByRole('button', { name: '마감 뒤 검토' }) as HTMLButtonElement).disabled).toBe(true)
+    rerender(<FlowPage onOpenReview={onOpenReview} controls={controls({ closed: true, running: false })} />)
+    fireEvent.click(screen.getByRole('button', { name: '검토' }))
+    expect(onOpenReview).toHaveBeenCalledWith(day.key, aiOnly.id)
+  })
+
+  it('마감 전에 목록 밖으로 밀린 거래의 「거래 상세」는 경보를 지우지 않고 안내한다', () => {
+    const acknowledgeAlert = vi.fn()
+    const onOpenReview = vi.fn()
+    const without = { ...day, cases: day.cases.filter((entry) => entry.id !== aiOnly.id) }
+    const { rerender } = render(<FlowPage onOpenReview={onOpenReview} controls={controls({ day: without, acknowledgeAlert })} />)
+    fireEvent.click(screen.getByRole('button', { name: '거래 상세' }))
+    expect(acknowledgeAlert).not.toHaveBeenCalled()
+    expect(onOpenReview).not.toHaveBeenCalled()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    const stack = () => screen.getByRole('complementary', { name: '새 검토 경보' })
+    expect(stack().textContent).toContain('지금은 잠정 상위 50건 밖이에요. 마감 뒤 확인해 주세요')
+    expect(stack().textContent).toContain('새 검토 경보 1건')
+    // 다시 상위 50건에 들어오면 안내는 사라지고 상세가 열린다
+    rerender(<FlowPage onOpenReview={onOpenReview} controls={controls({ acknowledgeAlert })} />)
+    expect(stack().textContent).not.toContain('밖이에요')
+    fireEvent.click(screen.getByRole('button', { name: '거래 상세' }))
+    expect(acknowledgeAlert).toHaveBeenCalledWith(aiOnly.id)
+  })
+
+  it('「들어온 경보」의 목록 밖 거래도 마감 전에 누르면 안내한다', () => {
+    const entry = day.outOfListRules[0]
+    render(<FlowPage onOpenReview={vi.fn()} controls={controls({ alerts: [], day: { ...day, cases: [], outOfListRules: [entry] } })} />)
+    const feed = overview.feed as React.ReactElement
+    render(feed)
+    fireEvent.click(screen.getAllByRole('button', { name: entry.rule_hits.map((hit) => hit.reason_text).join(' · ') })[0])
+    expect(screen.getByRole('status').textContent).toContain('지금은 잠정 상위 50건 밖이에요')
+  })
+
+  it('보이는 시간이 지나면 카드는 사라지고 건수는 남는다', () => {
+    vi.useFakeTimers()
+    try {
+      render(<FlowPage onOpenReview={vi.fn()} controls={controls({})} />)
+      expect(screen.getAllByRole('article')).toHaveLength(1)
+      act(() => { vi.advanceTimersByTime(6100) })
+      expect(screen.queryAllByRole('article')).toHaveLength(0)
+      expect(screen.getByRole('complementary', { name: '새 검토 경보' }).textContent).toContain('새 검토 경보 1건')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 
