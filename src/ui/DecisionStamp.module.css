@@ -39,8 +39,9 @@
   height: 34px;
   border: 1px solid var(--tone);
   border-radius: 50%;
-  font-size: 19px;
-  font-weight: 800;
+  font-size: 20px;
+  font-weight: 900;
+  font-family: var(--sans);
   line-height: 1;
   color: var(--tone-ink);
   text-shadow: 0 0 8px var(--tone);

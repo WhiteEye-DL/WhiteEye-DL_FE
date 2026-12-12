@@ -2,6 +2,13 @@ import { OPINIONS } from '../data/sample'
 import type { Opinion } from '../types'
 import styles from './DecisionStamp.module.css'
 
+/** 가운데 기호 — 한자 대신 HUD 톤에 맞는 단순 기호(데이터 파일의 mark는 목록용으로 그대로 둔다) */
+const SYMBOL: Record<Opinion, string> = {
+  priority_report: '!',
+  investigate: '?',
+  exclude: '–',
+}
+
 const TONE: Record<Opinion, 'risk' | 'accent' | 'mute'> = {
   priority_report: 'risk',
   investigate: 'accent',
@@ -25,7 +32,7 @@ export function DecisionStamp({ opinion, by, animate = false, size = 'md' }: {
     <span className={styles.stamp} data-tone={TONE[opinion]} data-animate={animate || undefined} data-size={size}
       role="img" aria-label={`담당자 결정: ${o.label}${by ? ` (${by})` : ''}`}>
       <span className={styles.ring} aria-hidden="true" />
-      <span className={styles.mark} aria-hidden="true">{o.mark}</span>
+      <span className={styles.mark} aria-hidden="true">{SYMBOL[opinion]}</span>
       <span className={styles.text} aria-hidden="true">
         <b>{o.label}</b>
         {by && <small>{by}</small>}

@@ -18,6 +18,17 @@ describe('담당자 결정 각인', () => {
     expect(screen.getByRole('img', { name: '담당자 결정: 제외' }).dataset.tone).toBe('mute')
   })
 
+  it('가운데는 한자 대신 기호(! ? –)를 쓴다', () => {
+    render(<>
+      <DecisionStamp opinion="priority_report" />
+      <DecisionStamp opinion="investigate" />
+      <DecisionStamp opinion="exclude" />
+    </>)
+    const marks = screen.getAllByRole('img').map((el) => el.querySelector('[aria-hidden="true"]:nth-child(2)')?.textContent)
+    expect(marks).toEqual(['!', '?', '–'])
+    expect(document.body.textContent).not.toMatch(/[報調除]/)
+  })
+
   it('저장이 성공했을 때(animate)만 내려앉는 모션을 켠다', () => {
     const { rerender } = render(<DecisionStamp opinion="investigate" />)
     expect(screen.getByRole('img').dataset.animate).toBeUndefined()
