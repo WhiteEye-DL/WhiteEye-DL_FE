@@ -33,7 +33,7 @@ describe('거래 흐름에서 오늘 검토로 이동', () => {
     const reason = alert.rule_hits.map((rule) => rule.reason_text).join(' · ')
     render(<App />)
 
-    const recent = screen.getByRole('table', { name: '들어온 경보' })
+    const recent = screen.getByRole('table', { name: '최근 경보' })
     const row = within(recent).getAllByRole('row').find((entry) =>
       within(entry).queryByText(usd(alert.txn.usd), { exact: true }) && entry.textContent?.includes(reason),
     )!

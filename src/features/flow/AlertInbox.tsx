@@ -14,6 +14,8 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: 'ai', label: 'AI만 찾은 거래' },
   { value: 'rule', label: '규칙 적중' },
 ]
+const CLOSE_MS = 220
+
 const SORTS: { value: Sort; label: string }[] = [
   { value: 'latest', label: '최신 순' },
   { value: 'score', label: '위험 점수 순' },
@@ -37,8 +39,17 @@ export function AlertInbox({ items, onClose, onDetail, onReview, onClearAll, rev
   const [filter, setFilter] = useState<Filter>('all')
   const [sort, setSort] = useState<Sort>('latest')
   const closeButton = useRef<HTMLButtonElement>(null)
-  const onCloseRef = useRef(onClose)
-  onCloseRef.current = onClose
+  const [closing, setClosing] = useState(false)
+  /** 닫을 때 서랍이 오른쪽으로 빠져나간 뒤 없앤다(움직임 줄이기 설정 · 테스트 환경은 바로) */
+  function close() {
+    if (closing) return
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (reduced || typeof window.matchMedia !== 'function') return onClose()
+    setClosing(true)
+    window.setTimeout(onClose, CLOSE_MS)
+  }
+  const closeRef = useRef(close)
+  closeRef.current = close
 
   // 열 때 포커스를 서랍 안으로
   useEffect(() => { closeButton.current?.focus() }, [])
@@ -49,7 +60,7 @@ export function AlertInbox({ items, onClose, onDetail, onReview, onClearAll, rev
       if (event.key !== 'Escape' || event.defaultPrevented) return
       if (document.querySelector('dialog[open]')) return
       event.preventDefault()
-      onCloseRef.current()
+      closeRef.current()
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
@@ -65,8 +76,8 @@ export function AlertInbox({ items, onClose, onDetail, onReview, onClearAll, rev
       : (a, b) => b.score - a.score || b.minute - a.minute)
 
   return (
-    <div className={styles.layer}>
-      <div className={styles.backdrop} data-testid="alert-inbox-backdrop" aria-hidden="true" onClick={onClose} />
+    <div className={styles.layer} data-closing={closing}>
+      <div className={styles.backdrop} data-testid="alert-inbox-backdrop" aria-hidden="true" onClick={close} />
       <div className={styles.drawer} role="dialog" aria-modal="false" aria-labelledby="alert-inbox-title"
         id="alert-inbox">
         <header className={styles.head}>
@@ -77,7 +88,7 @@ export function AlertInbox({ items, onClose, onDetail, onReview, onClearAll, rev
               {' · '}{closed ? '마감됐어요' : '재생은 계속돼요'}
             </p>
           </div>
-          <button ref={closeButton} type="button" className={styles.close} aria-label="경보함 닫기" onClick={onClose}>×</button>
+          <button ref={closeButton} type="button" className={styles.close} aria-label="경보함 닫기" onClick={close}>×</button>
         </header>
 
         <div className={styles.tools}>
@@ -103,8 +114,8 @@ export function AlertInbox({ items, onClose, onDetail, onReview, onClearAll, rev
 
         {rows.length > 0 ? (
           <ol className={styles.list} aria-label="경보 목록">
-            {rows.map((item) => (
-              <li key={item.id} className={styles.row} data-tone={item.aiOnly ? 'risk' : 'accent'}
+            {rows.map((item, index) => (
+              <li key={item.id} style={{ '--i': Math.min(index, 12) } as React.CSSProperties} className={styles.row} data-tone={item.aiOnly ? 'risk' : 'accent'}
                 data-acknowledged={item.acknowledged}
                 aria-label={`${hhmm(item.minute)} ${item.aiOnly ? 'AI만 찾은 거래' : '규칙 적중'} ${usd(item.amount)}${item.acknowledged ? ' 확인함' : ''}`}>
                 <div className={styles.kind}>

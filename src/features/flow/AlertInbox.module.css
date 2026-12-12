@@ -8,7 +8,7 @@
   z-index: 6;
 }
 /* 바깥 누르기로 닫기 — 안개(흐림 · 흰 막) 없이 검게만 살짝 누른다 */
-.backdrop { position: absolute; inset: 0; background: #00000059; }
+.backdrop { position: absolute; inset: 0; background: #00000059; animation: backdrop-in .25s ease-out both; }
 
 .drawer {
   position: absolute;
@@ -21,7 +21,21 @@
   border-left: 1px solid var(--we-line-strong);
   background: var(--we-bg);
   box-shadow: -18px 0 40px #000c;
-  animation: drawer-in .28s var(--we-ease) both;
+  animation: drawer-in .38s var(--we-ease) both;
+}
+/* 여는 순간 왼쪽 모서리에 청록 빛이 위에서 아래로 한 번 훑는다 */
+.drawer::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  top: 0;
+  width: 2px;
+  height: 100%;
+  background: linear-gradient(180deg, transparent, var(--we-accent-hi), var(--we-accent), transparent);
+  box-shadow: 0 0 12px var(--we-accent);
+  transform-origin: top;
+  animation: edge-sweep .7s .1s var(--we-ease) both;
+  pointer-events: none;
 }
 
 .head {
@@ -86,6 +100,8 @@
   background: var(--we-surface);
 }
 .row[data-tone='risk'] { --tone: var(--we-risk); }
+/* 줄이 위에서부터 차례로 들어온다(앞 12줄까지만 늦춤) */
+.row { animation: row-in .32s calc(.12s + var(--i, 0) * 35ms) var(--we-ease) both; }
 .row[data-acknowledged='true'] { opacity: .5; }
 .row[data-acknowledged='true']:hover, .row[data-acknowledged='true']:focus-within { opacity: .8; }
 
@@ -125,5 +141,16 @@
 }
 .foot span { color: var(--we-sub); font-size: 12px; }
 
-@keyframes drawer-in { from { transform: translateX(24px); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .drawer { animation: none; } }
+/* 닫힐 때는 반대로 — 서랍이 오른쪽으로 빠지고 바깥이 밝아진다 */
+.layer[data-closing='true'] .drawer { animation: drawer-out .22s ease-in both; }
+.layer[data-closing='true'] .backdrop { animation: backdrop-out .22s ease-in both; }
+
+@keyframes drawer-in { from { transform: translateX(100%); opacity: .4; } }
+@keyframes drawer-out { to { transform: translateX(100%); opacity: .4; } }
+@keyframes backdrop-in { from { opacity: 0; } }
+@keyframes backdrop-out { to { opacity: 0; } }
+@keyframes edge-sweep { from { transform: scaleY(0); opacity: 1; } 70% { opacity: 1; } to { transform: scaleY(1); opacity: .35; } }
+@keyframes row-in { from { opacity: 0; transform: translateX(14px); } }
+@media (prefers-reduced-motion: reduce) {
+  .drawer, .drawer::before, .backdrop, .row, .layer[data-closing='true'] .drawer, .layer[data-closing='true'] .backdrop { animation: none; }
+}

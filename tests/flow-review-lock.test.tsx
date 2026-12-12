@@ -104,7 +104,7 @@ describe('기본: 재생을 멈추지 않는 알림 칸', () => {
     expect(acknowledgeAlert).toHaveBeenCalledWith(aiOnly.id)
   })
 
-  it('「들어온 경보」의 목록 밖 거래도 마감 전에 누르면 안내한다', () => {
+  it('「최근 경보」의 목록 밖 거래도 마감 전에 누르면 안내한다', () => {
     const entry = day.outOfListRules[0]
     render(<FlowPage onOpenReview={vi.fn()} controls={controls({ alerts: [], day: { ...day, cases: [], outOfListRules: [entry] } })} />)
     const feed = overview.feed as React.ReactElement
