@@ -384,7 +384,7 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
             <p className="pline">
               {left ? (
                 <>
-                  통합 목록 <b className="serif">{totalTopK}</b>건 중 <b className="serif">{done}</b>건 검토, 남은{' '}
+                  통합 목록 <b className="serif">{totalTopK}</b>건 중 <b className="serif ok">{done}</b>건 검토, 남은{' '}
                   <b className="serif red">{left}</b>건
                 </>
               ) : (
@@ -529,7 +529,7 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
                         </span>
                       )}
                       <span className="desc">
-                        {c.criteria.length ? c.criteria.map((cr) => CRITERIA[cr]).join(', ') : '정황 규칙 없음'}. 관계망 {c.cluster}
+                        {c.criteria.length ? c.criteria.map((cr) => CRITERIA[cr]).join(', ') : '정황 규칙 없음'}. <span className="cluster">관계망 {c.cluster}</span>
                       </span>
                     </span>
                   </button>
@@ -638,7 +638,7 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
                 <p className="why">
                   상위 K({day.k}) 통합 목록 <b>#{selectedCase.rank_in_day}위</b> · 케이스{' '}
                   <code>{selectedCase.case_id}</code> · 모델 <code>{selectedCase.model_run_id}</code> · 관계망{' '}
-                  <b>{selectedCase.cluster}</b> (오늘 {sameCluster}건).{' '}
+                  <b className="cluster">{selectedCase.cluster}</b> (오늘 {sameCluster}건).{' '}
                   <span className="sum2">요약: {selectedCase.headline}</span>
                 </p>
 
@@ -765,6 +765,7 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
                   role="radio"
                   aria-checked={opinion === o.value}
                   className={cx(opinion === o.value && 'on')}
+                  data-opinion={o.value}
                   onClick={() => choose(o.value)}
                 >
                   <span className="key">{o.key}</span>

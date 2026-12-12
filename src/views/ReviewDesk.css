@@ -1072,3 +1072,38 @@
 @media (max-height: 860px) {
   .desk .side { grid-template-rows: auto auto minmax(240px, 1fr) auto; overflow-y: auto; }
 }
+
+/* 뜻별 색 — 청록은 점수 · 데이터, 빨강은 위험, 호박은 규칙 · 주의, 초록은 검토 끝, 보라는 관계망.
+   한 화면에 여러 색을 쓰되 칸마다 뜻이 같은 색만 쓴다 */
+.whiteeye-dark .desk {
+  /* 규칙 — 호박 */
+  .rule-badge { border-color: #e0a84f80; background: var(--we-warn-soft); color: var(--we-warn-ink); }
+  .rule-badge.out { border-color: #e0a84f4d; background: transparent; color: #d9b98a; }
+  .rule-hit-box { border-left: 3px solid var(--we-warn); }
+  .rule-hit-box .rh-label { color: var(--we-warn-ink); }
+  .cap b { color: var(--we-warn-ink); }
+  .cap b:last-of-type { color: var(--we-ok-ink); }
+  .crit .hit .mark { color: var(--we-warn-ink); background: var(--we-warn-soft); box-shadow: inset 0 0 0 1px #e0a84f66; }
+  .crit .hit { color: var(--we-ink); }
+
+  /* 관계망 — 보라 */
+  .cluster { color: var(--we-graph-ink); }
+  .why b.cluster { color: var(--we-graph-ink); }
+
+  /* 검토 진행 — 초록 */
+  .pline b.ok { color: var(--we-ok-ink); }
+  .pbar span { background: linear-gradient(90deg, var(--we-ok), var(--we-ok-ink)); }
+  .prog.fin .pline { color: var(--we-ok-ink); }
+  .prog.fin .pbar span { background: var(--we-ok); box-shadow: 0 0 10px #5cbf8c66; }
+
+  /* 담당자 결정 — 우선 보고는 빨강, 추가 조사는 호박, 제외는 회색 */
+  .mini.investigate { color: var(--we-warn); }
+  .mini.exclude { color: var(--we-sub); }
+  .ops button .key { border-color: currentColor; }
+  .ops button[data-opinion='priority_report'] .key { color: var(--we-risk-ink); }
+  .ops button[data-opinion='investigate'] .key { color: var(--we-warn-ink); }
+  .ops button[data-opinion='exclude'] .key { color: var(--we-sub); }
+  .ops button[data-opinion='priority_report'].on { border-color: var(--we-risk); background: var(--we-risk-soft); color: var(--we-risk-ink); }
+  .ops button[data-opinion='investigate'].on { border-color: var(--we-warn); background: var(--we-warn-soft); color: var(--we-warn-ink); }
+  .ops button[data-opinion='exclude'].on { border-color: var(--we-sub); background: var(--we-glass-hi); color: var(--we-ink); }
+}

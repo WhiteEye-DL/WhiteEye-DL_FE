@@ -31,6 +31,16 @@
   --we-risk: #ff5a4e;
   --we-risk-ink: #ff9e95;
   --we-risk-soft: #ff5a4e24;
+  /* 뜻별 보조색 — 청록(데이터) · 빨강(위험) 말고도 무엇인지 색으로 구분한다. 차콜 위 대비 4.5:1 이상 */
+  --we-warn: #e0a84f;          /* 호박 — 규칙 · 주의 · 추가 조사 */
+  --we-warn-ink: #f2c879;
+  --we-warn-soft: #e0a84f1f;
+  --we-ok: #5cbf8c;            /* 초록 — 검토 끝 · 완료 */
+  --we-ok-ink: #8fdcb2;
+  --we-ok-soft: #5cbf8c1f;
+  --we-graph: #9d8cf5;         /* 보라 — 관계망 · 묶음 */
+  --we-graph-ink: #c2b6ff;
+  --we-graph-soft: #9d8cf51f;
   --we-ease: cubic-bezier(.22, .8, .24, 1);
 
   color-scheme: dark;
