@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { SetStateAction } from 'react'
 import { getDays, getReplayState, load, pause, play, setSpeed as postSpeed } from '../../api'
 import type { ReplaySpeed, Row, Snapshot } from '../../api'
@@ -16,6 +16,11 @@ export type FlowControls = ReturnType<typeof useFlowReplay> & {
   days?: string[]
   processed?: number
   note?: string | null
+}
+
+function hhmm(value: number): string {
+  const m = Math.max(0, Math.min(1439, Math.floor(value)))
+  return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0')
 }
 
 function dayLabel(day: string): string {
@@ -67,12 +72,24 @@ export function useLiveReplay(): { available: boolean; controls: FlowControls | 
   const previous = useRef<Snapshot | null>(null)
   const seen = useRef(new Set<string>())
 
-  useEffect(() => {
-    const controller = new AbortController()
-    getDays(controller.signal).then((list) => {
+  const latest = useRef<Snapshot | null>(null)
+  latest.current = snapshot
+
+  const readDays = useCallback((signal?: AbortSignal) => {
+    getDays(signal).then((list) => {
       setDays(list)
       setReachable(true)
     }, () => undefined)
+  }, [])
+
+  // BE가 화면보다 늦게 켜져도 날 목록이 시연 날짜로 남지 않게, 실시간 연결이 이어질 때마다 다시 읽는다
+  useEffect(() => {
+    if (connected) readDays()
+  }, [connected, readDays])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    readDays(controller.signal)
     // 첫 화면은 WS를 기다리지 않고 지금 상태를 한 번 읽어 둔다
     getReplayState(controller.signal).then((state) => {
       if (!previous.current) previous.current = state
@@ -83,7 +100,7 @@ export function useLiveReplay(): { available: boolean; controls: FlowControls | 
       controller.abort()
       stop()
     }
-  }, [])
+  }, [readDays])
 
   useEffect(() => {
     if (!snapshot) return
@@ -92,30 +109,43 @@ export function useLiveReplay(): { available: boolean; controls: FlowControls | 
     const restarted = !before || before.day !== snapshot.day || snapshot.t < before.t
     if (restarted) setAlerts(fresh)
     else if (fresh.length) setAlerts((list) => [...list, ...fresh].sort((a, b) => b.score - a.score || a.minute - b.minute))
-    // 하루가 마감되면 오늘 검토 목록(확정 500건)을 BE에서 다시 읽는다
-    if (snapshot.closed && !before?.closed) refreshFeed()
+    // 마감되면 확정 500건을, 「처음부터」 등으로 마감이 풀리면 비워진 목록을 BE에서 다시 읽는다
+    if (before ? snapshot.closed !== before.closed : snapshot.closed) refreshFeed()
     previous.current = snapshot
   }, [snapshot])
 
-  const confirmed = snapshot?.closed && feed.source === 'api' ? feed.days.find((d) => d.key === snapshot.day) : undefined
-  const day = useMemo(() => (snapshot ? confirmed ?? snapshotToDay(snapshot) : null), [snapshot, confirmed])
-
-  if (!snapshot || !day || !(reachable || connected)) return { available: false, controls: null }
-
-  async function run(action: () => Promise<unknown>) {
+  // 조작 함수는 렌더마다 새로 만들지 않는다(화면 effect가 함수 바뀜에 반응해 요청을 되풀이하지 않게)
+  const run = useCallback(async (action: () => Promise<unknown>) => {
     try {
       setNote(null)
       await action()
     } catch (error) {
       setNote(`BE 재생 조작에 실패했어요: ${error instanceof Error ? error.message : '알 수 없는 오류'}`)
     }
-  }
+  }, [])
+  const setPlaying = useCallback((value: SetStateAction<boolean>) => {
+    const current = latest.current?.playing ?? false
+    const next = typeof value === 'function' ? value(current) : value
+    if (next !== current) void run(() => (next ? play() : pause()))
+  }, [run]) as FlowControls['setPlaying']
+  const setSpeedLive = useCallback((value: SetStateAction<number>) => {
+    const current = latest.current?.speed ?? 1
+    const next = typeof value === 'function' ? value(current) : value
+    void run(() => postSpeed(next as ReplaySpeed))
+  }, [run]) as FlowControls['setSpeed']
+  const acknowledgeAlert = useCallback((id?: string) => setAlerts((list) => (id ? list.filter((alert) => alert.id !== id) : [])), [])
+  const loadDay = useCallback((key: string) => void run(() => load(key)), [run])
+  const restart = useCallback((from: number) => {
+    const current = latest.current
+    if (current) void run(() => load(current.day, from > 0 ? hhmm(from) : undefined))
+  }, [run])
+
+  const confirmed = snapshot?.closed && feed.source === 'api' ? feed.days.find((d) => d.key === snapshot.day) : undefined
+  const day = useMemo(() => (snapshot ? confirmed ?? snapshotToDay(snapshot) : null), [snapshot, confirmed])
+
+  if (!snapshot || !day || !(reachable || connected)) return { available: false, controls: null }
 
   const minute = snapshot.closed ? 1440 : replayMinute(snapshot.t, snapshot.day)
-  const hhmm = (value: number) => {
-    const m = Math.max(0, Math.min(1439, Math.floor(value)))
-    return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0')
-  }
 
   return {
     available: true,
@@ -130,17 +160,11 @@ export function useLiveReplay(): { available: boolean; controls: FlowControls | 
       closed: snapshot.closed,
       running: snapshot.playing && !snapshot.closed,
       alerts,
-      acknowledgeAlert: (id?: string) => setAlerts((list) => (id ? list.filter((alert) => alert.id !== id) : [])),
-      loadDay: (key: string) => void run(() => load(key)),
-      restart: (from: number) => void run(() => load(snapshot.day, from > 0 ? hhmm(from) : undefined)),
-      setSpeed: ((value: SetStateAction<number>) => {
-        const next = typeof value === 'function' ? value(snapshot.speed) : value
-        void run(() => postSpeed(next as ReplaySpeed))
-      }) as FlowControls['setSpeed'],
-      setPlaying: ((value: SetStateAction<boolean>) => {
-        const next = typeof value === 'function' ? value(snapshot.playing) : value
-        if (next !== snapshot.playing) void run(() => (next ? play() : pause()))
-      }) as FlowControls['setPlaying'],
+      acknowledgeAlert,
+      loadDay,
+      restart,
+      setSpeed: setSpeedLive,
+      setPlaying,
     },
   }
 }

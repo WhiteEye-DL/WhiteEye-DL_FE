@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Brand } from '../../app/Brand'
 import HourChart from '../../components/HourChart'
 import { DAYS, SPEEDS, hhmm, processedUntil, usd } from '../../data/sample'
@@ -21,6 +21,12 @@ export function FlowPage({ onOpenReview, controls }: {
   const [alertModalOn, toggleAlertModal] = useAlertModalSetting()
   const [alarmSeen, setAlarmSeen] = useState<ReadonlySet<string>>(() => new Set())
   const reviews = useReviewLog()
+  // BE 재생 중 마감 전에는 오늘 검토가 아직 확정 목록이 아니다(/queue 409) → 검토로 보내지 않는다
+  const reviewLocked = controls.source === 'api' && !closed
+  const lockedNote = '마감 뒤 오늘 검토에서 검토할 수 있어요'
+  function openReview(entryId: string | null) {
+    if (!reviewLocked) onOpenReview(day.key, entryId)
+  }
 
   const caseEvents = useMemo(() => day.cases.map((entry) => ({
     id: entry.id,
@@ -72,19 +78,24 @@ export function FlowPage({ onOpenReview, controls }: {
     ? day.cases.find((entry) => entry.id === unseenAi[0].id) ?? null
     : null
   const alarmId = alarm?.id ?? null
+  // 같은 경보에는 일시정지를 한 번만 보낸다(실패해도 다시 보내며 반복하지 않게)
+  const pausedFor = useRef<string | null>(null)
   useEffect(() => {
-    if (alarmId) setPlaying(false)
+    if (!alarmId || pausedFor.current === alarmId) return
+    pausedFor.current = alarmId
+    setPlaying(false)
   }, [alarmId, setPlaying])
   function markSeen(ids: string[]) {
     setAlarmSeen((previous) => new Set([...previous, ...ids]))
   }
   function resetAlarms() {
     setAlarmSeen(new Set())
+    pausedFor.current = null
   }
 
   function pick(id: string) {
     if (day.cases.some((entry) => entry.id === id && entry.candidate.minute <= minute)) setPreviewId(id)
-    else onOpenReview(day.key, id)
+    else openReview(id)
   }
 
   return (
@@ -124,7 +135,7 @@ export function FlowPage({ onOpenReview, controls }: {
         <div className={styles.toolbar}>
           <span className={styles.queueNote}>
             과거 거래 재생 시연 · {controls.source === 'api' ? 'BE 재생' : '시연 데이터'} ·{' '}
-            {closed ? '상위 K(' + day.k + ') 확정' : controls.source === 'api' ? '잠정 목록(점수 상위 50건) · 24시 마감' : '잠정 목록 · 24시 마감'}
+            {closed ? '상위 K(' + day.k + ') 확정' : controls.source === 'api' ? '잠정 목록(점수 상위 50건) · 목록 밖 규칙 경보는 최근 50건 기준 · 24시 마감' : '잠정 목록 · 24시 마감'}
             {controls.note && <b role="status"> · {controls.note}</b>}
           </span>
           <div className={styles.tools}>
@@ -181,19 +192,22 @@ export function FlowPage({ onOpenReview, controls }: {
             <span>{hhmm(nextAlert.minute)} · {usd(nextAlert.amount)} · {nextAlert.aiOnly ? 'AI만 찾은 거래' : '모의 규칙 적중'}</span>
           </div>
           <button type="button" className={styles.arrivalClose} aria-label="새 경보 알림 닫기" onClick={() => acknowledgeAlert()}>×</button>
-          <button type="button" className={styles.arrivalAction} onClick={() => {
-            acknowledgeAlert(nextAlert.id)
-            onOpenReview(day.key, nextAlert.id)
-          }}>바로 검토</button>
+          <button type="button" className={styles.arrivalAction} disabled={reviewLocked}
+            title={reviewLocked ? lockedNote : undefined} onClick={() => {
+              acknowledgeAlert(nextAlert.id)
+              openReview(nextAlert.id)
+            }}>{reviewLocked ? '마감 뒤 검토' : '바로 검토'}</button>
         </div>
       )}
       {alarm && <AnomalyAlert entry={alarm} others={unseenAi.length - 1}
         onDetail={() => { markSeen([alarm.id]); acknowledgeAlert(alarm.id); setPreviewId(alarm.id) }}
-        onReview={() => { markSeen([alarm.id]); acknowledgeAlert(alarm.id); onOpenReview(day.key, alarm.id) }}
+        reviewLockedNote={reviewLocked ? lockedNote : undefined}
+        onReview={() => { markSeen([alarm.id]); acknowledgeAlert(alarm.id); openReview(alarm.id) }}
         onContinue={() => { markSeen(unseenAi.map((alert) => alert.id)); setPlaying(true) }}
         onDismiss={() => markSeen([alarm.id])} />}
       {preview && <TransactionPreview entry={preview} onClose={() => setPreviewId(null)}
-        onOpenReview={() => { setPreviewId(null); onOpenReview(day.key, preview.id) }} />}
+        reviewLockedNote={reviewLocked ? lockedNote : undefined}
+        onOpenReview={() => { setPreviewId(null); openReview(preview.id) }} />}
     </>
   )
 }
