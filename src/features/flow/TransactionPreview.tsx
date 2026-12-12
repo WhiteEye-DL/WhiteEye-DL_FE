@@ -8,10 +8,12 @@ const ALL_CRITERIA = [1, 2, 3, 4, 5] as const satisfies readonly Criterion[]
 const MARKS = ['①', '②', '③', '④', '⑤']
 
 /** 거래 상세 — 누르면 홀로그램처럼 3D로 펼쳐지는 창 */
-export function TransactionPreview({ entry, onClose, onOpenReview }: {
+export function TransactionPreview({ entry, onClose, onOpenReview, reviewLockedNote }: {
   entry: UnifiedCase
   onClose: () => void
   onOpenReview: () => void
+  /** 값이 있으면 「오늘 검토에서 열기」를 끄고 이 안내를 보여 준다(BE 재생 마감 전) */
+  reviewLockedNote?: string
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const [closing, setClosing] = useState(false)
@@ -85,7 +87,8 @@ export function TransactionPreview({ entry, onClose, onOpenReview }: {
               })}
             </ul>
           </div>
-          <button type="button" className={styles.primary} onClick={() => close(onOpenReview)}>오늘 검토에서 열기</button>
+          <button type="button" className={styles.primary} disabled={!!reviewLockedNote} onClick={() => close(onOpenReview)}>오늘 검토에서 열기</button>
+          {reviewLockedNote && <p className={styles.warn} role="note">{reviewLockedNote}.</p>}
           <p className={styles.warn}>고객에게 알리지 마세요. 의심거래를 검토하거나 보고한 사실은 고객에게 알리면 안 돼요.</p>
         </section>
       </div>

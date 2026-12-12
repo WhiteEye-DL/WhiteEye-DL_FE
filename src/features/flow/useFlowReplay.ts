@@ -18,16 +18,11 @@ export function useFlowReplay() {
   const closed = minute >= DAY_END
   const running = playing && !closed
 
-  const events = useMemo(() => [
-    ...day.cases.map((entry) => ({
-      id: entry.id, minute: entry.candidate.minute, amount: entry.candidate.usd,
-      score: entry.score, aiOnly: entry.rule_hits.length === 0,
-    })),
-    ...day.outOfListRules.map((entry) => ({
-      id: entry.id, minute: entry.minute, amount: entry.txn.usd,
-      score: entry.score, aiOnly: false,
-    })),
-  ], [day])
+  // 경보는 검토 목록 안 거래만 센다(목록 밖 규칙 경보는 오늘 검토 보조 탭에서 본다)
+  const events = useMemo(() => day.cases.map((entry) => ({
+    id: entry.id, minute: entry.candidate.minute, amount: entry.candidate.usd,
+    score: entry.score, aiOnly: entry.rule_hits.length === 0,
+  })), [day])
 
   useEffect(() => {
     if (!running) return

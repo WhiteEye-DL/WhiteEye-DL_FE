@@ -149,6 +149,8 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
   }
 
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  // 다른 화면에서 열어 달라고 한 거래가 이 목록에 없으면 첫 거래를 대신 고르지 않는다(엉뚱한 거래에 의견을 쓰지 않게)
+  const [missingFocus, setMissingFocus] = useState<string | null>(null)
   const selectedCase = useMemo(
     () => (tab !== 'out_of_list' ? day.cases.find((c) => c.id === selectedId) ?? null : null),
     [day.cases, selectedId, tab],
@@ -161,6 +163,7 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
   useLayoutEffect(() => {
     const d = days.find((x) => x.key === dayKey) ?? days[0]
     setCriterion(null)
+    setMissingFocus(null)
     if (focusCase) {
       const rule = d.outOfListRules.find((entry) => entry.id === focusCase)
       if (rule) {
@@ -177,6 +180,10 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
         setSelectedId(matched.id)
         return
       }
+      setTab('unified')
+      setSelectedId(null)
+      setMissingFocus(focusCase)
+      return
     }
     setTab('unified')
     const first = buildUnifiedList(d.cases, 'unified', sort, grouped, '', reviews)[0]
@@ -356,6 +363,11 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
                 ? `BE 확정 목록 · 모델 ${day.cases[0]?.model_run_id ?? '—'}`
                 : `시연 데이터 · ${feed.note ?? 'BE에 연결하지 않았어요'}`}
           </p>
+          {missingFocus && feed.status !== 'loading' && (
+            <p className="feed" data-source="missing" role="alert">
+              요청한 거래({missingFocus})가 이 목록에 없어요. 재생 중인 날은 24시에 마감된 뒤 오늘 검토에서 볼 수 있어요.
+            </p>
+          )}
 
           <div className={cx('prog', !left && 'fin')}>
             <p className="pline">
