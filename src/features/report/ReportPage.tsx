@@ -16,7 +16,8 @@ import { findCaseIn, useCaseFacts, useFeed } from '../live/dayFeed'
 import { createInitialDraft, saveNextReportVersion, useReportHistory } from '../../store/reports'
 import { useReviewLog } from '../../store/reviews'
 import { saveOpinion, useServerReviews } from '../live/reviewSync'
-import type { Opinion, ReportDraft, ReportVersionStatus } from '../../types'
+import { toAssistView, toReportDraft, useLiveAssist, useLiveReport, type LiveReportDraft } from '../live/liveReport'
+import type { Opinion, ReportDraft, ReportVersionStatus, ReviewAssistResponse } from '../../types'
 import { AssistPanel } from './AssistPanel'
 import { CaseFactsPanel } from './CaseFactsPanel'
 import { DecisionPanel } from './DecisionPanel'
@@ -70,18 +71,33 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
     setShowErrorDetails(false)
   }, [selectedCaseId, scenario])
 
-  const assistResponse = useMemo(
+  const sampleAssist = useMemo(
     () => buildReviewAssistScenario(caseFacts, baseOpinion, scenario),
     [caseFacts, baseOpinion, scenario],
   )
-
-  const filtered = useMemo(
+  const sampleFiltered = useMemo(
     () =>
-      assistResponse.ai_assist
-        ? filterValidatedAssist(caseFacts, assistResponse.ai_assist, assistResponse.validation)
+      sampleAssist.ai_assist
+        ? filterValidatedAssist(caseFacts, sampleAssist.ai_assist, sampleAssist.validation)
         : null,
-    [caseFacts, assistResponse],
+    [caseFacts, sampleAssist],
   )
+
+  // BE 목록에서 온 거래는 BE가 만들고 검증한 분석 의견을 쓴다(검증 실패 문장은 BE가 이미 뺌)
+  const liveAssist = useLiveAssist(fromApi ? unifiedCase.tx_id : null)
+  const liveAssistView = useMemo(() => (liveAssist.be ? toAssistView(liveAssist.be) : null), [liveAssist.be])
+  const assistResponse: ReviewAssistResponse = fromApi
+    ? liveAssistView?.response ?? {
+        status: liveAssist.error ? 'failed' : 'pending',
+        ai_assist: null,
+        validation: liveAssist.error
+          ? { ok: false, issues: [{ code: 'REQUEST_FAILED', where: 'opinion', message: liveAssist.error, severity: 'error' }] }
+          : { ok: true, issues: [] },
+        generated_at: '',
+        as_of: caseFacts.as_of,
+      }
+    : sampleAssist
+  const filtered = fromApi ? liveAssistView?.filtered ?? null : sampleFiltered
 
   // D-I4: 담당자 결정(opinion) — AI 권고와 이름·화면·상태 완전 분리 (미리 채우지 않음)
   // 의견 작성자(opinionAuthorName)와 보고서 검토자(reviewerName) 입력 분리
@@ -125,8 +141,14 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
 
   // D-I5: 보고서 초안 & 버전 히스토리
   const reportHistoryMap = useReportHistory()
-  const versions = reportHistoryMap[caseFacts.case_id] ?? []
+  const liveReport = useLiveReport(fromApi ? unifiedCase.tx_id : null)
+  const liveVersions = useMemo(() => liveReport.versions.map(toReportDraft), [liveReport.versions])
+  const versions: readonly ReportDraft[] = fromApi ? liveVersions : reportHistoryMap[caseFacts.case_id] ?? []
   const latestDraft = versions[versions.length - 1] ?? null
+  const [editReason, setEditReason] = useState('')
+  // BE 보고서는 생성 서술을 고칠 수 없고, 담당자 서술(reviewer_narrative)만 따로 고친다
+  const editableNarrative = (draft: ReportDraft | null) =>
+    !draft ? '' : fromApi ? (draft as LiveReportDraft).reviewer_narrative ?? '' : draft.sections['5_suspicion_basis'].narrative
 
   const [viewingVersion, setViewingVersion] = useState<number | null>(null)
   const [narrativeEdit, setNarrativeEdit] = useState('')
@@ -134,7 +156,7 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
   const [nextStatus, setNextStatus] = useState<Exclude<ReportVersionStatus, 'draft'>>('reviewed')
   const reviewPreservesNarrative = nextStatus === 'reviewed'
   const editedNarrativeNeedsRevision = reviewPreservesNarrative && latestDraft !== null &&
-    narrativeEdit.trim() !== latestDraft.sections['5_suspicion_basis'].narrative.trim()
+    narrativeEdit.trim() !== editableNarrative(latestDraft).trim()
   const [reportError, setReportError] = useState<string | null>(null)
   const [reportSuccess, setReportSuccess] = useState<string | null>(null)
 
@@ -172,21 +194,32 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
     setViewingVersion(null)
     setReportError(null)
     setReportSuccess(null)
+    setEditReason('')
   }, [caseFacts.case_id])
 
   useEffect(() => {
     if (latestDraft) {
-      setNarrativeEdit(latestDraft.sections['5_suspicion_basis'].narrative)
+      setNarrativeEdit(editableNarrative(latestDraft))
       setReviewerNoteEdit(latestDraft.sections['6_analysis_notes'].reviewer_note ?? '')
     } else if (previewDraft) {
-      setNarrativeEdit(previewDraft.sections['5_suspicion_basis'].narrative)
+      setNarrativeEdit(fromApi ? '' : previewDraft.sections['5_suspicion_basis'].narrative)
       setReviewerNoteEdit('')
     }
-  }, [latestDraft?.version, previewDraft?.sections['5_suspicion_basis'].narrative])
+  }, [latestDraft?.report_id, latestDraft?.version, previewDraft?.sections['5_suspicion_basis'].narrative])
 
-  function handleCreateV1() {
+  async function handleCreateV1() {
     setReportError(null)
     setReportSuccess(null)
+    if (fromApi) {
+      try {
+        const created = await liveReport.create()
+        setViewingVersion(created.version)
+        setReportSuccess(`보고서 초안 v${created.version}을 BE에 만들었습니다 (작성: ${created.author}).`)
+      } catch (error) {
+        setReportError(`보고서를 만들지 못했어요: ${error instanceof Error ? error.message : '알 수 없는 오류'}`)
+      }
+      return
+    }
     if (!savedReview) {
       setReportError('담당자 결정(opinion)이 없는 거래는 보고서 초안을 생성할 수 없습니다 (BE 409 규칙).')
       return
@@ -211,13 +244,47 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
     setReportSuccess('보고서 초안 v1 (작성자: AI)을 생성했습니다.')
   }
 
-  function handleSaveNextVersion(e: FormEvent) {
+  async function handleSaveNextVersion(e: FormEvent) {
     e.preventDefault()
     setReportError(null)
     setReportSuccess(null)
     if (!latestDraft) return
     if (editedNarrativeNeedsRevision) {
       setReportError('변경한 서술은 수정본으로 먼저 저장해 주세요.')
+      return
+    }
+    if (fromApi) {
+      const name = reviewerName.trim()
+      if (!name) {
+        setReportError(nextStatus === 'reviewed' ? '검토자 이름을 적어 주세요.' : '수정한 사람 이름을 적어 주세요.')
+        return
+      }
+      const narrativeChanged = narrativeEdit.trim() !== editableNarrative(latestDraft).trim()
+      const noteChanged = reviewerNoteEdit.trim() !== (latestDraft.sections['6_analysis_notes'].reviewer_note ?? '').trim()
+      if ((narrativeChanged || noteChanged) && !editReason.trim()) {
+        setReportError('서술이나 메모를 고쳤으면 고친 이유를 적어 주세요.')
+        return
+      }
+      try {
+        const saved = await liveReport.save({
+          // 검토 완료는 내용을 바꾸지 않으므로 작성자는 그대로 두고 검토자만 붙인다
+          author: nextStatus === 'reviewed' ? latestDraft.author : name,
+          reviewer: nextStatus === 'reviewed' ? name : undefined,
+          status: nextStatus,
+          ...(narrativeChanged ? { reviewer_narrative: narrativeEdit.trim() } : {}),
+          ...(noteChanged ? { notes: reviewerNoteEdit.trim() } : {}),
+          ...(narrativeChanged || noteChanged ? { edit_reason: editReason.trim() } : {}),
+        })
+        setViewingVersion(saved.version)
+        setEditReason('')
+        setReportSuccess(
+          saved.status === 'reviewed'
+            ? `보고서 v${saved.version} (검토자: ${saved.reviewer}) 검토 완료를 BE에 저장했습니다.`
+            : `보고서 v${saved.version} (편집자: ${saved.author}) 수정본을 BE에 저장했습니다.`,
+        )
+      } catch (error) {
+        setReportError(`BE에 저장하지 못했어요: ${error instanceof Error ? error.message : '알 수 없는 오류'}`)
+      }
       return
     }
     const res = saveNextReportVersion({
@@ -268,7 +335,7 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
           </select>
         </label>
 
-        <details className={styles.simWrap}>
+        {!fromApi && <details className={styles.simWrap}>
           <summary>시연용 · AI 의견 검증 상태 바꿔 보기</summary>
         <div className={styles.scenarios} role="group" aria-label="AI 의견 검증 상태 시연">
           {SCENARIO_OPTIONS.map((opt) => (
@@ -277,7 +344,7 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
             </button>
           ))}
         </div>
-        </details>
+        </details>}
 
         <button type="button" className={styles.button} onClick={() => onBackToDesk(dayKey, unifiedCase.id)}>
           ← 오늘 검토로 돌아가기
@@ -288,7 +355,8 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
         <div className={styles.side}>
           <CaseFactsPanel facts={caseFacts} source={live.facts ? 'api' : fromApi ? (live.error ? 'error' : 'loading') : 'sample'} />
           <AssistPanel response={assistResponse} filtered={filtered} showErrorDetails={showErrorDetails}
-            onToggleErrors={() => setShowErrorDetails((v) => !v)} onRetry={() => setScenario('ready')} />
+            onToggleErrors={() => setShowErrorDetails((v) => !v)}
+            onRetry={() => (fromApi ? void liveAssist.retry() : setScenario('ready'))} />
           <DecisionPanel
             recommendation={assistResponse.ai_assist?.ai_recommendation ?? null}
             savedReview={savedReview}
@@ -308,7 +376,7 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
             activeDraft={activeDraft}
             latestDraft={latestDraft}
             viewingVersion={viewingVersion}
-            canCreate={!!assistResponse.ai_assist}
+            canCreate={fromApi ? !liveReport.loading && !!savedReview : !!assistResponse.ai_assist}
             error={reportError}
             success={reportSuccess}
             reviewerName={reviewerName}
@@ -317,13 +385,14 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
             reviewerNote={reviewerNoteEdit}
             narrativeLocked={reviewPreservesNarrative}
             narrativeNeedsRevision={editedNarrativeNeedsRevision}
-            onCreate={handleCreateV1}
+            onCreate={() => void handleCreateV1()}
             onView={setViewingVersion}
             onReviewerName={setReviewerName}
             onNextStatus={setNextStatus}
             onNarrative={setNarrativeEdit}
             onReviewerNote={setReviewerNoteEdit}
-            onSubmit={handleSaveNextVersion}
+            onSubmit={(event) => void handleSaveNextVersion(event)}
+            live={fromApi ? { editReason, onEditReason: setEditReason, loading: liveReport.loading, error: liveReport.error } : undefined}
           />
         </div>
       </div>

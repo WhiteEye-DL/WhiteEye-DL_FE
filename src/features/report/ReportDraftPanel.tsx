@@ -16,7 +16,7 @@ type NextStatus = Exclude<ReportVersionStatus, 'draft'>
 export function ReportDraftPanel({
   versions, activeDraft, latestDraft, viewingVersion, canCreate, error, success,
   reviewerName, nextStatus, narrative, reviewerNote, narrativeLocked, narrativeNeedsRevision,
-  onCreate, onView, onReviewerName, onNextStatus, onNarrative, onReviewerNote, onSubmit,
+  onCreate, onView, onReviewerName, onNextStatus, onNarrative, onReviewerNote, onSubmit, live,
 }: {
   versions: readonly ReportDraft[]
   activeDraft: ReportDraft | null
@@ -38,6 +38,8 @@ export function ReportDraftPanel({
   onNarrative: (value: string) => void
   onReviewerNote: (value: string) => void
   onSubmit: (event: FormEvent) => void
+  /** BE 보고서일 때: 고친 이유 입력 · 읽기 상태 */
+  live?: { editReason: string; onEditReason: (value: string) => void; loading: boolean; error: string | null }
 }) {
   const nextVersion = (latestDraft?.version ?? 1) + 1
   const actions = versions.length === 0
@@ -46,6 +48,8 @@ export function ReportDraftPanel({
 
   return (
     <Glass title="모의 의심거래 보고서" source="시행령 제7조 제1항 기재 순서 준용 · 버전별 보존 (덮어쓰기 없음)" actions={actions}>
+      {live?.loading && <p className={styles.muted} role="status">BE에서 보고서를 읽는 중이에요.</p>}
+      {live?.error && <p className={styles.error} role="alert">보고서를 읽지 못했어요: {live.error}</p>}
       {error && <p className={styles.error} role="alert">{error}</p>}
       {success && <p className={styles.success} role="status">{success}</p>}
 
@@ -68,6 +72,12 @@ export function ReportDraftPanel({
               </strong>
             </div>
           </div>
+
+          {live && revalidate(activeDraft) && (
+            <p className={styles.help} role="note">
+              담당자 서술을 고친 버전이에요. 고친 서술은 아직 다시 검증하지 않았어요.
+            </p>
+          )}
 
           <ReportSections draft={activeDraft} />
 
@@ -93,6 +103,7 @@ export function ReportDraftPanel({
                       <span className={styles.note}>작성·편집자: {v.author}</span>
                       <span className={styles.note}>검토자: {v.reviewer ?? '미지정'}</span>
                       {v.previous_version && <span className={styles.note}>← v{v.previous_version}</span>}
+                      {editReasonOf(v) && <span className={styles.note}>고친 이유: {editReasonOf(v)}</span>}
                     </button>
                   </li>
                 ))}
@@ -117,7 +128,7 @@ export function ReportDraftPanel({
                 </label>
               </div>
               <label className={styles.field}>
-                <span>5. 의심 근거 서술 보완</span>
+                <span>{live ? '5. 담당자 서술 (자동으로 만든 서술은 고칠 수 없어요)' : '5. 의심 근거 서술 보완'}</span>
                 <textarea rows={3} value={narrative} readOnly={narrativeLocked}
                   aria-describedby={narrativeLocked ? 'review-narrative-help' : undefined}
                   onChange={(e) => onNarrative(e.target.value)} />
@@ -134,6 +145,13 @@ export function ReportDraftPanel({
                 <input type="text" value={reviewerNote} onChange={(e) => onReviewerNote(e.target.value)}
                   placeholder="예: 상대 계좌 후속 입출금 내역 확인 완료" />
               </label>
+              {live && (
+                <label className={styles.field}>
+                  <span>고친 이유 (서술 · 메모를 바꿨을 때 필수)</span>
+                  <input type="text" value={live.editReason} onChange={(e) => live.onEditReason(e.target.value)}
+                    placeholder="예: 상대 계좌의 이후 송금 내역을 확인해 서술을 보탬" />
+                </label>
+              )}
               <div className={styles.foot}>
                 <button type="submit" className={styles.primary} disabled={narrativeNeedsRevision}>
                   v{nextVersion} 새 버전으로 보존 저장
@@ -208,10 +226,25 @@ function ReportSections({ draft }: { draft: ReportDraft }) {
       <section>
         <h4>6. 분석 참고</h4>
         <ul className={styles.plain}>{s['6_analysis_notes'].related_summary.map((line, i) => <li key={i}>{line}</li>)}</ul>
+        {s['6_analysis_notes'].missing_info.length > 0 && (
+          <>
+            <small>데이터로 알 수 없는 것</small>
+            <ul className={styles.plain}>{s['6_analysis_notes'].missing_info.map((line, i) => <li key={i}>{line}</li>)}</ul>
+          </>
+        )}
         {s['6_analysis_notes'].reviewer_note && (
           <p className={styles.reviewerNote}><b>검토자 보완 메모:</b> {s['6_analysis_notes'].reviewer_note}</p>
         )}
       </section>
     </div>
   )
+}
+
+/** BE 보고서 버전에만 있는 값 (화면 기록 버전에는 없음) */
+function editReasonOf(draft: ReportDraft): string | null {
+  return (draft as ReportDraft & { edit_reason?: string | null }).edit_reason ?? null
+}
+
+function revalidate(draft: ReportDraft): boolean {
+  return (draft as ReportDraft & { validation_state?: string }).validation_state === 'needs_revalidation'
 }

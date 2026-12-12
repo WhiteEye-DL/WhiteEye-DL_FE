@@ -1,4 +1,4 @@
-import type { CaseFacts, Criterion, Opinion } from './types'
+import type { AiRecommendation, CaseFacts, Criterion, Opinion, OpinionCitation, ReviewOpinion, ValidationResult } from './types'
 
 export type ReplaySpeed = 1 | 10 | 60
 
@@ -96,7 +96,8 @@ function errorMessage(detail: unknown): string | undefined {
   if (!Array.isArray(detail)) return undefined
   const messages = detail.flatMap((entry: unknown) => {
     if (entry && typeof entry === 'object' && 'msg' in entry && typeof entry.msg === 'string') {
-      const message = entry.msg.trim()
+      // FastAPI 검증 오류 문구 앞의 'Value error, '는 화면에 필요 없다
+      const message = entry.msg.replace(/^Value error,\s*/, '').trim()
       return message ? [message] : []
     }
     return []
@@ -160,3 +161,104 @@ export const getReviews = (day: string, signal?: AbortSignal) =>
 export const getHistory = (id: string, signal?: AbortSignal) =>
   request<SavedReview[]>(`/reviews/${encodeURIComponent(id)}/history`, { signal })
 export const getModels = (signal?: AbortSignal) => request<ModelCard[]>('/models', { signal })
+
+/* ── 분석 의견 초안 (ReviewAssist) · 모의 보고서 (Report) — BE API v3.2 ── */
+
+export interface AssistSentence {
+  where: string
+  /** 검증 실패 문장은 원문 없이 위치 · 코드만 온다 */
+  text?: string
+  /** 숨긴 문장(검증 실패)은 status 없이 where · codes만 온다 */
+  status?: 'ok' | 'warning' | 'blocked'
+  codes: string[]
+}
+
+export interface BeReviewAssist {
+  status: 'ready' | 'blocked' | 'failed'
+  mode: string
+  kb_version?: string | null
+  as_of: string
+  generated_at: string
+  ai_assist: (Omit<ReviewOpinion, 'generator'> & {
+    /** 템플릿 생성기는 model · kb_version이 null */
+    generator: { mode?: string; model?: string | null; runtime?: string | null; prompt_version?: string | null; kb_version?: string | null }
+  }) | null
+  /** 생성 결과가 없으면 null */
+  validation: ValidationResult | null
+  sentences: AssistSentence[]
+  facts_replaced_by_template: boolean
+}
+
+export interface BeReportCriterion {
+  id: Criterion
+  name: string
+  values: Record<string, number | null>
+  evidence_tx_ids: string[]
+}
+
+export interface BeReport {
+  report_id: string
+  case_id: string
+  tx_id: string
+  version: number
+  previous_version: number | null
+  status: 'draft' | 'revised' | 'reviewed'
+  created_at: string
+  as_of: string
+  author: string
+  reviewer: string | null
+  sections: {
+    '1_institution': { name: string }
+    '2_date_place': { tx_time: string; day: string; channel: string }
+    '3_counterparty': { sender: string; receiver: string }
+    '4_transaction': {
+      amount_paid: number; payment_currency: string; amount_received: number
+      receiving_currency: string; amount_usd: number; payment_format: string
+    }
+    '5_suspicion_basis': {
+      criteria: BeReportCriterion[]
+      model_score: number
+      rank_in_day: number
+      model_run_id: string
+      reviewer_opinion: { opinion: Opinion; reason: string; created_at: string; by?: string | null }
+      narrative: string
+      reviewer_narrative: string
+      ai_recommendation?: AiRecommendation | null
+    }
+    '6_analysis_notes': {
+      related: { tx_id: string; hop: number; relation: string; after_target: boolean }[]
+      unknowns: string[]
+      notes: string
+    }
+  }
+  citations: OpinionCitation[]
+  validation: ValidationResult
+  disclaimer: string
+  validation_state?: 'validated' | 'needs_revalidation'
+  edit_reason: string | null
+}
+
+export interface ReportEditInput {
+  author: string
+  base_version: number
+  reviewer?: string
+  reviewer_narrative?: string
+  notes?: string
+  edit_reason?: string
+  status?: 'revised' | 'reviewed'
+}
+
+const tx = (id: string) => `/transactions/${encodeURIComponent(id)}`
+
+export const getReviewAssist = (id: string, signal?: AbortSignal) => request<BeReviewAssist>(tx(id) + '/review-assist', { signal })
+export const postReviewAssist = (id: string) => post<BeReviewAssist>(tx(id) + '/review-assist')
+export const getTxReport = (id: string, signal?: AbortSignal) => request<BeReport>(tx(id) + '/report', { signal })
+export const postReport = (id: string) => post<BeReport>('/reports', { tx_id: id })
+export const getReportVersions = (reportId: string, signal?: AbortSignal) =>
+  request<BeReport[]>(`/reports/${encodeURIComponent(reportId)}/versions`, { signal })
+export const putReport = (reportId: string, body: ReportEditInput) =>
+  request<BeReport>(`/reports/${encodeURIComponent(reportId)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
