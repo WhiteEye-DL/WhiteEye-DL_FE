@@ -19,6 +19,7 @@ export function FlowPage({ onOpenReview, controls }: {
 }) {
   const { day, minute, speed, closed, running, alerts, acknowledgeAlert, loadDay, restart, setSpeed, setPlaying } = controls
   const [previewId, setPreviewId] = useState<string | null>(null)
+  const [missedId, setMissedId] = useState<string | null>(null)
   const [alertModalOn, toggleAlertModal] = useAlertModalSetting()
   const [alarmSeen, setAlarmSeen] = useState<ReadonlySet<string>>(() => new Set())
   const reviews = useReviewLog()
@@ -93,10 +94,25 @@ export function FlowPage({ onOpenReview, controls }: {
     pausedFor.current = null
   }
 
+  const isListed = (id: string) => day.cases.some((entry) => entry.id === id && entry.candidate.minute <= minute)
+  /** 거래를 열었으면 true. 마감 전인데 잠정 목록에 없으면 열 곳이 없으니 안내만 띄우고 false */
   function pick(id: string) {
-    if (day.cases.some((entry) => entry.id === id && entry.candidate.minute <= minute)) setPreviewId(id)
-    else openReview(id)
+    if (isListed(id)) {
+      setMissedId(null)
+      setPreviewId(id)
+      return true
+    }
+    if (reviewLocked) {
+      setMissedId(id)
+      return false
+    }
+    openReview(id)
+    return true
   }
+  // 그 거래가 다시 목록에 들어오거나 마감되면 안내를 거둔다
+  const missedNote = missedId && reviewLocked && !isListed(missedId)
+    ? '이 거래는 지금은 잠정 상위 50건 밖이에요. 마감 뒤 확인해 주세요' : undefined
+  const toastsShown = !alarm && alerts.length > 0
 
   return (
     <>
@@ -110,6 +126,7 @@ export function FlowPage({ onOpenReview, controls }: {
               <dd>
                 <select aria-label="재생할 날" value={day.key} onChange={(event) => {
                   setPreviewId(null)
+                  setMissedId(null)
                   resetAlarms()
                   loadDay(event.target.value)
                 }}>
@@ -137,6 +154,7 @@ export function FlowPage({ onOpenReview, controls }: {
             과거 거래 재생 시연 · {controls.source === 'api' ? 'BE 재생' : '시연 데이터'} ·{' '}
             {closed ? '상위 K(' + day.k + ') 확정' : controls.source === 'api' ? '잠정 목록(점수 상위 50건) · 목록 밖 규칙 경보는 최근 50건 기준 · 24시 마감' : '잠정 목록 · 24시 마감'}
             {controls.note && <b role="status"> · {controls.note}</b>}
+            {missedNote && !toastsShown && <b role="status"> · {missedNote}</b>}
           </span>
           <div className={styles.tools}>
             <div className={styles.speeds} role="radiogroup" aria-label="재생 속도">
@@ -146,7 +164,7 @@ export function FlowPage({ onOpenReview, controls }: {
                 </button>
               ))}
             </div>
-            <button type="button" onClick={() => { resetAlarms(); restart(0) }}>처음부터</button>
+            <button type="button" onClick={() => { setMissedId(null); resetAlarms(); restart(0) }}>처음부터</button>
             <button type="button" aria-pressed={alertModalOn} onClick={toggleAlertModal}
               aria-describedby="alert-modal-help">
               멈춤 경고 {alertModalOn ? '켬' : '끔'}
@@ -186,8 +204,8 @@ export function FlowPage({ onOpenReview, controls }: {
           )} />
       </div>
       {!alarm && (
-        <AlertToasts alerts={alerts} reviewLockedNote={reviewLocked ? lockedNote : undefined}
-          onDetail={(id) => { acknowledgeAlert(id); pick(id) }}
+        <AlertToasts alerts={alerts} reviewLockedNote={reviewLocked ? lockedNote : undefined} notice={missedNote}
+          onDetail={(id) => { if (pick(id)) acknowledgeAlert(id) }}
           onReview={(id) => { acknowledgeAlert(id); openReview(id) }}
           onClearAll={() => acknowledgeAlert()} />
       )}

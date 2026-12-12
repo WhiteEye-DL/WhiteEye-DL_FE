@@ -9,15 +9,17 @@ const MAX = 3
 
 /**
  * 재생을 멈추지 않는 경보 알림 칸. 새 경보가 오른쪽 아래에 몇 초씩 쌓였다가 사라지고,
- * 사라진 경보는 「새 검토 경보 N건」 숫자와 검토 대기열에 남는다.
+ * 사라진 경보는 「새 검토 경보 N건」 숫자에 남는다(검토 목록은 마감 때 확정).
  */
-export function AlertToasts({ alerts, onDetail, onReview, onClearAll, reviewLockedNote }: {
+export function AlertToasts({ alerts, onDetail, onReview, onClearAll, reviewLockedNote, notice }: {
   alerts: readonly ToastAlert[]
   onDetail: (id: string) => void
   onReview: (id: string) => void
   onClearAll: () => void
   /** 값이 있으면 「검토」를 끄고 이 안내를 보여 준다(BE 재생 마감 전) */
   reviewLockedNote?: string
+  /** 방금 누른 거래를 열 수 없을 때 이유 */
+  notice?: string
 }) {
   const [shown, setShown] = useState<string[]>([])
   const announced = useRef(new Set<string>())
@@ -60,7 +62,8 @@ export function AlertToasts({ alerts, onDetail, onReview, onClearAll, reviewLock
       <div className={styles.head} role="status">
         <strong>새 검토 경보 {alerts.length.toLocaleString('ko-KR')}건</strong>
         {aiCount > 0 && <span data-tone="risk">AI만 찾은 거래 {aiCount.toLocaleString('ko-KR')}건</span>}
-        <span>재생은 계속돼요 · 검토 대기열에 쌓여요</span>
+        <span>재생은 계속돼요 · 검토 목록은 24시 마감 때 확정돼요</span>
+        {notice && <span className={styles.notice}>{notice}</span>}
         <button type="button" className={styles.close} aria-label="새 경보 모두 확인" onClick={onClearAll}>×</button>
       </div>
       {cards.map((alert) => (

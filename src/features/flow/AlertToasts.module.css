@@ -24,6 +24,7 @@
 .head strong { color: var(--we-ink); font-size: 15px; }
 .head span { color: var(--we-sub); font-size: 13px; }
 .head span[data-tone='risk'] { color: var(--we-risk-ink); }
+.head .notice { color: var(--we-ink); font-weight: 600; }
 .close {
   position: absolute;
   top: 8px;

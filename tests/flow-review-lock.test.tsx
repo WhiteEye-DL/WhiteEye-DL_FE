@@ -6,7 +6,10 @@ import { DAYS } from '../src/data/sample'
 import type { FlowControls } from '../src/features/flow/useLiveReplay'
 
 // 3D · canvas는 jsdom에서 그릴 수 없어서 겉모양만 남긴다
-vi.mock('../src/features/flow/FlowOverview', () => ({ FlowOverview: () => null }))
+const overview = vi.hoisted(() => ({ feed: null as unknown }))
+vi.mock('../src/features/flow/FlowOverview', () => ({
+  FlowOverview: ({ feed }: { feed: unknown }) => { overview.feed = feed; return null },
+}))
 vi.mock('../src/components/HourChart', () => ({ default: () => null }))
 
 const { FlowPage } = await import('../src/features/flow/FlowPage')
@@ -80,6 +83,34 @@ describe('기본: 재생을 멈추지 않는 알림 칸', () => {
     rerender(<FlowPage onOpenReview={onOpenReview} controls={controls({ closed: true, running: false })} />)
     fireEvent.click(screen.getByRole('button', { name: '검토' }))
     expect(onOpenReview).toHaveBeenCalledWith(day.key, aiOnly.id)
+  })
+
+  it('마감 전에 목록 밖으로 밀린 거래의 「거래 상세」는 경보를 지우지 않고 안내한다', () => {
+    const acknowledgeAlert = vi.fn()
+    const onOpenReview = vi.fn()
+    const without = { ...day, cases: day.cases.filter((entry) => entry.id !== aiOnly.id) }
+    const { rerender } = render(<FlowPage onOpenReview={onOpenReview} controls={controls({ day: without, acknowledgeAlert })} />)
+    fireEvent.click(screen.getByRole('button', { name: '거래 상세' }))
+    expect(acknowledgeAlert).not.toHaveBeenCalled()
+    expect(onOpenReview).not.toHaveBeenCalled()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    const stack = () => screen.getByRole('complementary', { name: '새 검토 경보' })
+    expect(stack().textContent).toContain('지금은 잠정 상위 50건 밖이에요. 마감 뒤 확인해 주세요')
+    expect(stack().textContent).toContain('새 검토 경보 1건')
+    // 다시 상위 50건에 들어오면 안내는 사라지고 상세가 열린다
+    rerender(<FlowPage onOpenReview={onOpenReview} controls={controls({ acknowledgeAlert })} />)
+    expect(stack().textContent).not.toContain('밖이에요')
+    fireEvent.click(screen.getByRole('button', { name: '거래 상세' }))
+    expect(acknowledgeAlert).toHaveBeenCalledWith(aiOnly.id)
+  })
+
+  it('「들어온 경보」의 목록 밖 거래도 마감 전에 누르면 안내한다', () => {
+    const entry = day.outOfListRules[0]
+    render(<FlowPage onOpenReview={vi.fn()} controls={controls({ alerts: [], day: { ...day, cases: [], outOfListRules: [entry] } })} />)
+    const feed = overview.feed as React.ReactElement
+    render(feed)
+    fireEvent.click(screen.getAllByRole('button', { name: entry.rule_hits.map((hit) => hit.reason_text).join(' · ') })[0])
+    expect(screen.getByRole('status').textContent).toContain('지금은 잠정 상위 50건 밖이에요')
   })
 
   it('보이는 시간이 지나면 카드는 사라지고 건수는 남는다', () => {
