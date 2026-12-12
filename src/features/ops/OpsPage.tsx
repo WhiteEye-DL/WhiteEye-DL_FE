@@ -61,7 +61,7 @@ export function OpsPage() {
         <Brand />
         <h1>운영 상태</h1>
         <p>{fromProm ? 'Prometheus 실제 값 · Grafana와 같은 식 · 5초마다 갱신' : '시연 데이터 · 5초마다 갱신'}</p>
-        {live.note && <p className={styles.sourceNote} role="status" data-source={live.stale ? 'sample' : live.source}>{live.note}</p>}
+        {live.note && <p className={styles.sourceNote} role="status" title={live.note} data-source={live.stale ? 'sample' : live.source}>{live.note}</p>}
         <div className={styles.actions}>
           <span className={styles.pill} data-active={activeCount > 0}>경보 {activeCount}건 진행 중</span>
           {grafanaUrl && (

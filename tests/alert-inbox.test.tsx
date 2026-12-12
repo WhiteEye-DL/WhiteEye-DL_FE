@@ -153,6 +153,25 @@ describe('경보함 입구', () => {
   })
 })
 
+describe('경보함 모션', () => {
+  it('움직임을 켜 둔 화면에서는 서랍이 빠져나간 뒤 닫힌다', () => {
+    vi.useFakeTimers()
+    const original = window.matchMedia
+    window.matchMedia = ((query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
+    try {
+      render(<FlowPage onOpenReview={vi.fn()} controls={controls({})} />)
+      fireEvent.click(screen.getByRole('button', { name: /^경보함 · 확인 안 한 경보/ }))
+      fireEvent.keyDown(document, { key: 'Escape' })
+      expect(drawer().closest('[data-closing]')?.getAttribute('data-closing')).toBe('true')
+      act(() => { vi.advanceTimersByTime(250) })
+      expect(screen.queryByRole('dialog', { name: '경보함' })).toBeNull()
+    } finally {
+      window.matchMedia = original
+      vi.useRealTimers()
+    }
+  })
+})
+
 describe('마감 뒤', () => {
   it('알림 칸 머리가 마감 안내로 바뀐다', () => {
     render(<FlowPage onOpenReview={vi.fn()} controls={controls({ closed: true, running: false, minute: 1440 })} />)

@@ -117,9 +117,27 @@
 }
 
 
-/* 경보함 입구 — 머리줄 버튼(확인 안 한 건수)과 「최근 경보」 전체 보기 */
-.inboxButton { display: inline-flex; align-items: center; gap: 6px; }
-.inboxButton b { min-width: 22px; padding: 0 6px; border-radius: 10px; color: #031016; background: var(--we-accent); font-size: 13px; text-align: center; }
-.inboxButton b[data-empty='true'] { color: var(--we-sub); background: var(--we-glass-hi); }
+/* 경보함 입구 — 머리줄(시계 · 재생 옆) 버튼과 「최근 경보」 전체 보기.
+   확인 안 한 건수가 바뀌면 배지가 한 번 튀어 새 경보가 들어온 걸 알린다(key로 다시 그림) */
+.inboxButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border: 1px solid var(--we-line-strong);
+  border-radius: 8px;
+  color: var(--we-accent-ink, #6fd3f0);
+  background: var(--we-glass);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .18s, border-color .18s, box-shadow .18s;
+}
+.inboxButton:hover, .inboxButton[aria-expanded='true'] { border-color: var(--we-accent); background: var(--we-accent-soft); box-shadow: 0 0 14px #3fb8dc40; }
+.inboxIcon { width: 14px; height: 11px; border: 1.5px solid currentColor; border-radius: 2px; background: linear-gradient(currentColor, currentColor) center 55% / 8px 1.5px no-repeat; }
+.inboxButton b { min-width: 22px; padding: 0 6px; border-radius: 10px; color: #031016; background: var(--we-accent); font-size: 13px; text-align: center; animation: badge-pop .45s var(--we-ease); }
+.inboxButton b[data-empty='true'] { color: var(--we-sub); background: var(--we-glass-hi); animation: none; }
+@keyframes badge-pop { 0% { transform: scale(1); } 35% { transform: scale(1.35); box-shadow: 0 0 12px var(--we-accent); } 100% { transform: scale(1); } }
 .feedMore { padding: 3px 9px; border: 1px solid var(--we-line-strong); border-radius: 4px; color: var(--we-accent-ink, #6fd3f0); background: var(--we-glass); font-size: 13px; font-weight: 700; cursor: pointer; }
 .feedMore:hover { border-color: var(--we-accent); background: var(--we-glass-hi); }
+@media (prefers-reduced-motion: reduce) { .inboxButton b { animation: none; } }

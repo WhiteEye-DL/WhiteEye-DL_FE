@@ -1,11 +1,21 @@
+/* 머리줄은 거래 흐름 · 다른 화면과 같은 틀: 같은 높이 · 여백 · 차콜 그라데이션 · 아래 청록 빛줄 */
 .topbar {
+  position: relative;
   min-height: 65px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 16px;
-  padding: 13px 24px;
+  padding: 7px 24px 7px 16px;
   border-bottom: 1px solid var(--we-line);
+  background: linear-gradient(90deg, #0f1418f0, #0b0e11d9 60%);
+}
+.topbar::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: -1px; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--we-accent) 30%, var(--we-accent-hi) 50%, var(--we-accent) 70%, transparent);
+  opacity: .6;
 }
 
 .topbar h1 { font-size: 20px; margin: 0; letter-spacing: -.01em; }
@@ -167,7 +177,11 @@
 
 /* 값 출처 안내 — 시연 값이면 이유, 실제 값이면 아직 비어 있는 지표 */
 .sourceNote {
-  flex-basis: 100%;
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   margin: 0;
   color: var(--we-sub);
   font-size: 13px;

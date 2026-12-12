@@ -169,6 +169,12 @@ export function FlowPage({ onOpenReview, controls }: {
           </dl>
         </div>
         <div className={styles.actions}>
+          <button type="button" className={styles.inboxButton} aria-haspopup="dialog" aria-expanded={inboxOpen}
+            aria-label={`경보함 · 확인 안 한 경보 ${unacknowledged}건`} onClick={(event) => openInbox(event.currentTarget)}>
+            <span className={styles.inboxIcon} aria-hidden="true" />
+            경보함
+            <b key={unacknowledged} data-empty={unacknowledged === 0}>{unacknowledged.toLocaleString('ko-KR')}</b>
+          </button>
           <time className={styles.clock} aria-label={'재생 시각 ' + clock}>{clock}</time>
           <span className={styles.status} data-playing={running}>{closed ? '재생 완료' : running ? '재생 중' : '일시정지'}</span>
           {closed ? (
@@ -197,10 +203,6 @@ export function FlowPage({ onOpenReview, controls }: {
               ))}
             </div>
             <button type="button" onClick={restartFromZero}>처음부터</button>
-            <button type="button" className={styles.inboxButton} aria-haspopup="dialog" aria-expanded={inboxOpen}
-              aria-label={`경보함 · 확인 안 한 경보 ${unacknowledged}건`} onClick={(event) => openInbox(event.currentTarget)}>
-              경보함 <b data-empty={unacknowledged === 0}>{unacknowledged.toLocaleString('ko-KR')}</b>
-            </button>
             <button type="button" aria-pressed={alertModalOn} onClick={toggleAlertModal}
               aria-describedby="alert-modal-help">
               멈춤 경고 {alertModalOn ? '켬' : '끔'}
