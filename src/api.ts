@@ -66,15 +66,18 @@ export interface ReviewInput {
   tx_id: string
   opinion: Opinion
   reason: string
+  /** 의견 작성자 이름(선택, API v3.2). 인증 없이 이름만 받는다 */
+  by?: string
 }
 
-export interface SavedReview extends ReviewInput {
+export interface SavedReview extends Omit<ReviewInput, 'by'> {
   id: number
   day: string
   related_tx_ids: string[]
   visible_until: string
   alert_received_at: string | null
   created_at: string
+  by?: string | null
 }
 
 export interface ModelCard {

@@ -1047,3 +1047,9 @@
   border-left-color: var(--we-accent);
   color: var(--ink);
 }
+
+.desk .save-error {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--seal);
+}

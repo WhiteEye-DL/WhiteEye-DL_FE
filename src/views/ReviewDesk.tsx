@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import BrushFlow from '../components/BrushFlow'
 import { CRITERIA, OPINIONS, hhmm, historyOf, money, usd } from '../data/sample'
 import { useEvidence, useFeed } from '../features/live/dayFeed'
-import { latest, record, seen, useReviewLog } from '../store/reviews'
+import { latest, seen, useReviewLog } from '../store/reviews'
+import { saveOpinion, useServerHistory, useServerReviews } from '../features/live/reviewSync'
 import type { Criterion, Opinion, OutOfListRuleAlert, Review, UnifiedCase } from '../types'
 import './ReviewDesk.css'
 
@@ -205,6 +206,8 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
   const [reason, setReason] = useState('')
   const prevSel = useRef<string | null>(null)
   const listEl = useRef<HTMLDivElement>(null)
+  // BE에 저장된 의견은 화면이 뜬 뒤에 도착하므로, 도착하면 입력 칸도 그 의견으로 다시 채운다
+  const storedForActive = activeReviewKey ? reviews[activeReviewKey] : undefined
 
   useLayoutEffect(() => {
     const old = prevSel.current
@@ -214,7 +217,7 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
     setOpinion(saved?.opinion ?? null)
     setReason(saved?.reason ?? '')
     if (selectedId) listEl.current?.querySelector(`[data-id="${selectedId}"]`)?.scrollIntoView({ block: 'nearest' })
-  }, [selectedId, selectedCase, activeReviewKey])
+  }, [selectedId, selectedCase, activeReviewKey, storedForActive])
 
   function move(step: number) {
     const ids = activeIdsRef.current
@@ -225,9 +228,16 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
 
   const reasonBox = useRef<HTMLTextAreaElement>(null)
   const [justSaved, setJustSaved] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const [savedVersion, setSavedVersion] = useState(0)
+  const loadError = useServerReviews(day, feed.source)
+  // 다른 거래로 옮기면 앞 거래의 저장 실패 문구를 지운다
+  useEffect(() => setSaveError(null), [activeReviewKey])
+  const activeTxId = selectedCase?.tx_id ?? selectedOutRule?.tx_id ?? null
   const last = activeReviewKey ? reviews[activeReviewKey] : undefined
   const changed = !last || last.opinion !== opinion || last.reason !== reason.trim()
-  const canSave = !!activeReviewKey && opinion !== null && reason.trim().length > 0 && changed
+  const canSave = !!activeReviewKey && opinion !== null && reason.trim().length > 0 && changed && !saving
 
   function choose(o: Opinion) {
     if (!activeReviewKey) return
@@ -235,10 +245,21 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
     window.setTimeout(() => reasonBox.current?.focus())
   }
 
-  function save() {
-    if (!activeReviewKey || !activeItemId || !canSave || !opinion) return
+  async function save() {
+    if (!activeReviewKey || !activeItemId || !activeTxId || !canSave || !opinion) return
     const itemId = activeItemId
-    const kind = record(activeReviewKey, opinion, reason.trim())
+    setSaving(true)
+    setSaveError(null)
+    let kind: 'new' | 'edit'
+    try {
+      kind = await saveOpinion({ key: activeReviewKey, txId: activeTxId, opinion, reason: reason.trim(), source: feed.source })
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : '의견을 저장하지 못했어요.')
+      return
+    } finally {
+      setSaving(false)
+    }
+    setSavedVersion((v) => v + 1)
     setJustSaved(itemId)
     window.setTimeout(() => {
       setJustSaved(null)
@@ -263,7 +284,7 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
     const typing = tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT'
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
       e.preventDefault()
-      save()
+      void save()
       return
     }
     if (e.key === 'Escape' && typing) {
@@ -303,7 +324,8 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
     ? [selectedCase.candidate, ...evidence].sort((a, b) => a.minute - b.minute)
     : []
   const sameCluster = selectedCase ? day.cases.filter((c) => c.cluster === selectedCase.cluster).length : 0
-  const history = activeReviewKey ? (log[activeReviewKey] ?? []) : []
+  const serverHistory = useServerHistory(activeReviewKey, activeTxId, feed.source, savedVersion)
+  const history = serverHistory ?? (activeReviewKey ? (log[activeReviewKey] ?? []) : [])
 
   return (
     <section className="desk">
@@ -713,7 +735,7 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
             className="decide"
             onSubmit={(e) => {
               e.preventDefault()
-              save()
+              void save()
             }}
           >
             <div className="ops" role="radiogroup" aria-label="담당자 의견">
@@ -740,8 +762,13 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
               placeholder="사유 (필수). 왜 이렇게 판단했는지 적어 주세요."
             />
             <button type="submit" className="save" disabled={!canSave}>
-              {last ? '고친 의견 저장' : '의견 저장'}
+              {saving ? '저장 중' : last ? '고친 의견 저장' : '의견 저장'}
             </button>
+            {(saveError || loadError) && (
+              <p className="save-error" role="alert">
+                {saveError ? `BE에 저장하지 못했어요: ${saveError}` : `BE에 저장된 의견을 읽지 못했어요: ${loadError}`}
+              </p>
+            )}
             <p className="warn" role="note">
               <span className="ju serif" aria-hidden="true">
                 注
