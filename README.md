@@ -2,23 +2,28 @@
 
 # 🎨 WhiteEye-DL_FE
 
-**의심거래 검토 대시보드 · 관계망 화면**
+**의심거래 분석 서비스 · 연구 결과 화면**
+
+주제: 금융기관의 자금세탁 탐지 한계 분석 및 개선 방안
 
 ![기간](https://img.shields.io/badge/%EA%B8%B0%EA%B0%84-2026.12.08%20~%2012.18-0A0A0A?style=flat-square) ![역할](https://img.shields.io/badge/%EB%8B%B4%EB%8B%B9-%EC%84%9C%EB%B9%84%EC%8A%A4-FF5A4E?style=flat-square) ![branch](https://img.shields.io/badge/PR-main%20%E2%86%90%20feat%2F-6B6B6B?style=flat-square)
 
 ![React](https://img.shields.io/badge/React-0A0A0A?style=flat-square&logo=react&logoColor=61DAFB) ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white) ![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white)
 
-**[모니터링 시안 열기](https://whiteeye-six.vercel.app/)** · [프로젝트 안내](https://whiteeye-dl.github.io/) · [조직](https://github.com/WhiteEye-DL) · [AI](https://github.com/WhiteEye-DL/WhiteEye-DL_AI) · [BE](https://github.com/WhiteEye-DL/WhiteEye-DL_BE)
+**[화면 시안 열기](https://whiteeye-six.vercel.app/)** · [프로젝트 안내](https://whiteeye-dl.github.io/) · [조직](https://github.com/WhiteEye-DL) · [AI](https://github.com/WhiteEye-DL/WhiteEye-DL_AI) · [BE](https://github.com/WhiteEye-DL/WhiteEye-DL_BE)
 
 </div>
 
 ---
 
-담당자가 **오늘 검토**에서 거래를 고르고 관련 거래와 자금 흐름을 확인한 뒤, **우선 보고 검토 / 추가 조사 / 제외** 의견과 사유를 남기는 화면이에요.
+은행 한 곳이 볼 수 있는 거래만으로 자금세탁을 얼마나 찾을 수 있는지, 그리고 모델을 고치면 같은 조사량에서 얼마나 더 찾는지를 다루는 프로젝트의 서비스 화면이에요. 최종 모델 점수를 담당자 업무에 연결해요.
 
-> ⚠️ 점수는 **검토 우선순위용**이에요. 최종 판단은 담당자가 합니다.
+- **의심거래 분석**: 담당자가 **오늘 검토**에서 거래를 고르고 관련 거래 · 의심 정황 · 거래 사실을 확인한 뒤, **우선 보고 검토 / 추가 조사 / 제외** 의견과 사유를 남겨요. RAG 분석 의견과 모의 의심거래 보고서(STR) 초안도 이어서 다뤄요
+- **연구 결과 화면**: 모델별 같은 조사량 대비 탐지 결과, 같은 거래를 은행 관측 범위와 전체 참고 범위로 비교하는 화면이에요(작업 중)
 
-현재 화면은 `src/data/sample.ts`의 예시 데이터로 동작해요. 로컬에서 BE API를 연결할 수 있도록 API 클라이언트와 WebSocket 재접속을 준비했어요.
+> ⚠️ 점수는 **검토 우선순위용**이에요. 최종 판단은 담당자가 하고, AI 의견과 담당자 판단은 따로 기록해요. 범죄 확정 · 거래 차단 · 실제 FIU 보고는 하지 않아요.
+
+BE가 떠 있으면 화면은 BE API와 WebSocket으로 동작해요. BE가 없으면 `src/data/sample.ts`의 시연 데이터로 돌고, 화면에 「시연 데이터」라고 이유와 함께 표시해요.
 
 ## 🧭 화면과 BE 연동 기준
 
@@ -31,7 +36,7 @@
 | 거래 상세·의견 | 관련 거래와 2D 관계망 · 의견·사유 · 변경 이력 | `GET /api/transactions/{tx_id}/related` · `POST /api/reviews` · `GET /api/reviews?day={day}` · `GET /api/reviews/{tx_id}/history` |
 | 준법감시 | Grafana 준법감시 대시보드 새 탭 | `VITE_GRAFANA_URL` |
 
-[BE API 계약 v2.1](https://github.com/WhiteEye-DL/WhiteEye-DL_BE/blob/main/docs/API.md) · [응답 예시](https://github.com/WhiteEye-DL/WhiteEye-DL_BE/tree/main/docs/mock)
+[BE API 계약](https://github.com/WhiteEye-DL/WhiteEye-DL_BE/blob/main/docs/API.md) · [응답 예시](https://github.com/WhiteEye-DL/WhiteEye-DL_BE/tree/main/docs/mock)
 
 로컬 개발 서버는 기본적으로 `http://127.0.0.1:8000`으로 `/api`와 `/ws`를 전달해요. 로컬 프록시 대상은 `.env.local`의 `WHITEEYE_API_TARGET`으로 바꿀 수 있어요. 프런트엔드와 BE를 분리 배포하면 `VITE_API_BASE_URL`에는 `https://be.example.com/api`처럼 REST의 경로 접두어를, `VITE_WS_URL`에는 `wss://be.example.com/ws/replay`처럼 WebSocket 전체 주소를 설정하세요. 비워 두면 같은 출처를 사용해요. 설정 예시는 `.env.example`에 있어요. 준법감시 메뉴를 활성화하려면 `VITE_GRAFANA_URL`에 대시보드 주소(예: `http://localhost:3000/d/whiteeye-compliance`)를 넣으세요. 테스트는 `npm test`로 실행해요.
 
@@ -50,7 +55,7 @@
 | 화면 | **React + TypeScript** (Vite) | 확정 |
 | 관계망 그리기 | SVG 직접 그리기 | 시안 |
 | 3D (발표) | 검토 중 | 계획 |
-| 배포 | [Vercel 모니터링 시안](https://whiteeye-six.vercel.app/) | 예시 데이터 시안 배포 |
+| 배포 | [Vercel 화면 시안](https://whiteeye-six.vercel.app/) | 예시 데이터 시안 배포 |
 
 > main에 합치면 Vercel이 자동으로 다시 배포해요.
 >
