@@ -4,15 +4,16 @@ import { demoOpsSource, OPS_REFRESH_MS, type OpsSnapshot } from '../ops/opsSourc
 
 /**
  * 운영 상태를 Prometheus에서 읽는다. Grafana 「WhiteEye 운영」 대시보드와 같은 식(PromQL)을 쓰므로
- * 화면 숫자와 Grafana 숫자가 같다. Prometheus가 없으면 시연 값으로 돌아가고 이유를 보여 준다.
+ * 화면 숫자와 Grafana 숫자가 같다. 단 정합성은 Grafana의 `or vector(0)`을 뺐다 — audit이 꺼져도 0(이상 없음)으로
+ * 보이지 않게, 값이 없으면 null로 두고 화면은 「—」로 보여 준다. Prometheus가 처음부터 없으면 시연 값으로 돌아가고 이유를 보여 준다.
  * 개발 서버는 /prom → localhost:9090 프록시, 배포는 VITE_PROMETHEUS_URL.
  */
 export const PROM_QUERIES = {
   budget: '1 - (whiteeye:freshness_bad_ratio:rate30m / 0.01)',
-  missing: 'max(whiteeye_reconcile_missing) or vector(0)',
-  duplicate: 'max(whiteeye_reconcile_duplicate) or vector(0)',
-  futureLeak: 'sum(whiteeye_future_leak_total) or vector(0)',
-  closeMismatch: 'max(whiteeye_close_mismatch) or vector(0)',
+  missing: 'max(whiteeye_reconcile_missing)',
+  duplicate: 'max(whiteeye_reconcile_duplicate)',
+  futureLeak: 'sum(whiteeye_future_leak_total)',
+  closeMismatch: 'max(whiteeye_close_mismatch)',
   reviewP95: 'whiteeye:review_p95_seconds:5m',
   throughput: 'sum(rate(whiteeye_txn_published_total[30s]))',
   kafkaLag: 'sum by (topic) (kafka_consumergroup_lag{consumergroup=~"whiteeye-.*"})',
@@ -28,37 +29,43 @@ export function promBase() {
 type Sample = { metric: Record<string, string>; value: [number, string] }
 type Series = { metric: Record<string, string>; values: [number, string][] }
 
-async function promGet<T>(path: string, params: Record<string, string>): Promise<T> {
+async function promGet<T>(path: string, params: Record<string, string>, signal?: AbortSignal): Promise<T> {
   const url = promBase() + path + '?' + new URLSearchParams(params).toString()
-  const response = await fetch(url)
+  const response = await fetch(url, { signal })
   if (!response.ok) throw new Error(`Prometheus ${response.status}`)
   const body = await response.json() as { status: string; data: T; error?: string }
   if (body.status !== 'success') throw new Error(body.error ?? 'Prometheus 응답 오류')
   return body.data
 }
 
-const instant = (query: string) => promGet<{ result: Sample[] }>('/api/v1/query', { query }).then((d) => d.result)
+const instant = (query: string, signal?: AbortSignal) =>
+  promGet<{ result: Sample[] }>('/api/v1/query', { query }, signal).then((d) => d.result)
 
-function range(query: string, minutes: number, step: number) {
+/** 시계열을 값 목록으로. 중간에 끊겨 최근 값이 없으면 끝에 null을 붙여 옛 값이 「지금」으로 보이지 않게 한다 */
+async function range(query: string, minutes: number, step: number, signal?: AbortSignal): Promise<(number | null)[]> {
   const end = Date.now() / 1000
-  return promGet<{ result: Series[] }>('/api/v1/query_range', {
+  const { result } = await promGet<{ result: Series[] }>('/api/v1/query_range', {
     query, start: String(end - minutes * 60), end: String(end), step: String(step),
-  }).then((d) => d.result)
+  }, signal)
+  const points = result[0]?.values ?? []
+  const values = points.map(([, v]) => num(v))
+  return points.length && end - points[points.length - 1][0] > step * 2 ? [...values, null] : values
 }
 
+/** 숫자가 아니면(NaN · 없음) null — 0으로 바꾸면 이상 없음으로 보인다 */
 const num = (value: string | undefined) => {
-  const n = Number(value)
-  return Number.isFinite(n) ? n : 0
+  const n = Number(value ?? NaN)
+  return Number.isFinite(n) ? n : null
 }
-const first = (samples: Sample[]) => (samples.length ? num(samples[0].value[1]) : null)
-const valuesOf = (series: Series[]) => (series[0]?.values ?? []).map(([, v]) => num(v))
+const first = (samples: Sample[]) => num(samples[0]?.value[1])
+const rounded = (values: (number | null)[]) => values.map((v) => (v === null ? null : Math.round(v)))
 
 const LE_LABEL: Record<string, string> = { '+Inf': '>60' }
 
 /** 누적 구간(le)별 비율을 「구간마다 몇 틱」으로 바꾼다 — 5초 넘는 구간은 목표 밖 */
 export function toDelayBuckets(samples: Sample[]): OpsSnapshot['delayBuckets'] {
   const sorted = samples
-    .map((s) => ({ le: s.metric.le, value: num(s.value[1]) }))
+    .map((s) => ({ le: s.metric.le, value: num(s.value[1]) ?? 0 }))
     .sort((a, b) => (a.le === '+Inf' ? 1 : b.le === '+Inf' ? -1 : Number(a.le) - Number(b.le)))
   let previous = 0
   return sorted.map(({ le, value }) => {
@@ -95,40 +102,49 @@ export type LiveOps = {
   day: { day: string; savedOpinions: number } | null
   /** 시연 값일 때 이유, Prometheus일 때 빠진 지표 안내 */
   note: string | null
+  /** 마지막 갱신에 실패해 앞서 읽은 값을 보여 주는 중 */
+  stale?: boolean
 }
 
-export async function readPrometheusOps(): Promise<{ snapshot: OpsSnapshot; missing: string[] }> {
+export async function readPrometheusOps(signal?: AbortSignal): Promise<{ snapshot: OpsSnapshot; missing: string[] }> {
   const [budget, missing, duplicate, futureLeak, closeMismatch, reviewP95, throughput, kafkaLag, lagSeries,
     delay, scorerP95, alerts] = await Promise.all([
-    instant(PROM_QUERIES.budget), instant(PROM_QUERIES.missing), instant(PROM_QUERIES.duplicate),
-    instant(PROM_QUERIES.futureLeak), instant(PROM_QUERIES.closeMismatch),
-    range(PROM_QUERIES.reviewP95, 2, 5), range(PROM_QUERIES.throughput, 3, 5),
-    instant(PROM_QUERIES.kafkaLag), range(PROM_QUERIES.transactionLag, 2, 5),
-    instant(PROM_QUERIES.delay), instant(PROM_QUERIES.scorerP95),
-    promGet<{ alerts: PromAlert[] }>('/api/v1/alerts', {}).then((d) => d.alerts),
+    instant(PROM_QUERIES.budget, signal), instant(PROM_QUERIES.missing, signal), instant(PROM_QUERIES.duplicate, signal),
+    instant(PROM_QUERIES.futureLeak, signal), instant(PROM_QUERIES.closeMismatch, signal),
+    range(PROM_QUERIES.reviewP95, 2, 5, signal), range(PROM_QUERIES.throughput, 3, 5, signal),
+    instant(PROM_QUERIES.kafkaLag, signal), range(PROM_QUERIES.transactionLag, 2, 5, signal),
+    instant(PROM_QUERIES.delay, signal), instant(PROM_QUERIES.scorerP95, signal),
+    promGet<{ alerts: PromAlert[] }>('/api/v1/alerts', {}, signal).then((d) => d.alerts),
   ])
   // 토픽 이름은 compose에서 `whiteeye.alerts` · `whiteeye.transactions` — 끝 이름으로 찾는다
   const lagOf = (topic: string) => num(kafkaLag.find((s) => s.metric.topic === topic || s.metric.topic?.endsWith('.' + topic))?.value[1])
   const gaps: string[] = []
   const budgetValue = first(budget)
   if (budgetValue === null) gaps.push('신선도 오류 예산(재생 30분 전)')
+  // 마감 불일치는 하루를 마감해야 생기는 값이라 없어도 정상 — 미래 근거가 없으면(api 수집 끊김) 모르는 것으로 둔다
+  const leak = first(futureLeak)
+  const reconcile = {
+    missing: first(missing),
+    duplicate: first(duplicate),
+    unexpected: leak === null ? null : leak + (first(closeMismatch) ?? 0),
+  }
+  if (Object.values(reconcile).includes(null)) gaps.push('정합성(audit · api)')
   if (!kafkaLag.length) gaps.push('Kafka lag(kafka-exporter)')
-  const review = valuesOf(reviewP95)
-  if (!review.length) gaps.push('의견 저장 p95(저장 기록 없음)')
+  if ((reviewP95.at(-1) ?? null) === null) gaps.push('의견 저장 p95(최근 저장 기록 없음)')
+  if ((throughput.at(-1) ?? null) === null) gaps.push('초당 거래')
+  const tickP95 = first(scorerP95)
+  if (tickP95 === null) gaps.push('틱 p95(scorer)')
+  if (!delay.length) gaps.push('처리 지연 분포')
   return {
     missing: gaps,
     snapshot: {
-      throughput: valuesOf(throughput).map(Math.round),
-      transactionLag: valuesOf(lagSeries).map(Math.round),
+      throughput: rounded(throughput),
+      transactionLag: rounded(lagSeries),
       alertLag: lagOf('alerts'),
-      scorerP95: first(scorerP95) ?? 0,
-      reviewP95: review,
-      freshnessBudget: budgetValue === null ? 100 : Math.max(0, Math.min(100, Math.round(budgetValue * 100))),
-      reconcile: {
-        missing: first(missing) ?? 0,
-        duplicate: first(duplicate) ?? 0,
-        unexpected: (first(futureLeak) ?? 0) + (first(closeMismatch) ?? 0),
-      },
+      scorerP95: tickP95,
+      reviewP95,
+      freshnessBudget: budgetValue === null ? null : Math.max(0, Math.min(100, Math.round(budgetValue * 100))),
+      reconcile,
       delayBuckets: toDelayBuckets(delay),
       alerts: toOpsAlerts(alerts),
     },
@@ -138,29 +154,44 @@ export async function readPrometheusOps(): Promise<{ snapshot: OpsSnapshot; miss
 const demo = (note: string): LiveOps => ({ source: 'sample', snapshot: demoOpsSource.snapshot(), day: null, note })
 
 /** 지금 BE가 재생 중인 날과 그날 저장된 의견 수 — 파이프라인 띠의 「거래 원본」 · 「기록」 칸 */
-async function readBeDay(): Promise<LiveOps['day']> {
+async function readBeDay(signal?: AbortSignal): Promise<LiveOps['day']> {
   try {
-    const state = await getReplayState()
-    const reviews = await getReviews(state.day)
+    const state = await getReplayState(signal)
+    const reviews = await getReviews(state.day, signal)
     return { day: state.day, savedOpinions: reviews.length }
   } catch {
     return null
   }
 }
 
-/** 5초마다 Prometheus를 읽는다. 실패하면 시연 값 + 이유 */
+/** 다음 갱신 전에 끊어 멈춘 요청이 쌓이지 않게 한다 */
+const TIMEOUT_MS = OPS_REFRESH_MS - 1_000
+
+/** 5초마다 Prometheus를 읽는다. 한 번도 못 읽었으면 시연 값 + 이유, 읽은 적이 있으면 마지막 값 + 「갱신 실패」 */
 export function useLiveOps(): LiveOps {
   const [state, setState] = useState<LiveOps>(() => demo('Prometheus에 연결하는 중이에요'))
   useEffect(() => {
     let alive = true
     let tick = 0
+    let last: { state: LiveOps; at: string } | null = null
     const run = async () => {
       try {
-        const [{ snapshot, missing }, day] = await Promise.all([readPrometheusOps(), readBeDay()])
-        if (alive) setState({ source: 'prometheus', snapshot, day, note: missing.length ? `아직 값이 없는 지표: ${missing.join(' · ')}` : null })
+        const [{ snapshot, missing }, day] = await Promise.all([
+          readPrometheusOps(AbortSignal.timeout(TIMEOUT_MS)), readBeDay(AbortSignal.timeout(TIMEOUT_MS)),
+        ])
+        if (!day) missing.push('BE 재생 날짜 · 의견 수')
+        const next: LiveOps = { source: 'prometheus', snapshot, day, note: missing.length ? `아직 값이 없는 지표: ${missing.join(' · ')}` : null }
+        last = { state: next, at: new Date().toLocaleTimeString('ko-KR', { hour12: false }) }
+        if (alive) setState(next)
       } catch (error) {
         tick += 1
-        if (alive) {
+        if (!alive) return
+        if (last) {
+          setState({
+            ...last.state, stale: true,
+            note: `갱신 실패 — ${last.at}에 읽은 마지막 값이에요 (${error instanceof Error ? error.message : '연결 실패'})`,
+          })
+        } else {
           setState({
             source: 'sample',
             snapshot: demoOpsSource.snapshot({ playing: true, speed: 10, minute: 571 + tick }),

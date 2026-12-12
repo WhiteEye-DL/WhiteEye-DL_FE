@@ -9,7 +9,12 @@ import { useLiveOps } from '../live/liveOps'
 import { FRESHNESS_TARGET_SECONDS, REVIEW_TARGET_SECONDS } from './opsSource'
 import styles from './OpsPage.module.css'
 
-function Sparkline({ values: raw, max: rawMax, warning = false }: { values: number[]; max: number; warning?: boolean }) {
+const known = (values: (number | null)[]) => values.filter((value) => value !== null)
+/** 값이 없으면 「—」 */
+const show = (value: number | null) => (value === null ? '—' : String(value))
+
+function Sparkline({ values: all, max: rawMax, warning = false }: { values: (number | null)[]; max: number; warning?: boolean }) {
+  const raw = known(all)
   // 값이 하나뿐이거나 없으면 평평한 선으로(0으로 나누기 방지)
   const values = raw.length >= 2 ? raw : [raw[0] ?? 0, raw[0] ?? 0]
   const max = rawMax > 0 ? rawMax : 1
@@ -36,12 +41,15 @@ export function OpsPage() {
   const live = useLiveOps()
   const { snapshot } = live
   const fromProm = live.source === 'prometheus'
-  const p95 = snapshot.reviewP95.at(-1) ?? 0
-  const lag = snapshot.transactionLag.at(-1) ?? 0
+  const p95 = snapshot.reviewP95.at(-1) ?? null
+  const lag = snapshot.transactionLag.at(-1) ?? null
   const activeCount = snapshot.alerts.filter((alert) => alert.active).length
-  const reconcileCount = Object.values(snapshot.reconcile).reduce((total, value) => total + value, 0)
+  // 아는 값에서 문제가 있으면 그 건수를, 문제가 안 보여도 모르는 값이 있으면 「—」
+  const reconcileValues = Object.values(snapshot.reconcile)
+  const reconcileKnown = known(reconcileValues).reduce((total, value) => total + value, 0)
+  const reconcileCount = reconcileKnown === 0 && reconcileValues.includes(null) ? null : reconcileKnown
   const limit = Math.max(1, ...snapshot.delayBuckets.map((bucket) => bucket.count))
-  const tps = snapshot.throughput.at(-1) ?? 0
+  const tps = snapshot.throughput.at(-1) ?? null
   const reviews = useReviewLog()
   const savedOpinions = Object.values(reviews).reduce((total, history) => total + history.length, 0)
 
@@ -51,7 +59,7 @@ export function OpsPage() {
         <Brand />
         <h1>운영 상태</h1>
         <p>{fromProm ? 'Prometheus 실제 값 · Grafana와 같은 식 · 5초마다 갱신' : '시연 데이터 · 5초마다 갱신'}</p>
-        {live.note && <p className={styles.sourceNote} role="status" data-source={live.source}>{live.note}</p>}
+        {live.note && <p className={styles.sourceNote} role="status" data-source={live.stale ? 'sample' : live.source}>{live.note}</p>}
         <div className={styles.actions}>
           <span className={styles.pill} data-active={activeCount > 0}>경보 {activeCount}건 진행 중</span>
           {grafanaUrl && (
@@ -63,40 +71,40 @@ export function OpsPage() {
         <dl className={styles.kpis} aria-label="주요 운영 지표">
           <div className={styles.kpi}>
             <dt>신선도 오류 예산 남음 · SLO</dt>
-            <dd className={styles.value}>{snapshot.freshnessBudget}<small>%</small></dd>
-            <IrisGauge percent={snapshot.freshnessBudget} />
+            <dd className={styles.value}>{show(snapshot.freshnessBudget)}{snapshot.freshnessBudget !== null && <small>%</small>}</dd>
+            <IrisGauge percent={snapshot.freshnessBudget ?? 0} />
             <dd className={styles.state}>틱 99%가 {FRESHNESS_TARGET_SECONDS}초 이내 목표</dd>
           </div>
           <div className={styles.kpi}>
             <dt>정합성</dt>
-            <dd className={styles.value}>{reconcileCount}<small>건</small></dd>
+            <dd className={styles.value}>{show(reconcileCount)}{reconcileCount !== null && <small>건</small>}</dd>
             <Sparkline values={[0, 0]} max={1} />
-            <dd className={styles.state}>누락 {snapshot.reconcile.missing} · 중복 {snapshot.reconcile.duplicate} · 예상 밖 {snapshot.reconcile.unexpected}</dd>
+            <dd className={styles.state}>누락 {show(snapshot.reconcile.missing)} · 중복 {show(snapshot.reconcile.duplicate)} · 예상 밖 {show(snapshot.reconcile.unexpected)}</dd>
           </div>
           <div className={styles.kpi}>
             <dt>Kafka 소비 그룹 lag</dt>
-            <dd className={styles.value}>{lag}<small>개</small></dd>
-            <Sparkline values={snapshot.transactionLag} max={Math.max(70, ...snapshot.transactionLag)} />
-            <dd className={styles.state}>transactions {lag} · alerts {snapshot.alertLag}</dd>
+            <dd className={styles.value}>{show(lag)}{lag !== null && <small>개</small>}</dd>
+            <Sparkline values={snapshot.transactionLag} max={Math.max(70, ...known(snapshot.transactionLag))} />
+            <dd className={styles.state}>transactions {show(lag)} · alerts {show(snapshot.alertLag)}</dd>
           </div>
           <div className={styles.kpi}>
             <dt>의견 저장 p95</dt>
-            <dd className={styles.value}>{snapshot.reviewP95.length ? (p95 * 1000).toFixed(0) : '—'}<small>ms</small></dd>
-            <Sparkline values={snapshot.reviewP95} max={Math.max(REVIEW_TARGET_SECONDS, ...snapshot.reviewP95)} warning={p95 > REVIEW_TARGET_SECONDS} />
+            <dd className={styles.value}>{p95 === null ? '—' : (p95 * 1000).toFixed(0)}{p95 !== null && <small>ms</small>}</dd>
+            <Sparkline values={snapshot.reviewP95} max={Math.max(REVIEW_TARGET_SECONDS, ...known(snapshot.reviewP95))} warning={p95 !== null && p95 > REVIEW_TARGET_SECONDS} />
             <dd className={styles.state}>목표 {REVIEW_TARGET_SECONDS * 1000}ms 이하</dd>
           </div>
         </dl>
         <PipelineBand
-          dayLabel={live.day ? live.day.day : DAYS[0].label}
+          dayLabel={live.day ? live.day.day : fromProm ? '—' : DAYS[0].label}
           metrics={snapshot}
-          savedOpinions={live.day ? live.day.savedOpinions : savedOpinions}
+          savedOpinions={live.day ? live.day.savedOpinions : fromProm ? null : savedOpinions}
           source={fromProm ? (live.day ? 'Prometheus · BE' : 'Prometheus') : '시연 데이터'}
         />
         <div className={styles.lower}>
           <AlertResponse alerts={snapshot.alerts} />
         <div className={styles.charts}>
-          <Glass title="초당 거래 수" detail={Math.round(tps).toLocaleString() + '건/초'} source="whiteeye_txn_published_total">
-            <div className={styles.throughput} role="img" aria-label={'최근 3분 초당 거래 수, 최신 ' + tps + '건'}>
+          <Glass title="초당 거래 수" detail={tps === null ? '—' : Math.round(tps).toLocaleString() + '건/초'} source="whiteeye_txn_published_total">
+            <div className={styles.throughput} role="img" aria-label={'최근 3분 초당 거래 수, 최신 ' + (tps === null ? '값 없음' : tps + '건')}>
               <div className={styles.axis}><span>600</span><span>300</span><span>0</span></div>
               <div className={styles.plot}><Sparkline values={snapshot.throughput} max={600} /></div>
               <div className={styles.legend}><span>3분 전</span><span>지금</span></div>
