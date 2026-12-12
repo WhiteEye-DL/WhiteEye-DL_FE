@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import BrushFlow from '../components/BrushFlow'
 import { CRITERIA, OPINIONS, hhmm, historyOf, money, usd } from '../data/sample'
-import { useEvidence, useFeed } from '../features/live/dayFeed'
+import { useCaseFacts, useEvidence, useFeed, viewLabel } from '../features/live/dayFeed'
 import { latest, seen, useReviewLog } from '../store/reviews'
 import { saveOpinion, useServerHistory, useServerReviews } from '../features/live/reviewSync'
 import { DecisionStamp } from '../ui/DecisionStamp'
@@ -80,6 +80,9 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
   const feed = useFeed()
   const days = feed.days
   const day = days.find((d) => d.key === dayKey) ?? days[0]
+  // 시야는 서빙 데이터 전체에 하나라, 목록 첫 거래의 CaseFacts에서 읽는다
+  const { facts: firstFacts } = useCaseFacts(feed.source === 'api' ? day.cases[0]?.tx_id ?? null : null)
+  const view = viewLabel(firstFacts?.view_bank)
   useEffect(() => {
     if (!days.some((d) => d.key === dayKey)) setDayKey(days[0].key)
   }, [days, dayKey])
@@ -360,7 +363,7 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
             {feed.status === 'loading'
               ? 'BE에서 확정 목록을 읽는 중이에요'
               : feed.source === 'api'
-                ? `BE 확정 목록 · 모델 ${day.cases[0]?.model_run_id ?? '—'}`
+                ? `BE 확정 목록 · ${view ? `${view} · ` : ''}모델 ${day.cases[0]?.model_run_id ?? '—'}`
                 : `시연 데이터 · ${feed.note ?? 'BE에 연결하지 않았어요'}`}
           </p>
           {missingFocus && feed.status !== 'loading' && (
