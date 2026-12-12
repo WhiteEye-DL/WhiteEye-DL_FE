@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react'
 import { grafanaUrl } from '../../app/Shell'
 import { Brand } from '../../app/Brand'
 import { DAYS } from '../../data/sample'
@@ -6,12 +5,14 @@ import { useReviewLog } from '../../store/reviews'
 import { Glass } from '../../ui/Glass'
 import { AlertResponse, LastIncident } from './IncidentResponse'
 import { PipelineBand } from './PipelineBand'
-import {
-  demoOpsSource, FRESHNESS_TARGET_SECONDS, OPS_REFRESH_MS, REVIEW_TARGET_SECONDS,
-} from './opsSource'
+import { useLiveOps } from '../live/liveOps'
+import { FRESHNESS_TARGET_SECONDS, REVIEW_TARGET_SECONDS } from './opsSource'
 import styles from './OpsPage.module.css'
 
-function Sparkline({ values, max, warning = false }: { values: number[]; max: number; warning?: boolean }) {
+function Sparkline({ values: raw, max: rawMax, warning = false }: { values: number[]; max: number; warning?: boolean }) {
+  // 값이 하나뿐이거나 없으면 평평한 선으로(0으로 나누기 방지)
+  const values = raw.length >= 2 ? raw : [raw[0] ?? 0, raw[0] ?? 0]
+  const max = rawMax > 0 ? rawMax : 1
   const points = values.map((value, index) => (index * 400 / (values.length - 1)) + ',' + (80 - value / max * 80)).join(' ')
   return (
     <svg viewBox="0 0 400 80" preserveAspectRatio="none" className={styles.spark} aria-hidden="true">
@@ -32,18 +33,14 @@ function IrisGauge({ percent }: { percent: number }) {
 }
 
 export function OpsPage() {
-  const [tick, setTick] = useState(0)
-  useEffect(() => {
-    const timer = window.setInterval(() => setTick((current) => current + 1), OPS_REFRESH_MS)
-    return () => window.clearInterval(timer)
-  }, [])
-
-  const snapshot = demoOpsSource.snapshot({ playing: true, speed: 10, minute: 571 + tick })
+  const live = useLiveOps()
+  const { snapshot } = live
+  const fromProm = live.source === 'prometheus'
   const p95 = snapshot.reviewP95.at(-1) ?? 0
   const lag = snapshot.transactionLag.at(-1) ?? 0
   const activeCount = snapshot.alerts.filter((alert) => alert.active).length
   const reconcileCount = Object.values(snapshot.reconcile).reduce((total, value) => total + value, 0)
-  const limit = Math.max(...snapshot.delayBuckets.map((bucket) => bucket.count))
+  const limit = Math.max(1, ...snapshot.delayBuckets.map((bucket) => bucket.count))
   const tps = snapshot.throughput.at(-1) ?? 0
   const reviews = useReviewLog()
   const savedOpinions = Object.values(reviews).reduce((total, history) => total + history.length, 0)
@@ -53,7 +50,8 @@ export function OpsPage() {
       <header className={styles.topbar}>
         <Brand />
         <h1>운영 상태</h1>
-        <p>재생 1회 기준 · 시연 데이터 · 5초마다 갱신</p>
+        <p>{fromProm ? 'Prometheus 실제 값 · Grafana와 같은 식 · 5초마다 갱신' : '시연 데이터 · 5초마다 갱신'}</p>
+        {live.note && <p className={styles.sourceNote} role="status" data-source={live.source}>{live.note}</p>}
         <div className={styles.actions}>
           <span className={styles.pill} data-active={activeCount > 0}>경보 {activeCount}건 진행 중</span>
           {grafanaUrl && (
@@ -83,16 +81,21 @@ export function OpsPage() {
           </div>
           <div className={styles.kpi}>
             <dt>의견 저장 p95</dt>
-            <dd className={styles.value}>{(p95 * 1000).toFixed(0)}<small>ms</small></dd>
+            <dd className={styles.value}>{snapshot.reviewP95.length ? (p95 * 1000).toFixed(0) : '—'}<small>ms</small></dd>
             <Sparkline values={snapshot.reviewP95} max={Math.max(REVIEW_TARGET_SECONDS, ...snapshot.reviewP95)} warning={p95 > REVIEW_TARGET_SECONDS} />
             <dd className={styles.state}>목표 {REVIEW_TARGET_SECONDS * 1000}ms 이하</dd>
           </div>
         </dl>
-        <PipelineBand dayLabel={DAYS[0].label} metrics={snapshot} savedOpinions={savedOpinions} />
+        <PipelineBand
+          dayLabel={live.day ? live.day.day : DAYS[0].label}
+          metrics={snapshot}
+          savedOpinions={live.day ? live.day.savedOpinions : savedOpinions}
+          source={fromProm ? (live.day ? 'Prometheus · BE' : 'Prometheus') : '시연 데이터'}
+        />
         <div className={styles.lower}>
           <AlertResponse alerts={snapshot.alerts} />
         <div className={styles.charts}>
-          <Glass title="초당 거래 수" detail={tps.toLocaleString() + '건/초'} source="whiteeye_txn_published_total">
+          <Glass title="초당 거래 수" detail={Math.round(tps).toLocaleString() + '건/초'} source="whiteeye_txn_published_total">
             <div className={styles.throughput} role="img" aria-label={'최근 3분 초당 거래 수, 최신 ' + tps + '건'}>
               <div className={styles.axis}><span>600</span><span>300</span><span>0</span></div>
               <div className={styles.plot}><Sparkline values={snapshot.throughput} max={600} /></div>

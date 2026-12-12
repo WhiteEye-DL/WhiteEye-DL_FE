@@ -8,6 +8,8 @@ type OpsAlert = {
   rule: string
   detail?: string
   active: boolean
+  /** Prometheus에서 조건은 맞았지만 아직 알림 전(for 시간 대기) */
+  pending?: boolean
 }
 
 type ReplayContext = {

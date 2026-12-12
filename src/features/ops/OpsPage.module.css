@@ -164,3 +164,12 @@
 @media (prefers-reduced-motion: reduce) {
   .kpi, .bar { animation: none; }
 }
+
+/* 값 출처 안내 — 시연 값이면 이유, 실제 값이면 아직 비어 있는 지표 */
+.sourceNote {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--we-sub);
+  font-size: 13px;
+}
+.sourceNote[data-source='sample'] { color: var(--we-risk-ink); }

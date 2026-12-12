@@ -3,8 +3,10 @@ import { REVIEW_TARGET_SECONDS } from './opsSource'
 import type { OpsSnapshot } from './opsSource'
 import styles from './PipelineBand.module.css'
 
-export function PipelineBand({ dayLabel, metrics, savedOpinions }: {
+export function PipelineBand({ dayLabel, metrics, savedOpinions, source = 'Prometheus · 시연 데이터' }: {
   dayLabel: string
+  /** 값 출처 표시 */
+  source?: string
   metrics: OpsSnapshot
   savedOpinions: number
 }) {
@@ -20,7 +22,7 @@ export function PipelineBand({ dayLabel, metrics, savedOpinions }: {
   ]
 
   return (
-    <Glass title="파이프라인" detail="거래가 지나가는 길" source="Prometheus · 시연 데이터">
+    <Glass title="파이프라인" detail="거래가 지나가는 길" source={source}>
       <ol className={styles.stages}>
         {stages.map((stage) => (
           <li key={stage.title} data-kind={stage.kind}>
