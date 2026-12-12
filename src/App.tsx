@@ -5,13 +5,17 @@ import { ComparePage } from './features/compare/ComparePage'
 import { OpsPage } from './features/ops/OpsPage'
 import { FlowPage } from './features/flow/FlowPage'
 import { useFlowReplay } from './features/flow/useFlowReplay'
+import { useLiveReplay, type FlowControls } from './features/flow/useLiveReplay'
 import { useFeed } from './features/live/dayFeed'
 import { ReportPage } from './features/report/ReportPage'
 import ReviewDesk from './views/ReviewDesk'
 
 export default function App() {
   const { screen, caseId, day, entryId } = useHashRoute()
-  const flowReplay = useFlowReplay()
+  const sampleReplay = useFlowReplay()
+  // BE가 있으면 BE 재생(/replay · /ws/replay)을, 없으면 화면 안 시연 재생을 쓴다
+  const liveReplay = useLiveReplay()
+  const flowReplay: FlowControls = liveReplay.controls ?? { ...sampleReplay, source: 'sample' }
   const { days } = useFeed()
   const [lastDay, setLastDay] = useState(days[0].key)
   const requestedDay = days.find((item) => item.key === day)

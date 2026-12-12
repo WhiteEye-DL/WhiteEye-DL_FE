@@ -4,6 +4,7 @@ import { CRITERIA, OPINIONS, hhmm, historyOf, money, usd } from '../data/sample'
 import { useEvidence, useFeed } from '../features/live/dayFeed'
 import { latest, seen, useReviewLog } from '../store/reviews'
 import { saveOpinion, useServerHistory, useServerReviews } from '../features/live/reviewSync'
+import { DecisionStamp } from '../ui/DecisionStamp'
 import type { Criterion, Opinion, OutOfListRuleAlert, Review, UnifiedCase } from '../types'
 import './ReviewDesk.css'
 
@@ -148,6 +149,8 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
   }
 
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  // 다른 화면에서 열어 달라고 한 거래가 이 목록에 없으면 첫 거래를 대신 고르지 않는다(엉뚱한 거래에 의견을 쓰지 않게)
+  const [missingFocus, setMissingFocus] = useState<string | null>(null)
   const selectedCase = useMemo(
     () => (tab !== 'out_of_list' ? day.cases.find((c) => c.id === selectedId) ?? null : null),
     [day.cases, selectedId, tab],
@@ -160,6 +163,7 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
   useLayoutEffect(() => {
     const d = days.find((x) => x.key === dayKey) ?? days[0]
     setCriterion(null)
+    setMissingFocus(null)
     if (focusCase) {
       const rule = d.outOfListRules.find((entry) => entry.id === focusCase)
       if (rule) {
@@ -176,6 +180,10 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
         setSelectedId(matched.id)
         return
       }
+      setTab('unified')
+      setSelectedId(null)
+      setMissingFocus(focusCase)
+      return
     }
     setTab('unified')
     const first = buildUnifiedList(d.cases, 'unified', sort, grouped, '', reviews)[0]
@@ -276,7 +284,7 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
         const next = order.slice(at + 1).find((x) => !latest(x.case_id)) ?? order.find((x) => !latest(x.case_id))
         if (next) setSelectedId(next.id)
       }
-    }, 650)
+    }, 1100) // 각인이 내려앉는 걸 본 뒤 다음 거래로 넘어간다
   }
 
   const onKey = (e: KeyboardEvent) => {
@@ -355,6 +363,11 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
                 ? `BE 확정 목록 · 모델 ${day.cases[0]?.model_run_id ?? '—'}`
                 : `시연 데이터 · ${feed.note ?? 'BE에 연결하지 않았어요'}`}
           </p>
+          {missingFocus && feed.status !== 'loading' && (
+            <p className="feed" data-source="missing" role="alert">
+              요청한 거래({missingFocus})가 이 목록에 없어요. 재생 중인 날은 24시에 마감된 뒤 오늘 검토에서 볼 수 있어요.
+            </p>
+          )}
 
           <div className={cx('prog', !left && 'fin')}>
             <p className="pline">
@@ -607,11 +620,6 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
                   </button>
                 </div>
               )}
-              {justSaved === activeItemId && (
-                <div className="stamp serif" aria-hidden="true">
-                  審
-                </div>
-              )}
             </header>
 
             {selectedCase && (
@@ -761,9 +769,16 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
               aria-label="사유"
               placeholder="사유 (필수). 왜 이렇게 판단했는지 적어 주세요."
             />
-            <button type="submit" className="save" disabled={!canSave}>
-              {saving ? '저장 중' : last ? '고친 의견 저장' : '의견 저장'}
-            </button>
+            <div className="act">
+              <button type="submit" className="save" disabled={!canSave}>
+                {saving ? '저장 중' : last ? '고친 의견 저장' : '의견 저장'}
+              </button>
+              {/* 저장된 결정 각인: BE 저장이 성공한 순간에만 내려앉는 모션 */}
+              {last && (
+                <DecisionStamp key={`${activeItemId}-${savedVersion}`} opinion={last.opinion} by={last.by}
+                  animate={justSaved === activeItemId} />
+              )}
+            </div>
             {(saveError || loadError) && (
               <p className="save-error" role="alert">
                 {saveError ? `BE에 저장하지 못했어요: ${saveError}` : `BE에 저장된 의견을 읽지 못했어요: ${loadError}`}

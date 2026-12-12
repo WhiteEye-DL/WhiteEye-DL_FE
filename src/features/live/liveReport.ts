@@ -11,6 +11,26 @@ import type { ReportDraft, ReviewAssistResponse, ReviewOpinion, ValidationIssue 
 
 const HIDDEN_MESSAGE = '검증을 통과하지 못해 숨긴 문장이에요.'
 
+/** 분석 의견을 어떻게 만들었는지 화면에 쓰는 이름. 시연은 검증된 저장본(stored)이다. */
+export function assistSourceLabel(mode: string | null | undefined): string | null {
+  if (!mode) return null
+  if (mode === 'stored') return '저장본'
+  if (mode === 'template') return '기본 템플릿'
+  return mode
+}
+
+/**
+ * 인용을 국내 법령 / 해외 참고로 나눈다. 해외는 지식베이스 표에서 foreign_ref로 확인된 것만이다.
+ * 화면 표에 없는 국내 조각(FTRA_ · AML_CFT …)이 해외 칸으로 가지 않게 나머지는 국내로 둔다.
+ */
+export function splitCitations<T extends { doc_id: string }>(
+  citations: readonly T[],
+  kindOf: (docId: string) => 'domestic_law' | 'foreign_ref' | undefined,
+): { domestic: T[]; foreign: T[] } {
+  const foreign = citations.filter((c) => kindOf(c.doc_id) === 'foreign_ref')
+  return { domestic: citations.filter((c) => kindOf(c.doc_id) !== 'foreign_ref'), foreign }
+}
+
 /** BE 응답을 화면의 분석 의견 모양으로 바꾼다. BE가 이미 실패 문장을 뺐으므로 화면에서 다시 거르지 않는다. */
 export function toAssistView(be: BeReviewAssist): { response: ReviewAssistResponse; filtered: FilteredAssistView | null } {
   const validation = be.validation ?? { ok: false, issues: [] }
@@ -163,6 +183,16 @@ export function toReportDraft(be: BeReport): LiveReportDraft {
   }
 }
 
+/** 저장하려던 버전 뒤에 다른 사람이 먼저 저장했을 때(409). 쓰던 내용은 화면에 남겨 둔다. */
+export class ReportConflictError extends Error {
+  readonly baseVersion: number
+  constructor(baseVersion: number) {
+    super(`v${baseVersion}을 고치는 동안 다른 사람이 새 버전을 저장했어요. 최신 버전을 다시 읽었으니 내용을 확인하고 다시 저장해 주세요.`)
+    this.name = 'ReportConflictError'
+    this.baseVersion = baseVersion
+  }
+}
+
 type ReportState = { id: string; versions: BeReport[]; loading: boolean; error: string | null }
 
 export function useLiveReport(txId: string | null) {
@@ -201,9 +231,18 @@ export function useLiveReport(txId: string | null) {
   async function save(body: Omit<ReportEditInput, 'base_version'>): Promise<BeReport> {
     const latest = versions[versions.length - 1]
     if (!txId || !latest) throw new Error('먼저 보고서 1판을 만들어 주세요.')
-    const saved = await putReport(latest.report_id, { ...body, base_version: latest.version })
-    await load(txId)
-    return saved
+    try {
+      const saved = await putReport(latest.report_id, { ...body, base_version: latest.version })
+      await load(txId)
+      return saved
+    } catch (error) {
+      // 다른 사람이 먼저 새 버전을 저장했으면(409) 버전을 다시 읽어 다음 저장이 최신 버전 위에 가게 한다
+      if (error instanceof ApiError && error.status === 409) {
+        await load(txId)
+        throw new ReportConflictError(latest.version)
+      }
+      throw error
+    }
   }
 
   return { versions, loading: !!txId && (!current || current.loading), error: current?.error ?? null, create, save }

@@ -599,8 +599,10 @@
     font-size: 14px;
   }
 
-  .stamp {
-    display: none;
+  .act {
+    display: flex;
+    align-items: center;
+    gap: 14px;
   }
 
   .why {
