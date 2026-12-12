@@ -8,6 +8,8 @@ type OpsAlert = {
   rule: string
   detail?: string
   active: boolean
+  /** Prometheus에서 조건은 맞았지만 아직 알림 전(for 시간 대기) */
+  pending?: boolean
 }
 
 type ReplayContext = {
@@ -16,14 +18,17 @@ type ReplayContext = {
   minute: number
 }
 
+/** null = 값이 없음(지표가 아직 없거나 수집이 끊김). 0으로 바꾸지 말고 「—」로 보여 준다 */
+type Value = number | null
+
 export type OpsSnapshot = {
-  throughput: number[]
-  transactionLag: number[]
-  alertLag: number
-  scorerP95: number
-  reviewP95: number[]
-  freshnessBudget: number
-  reconcile: { missing: number; duplicate: number; unexpected: number }
+  throughput: Value[]
+  transactionLag: Value[]
+  alertLag: Value
+  scorerP95: Value
+  reviewP95: Value[]
+  freshnessBudget: Value
+  reconcile: { missing: Value; duplicate: Value; unexpected: Value }
   delayBuckets: { label: string; count: number; overTarget: boolean }[]
   alerts: OpsAlert[]
 }

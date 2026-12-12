@@ -16,12 +16,13 @@ export function AlertResponse({ alerts }: { alerts: OpsSnapshot['alerts'] }) {
   return (
     <Glass title="경보와 대응" detail="Alertmanager · runbook" source="alerts.yml · runbook.md">
       <ul className={styles.alerts}>
+        {alerts.length === 0 && <li className={styles.alert}><p className={styles.empty}>지금 울리는 경보가 없어요.</p></li>}
         {alerts.map((alert) => {
           const entry = RUNBOOK_ENTRIES[alert.rule]
           const expanded = open === alert.rule
           const panelId = 'runbook-' + alert.rule
           return (
-            <li key={alert.rule} className={styles.alert} data-active={alert.active} data-open={expanded}>
+            <li key={alert.rule + alert.time + alert.title} className={styles.alert} data-active={alert.active} data-open={expanded}>
               <button type="button" className={styles.row} aria-expanded={expanded} aria-controls={panelId}
                 onClick={() => setOpen(expanded ? null : alert.rule)}>
                 <time>{alert.time}</time>
@@ -31,7 +32,7 @@ export function AlertResponse({ alerts }: { alerts: OpsSnapshot['alerts'] }) {
                 </span>
                 <span className={styles.tags}>
                   {entry && <span className={styles.tag} data-severity={entry.severity}>{SEVERITY_TEXT[entry.severity]} · {TEAM_TEXT[entry.team]}</span>}
-                  <span className={styles.badge} data-active={alert.active}>{alert.active ? '진행 중' : '해결됨'}</span>
+                  <span className={styles.badge} data-active={alert.active}>{alert.active ? '진행 중' : alert.pending ? '대기' : '해결됨'}</span>
                 </span>
                 <span className={styles.chevron} aria-hidden="true" />
               </button>

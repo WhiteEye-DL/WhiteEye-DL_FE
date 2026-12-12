@@ -60,3 +60,5 @@
   .runbook { padding-left: 14px; }
 }
 @media (prefers-reduced-motion: reduce) { .runbook { animation: none; } .chevron { transition: none; } }
+
+.empty { margin: 0; padding: 10px 12px; color: var(--we-sub); font-size: 14px; }
