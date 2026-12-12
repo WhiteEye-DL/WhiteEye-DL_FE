@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import BrushFlow from '../components/BrushFlow'
 import { CRITERIA, OPINIONS, hhmm, historyOf, money, usd } from '../data/sample'
 import { useEvidence, useFeed } from '../features/live/dayFeed'
+import { ModelCard } from '../features/live/ModelCard'
 import { latest, seen, useReviewLog } from '../store/reviews'
 import { saveOpinion, useServerHistory, useServerReviews } from '../features/live/reviewSync'
 import { DecisionStamp } from '../ui/DecisionStamp'
@@ -360,9 +361,10 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
             {feed.status === 'loading'
               ? 'BE에서 확정 목록을 읽는 중이에요'
               : feed.source === 'api'
-                ? `BE 확정 목록 · 모델 ${day.cases[0]?.model_run_id ?? '—'}`
+                ? 'BE 확정 목록'
                 : `시연 데이터 · ${feed.note ?? 'BE에 연결하지 않았어요'}`}
           </p>
+          {feed.source === 'api' && feed.status !== 'loading' && day.cases[0] && <ModelCard modelRunId={day.cases[0].model_run_id} />}
           {missingFocus && feed.status !== 'loading' && (
             <p className="feed" data-source="missing" role="alert">
               요청한 거래({missingFocus})가 이 목록에 없어요. 재생 중인 날은 24시에 마감된 뒤 오늘 검토에서 볼 수 있어요.

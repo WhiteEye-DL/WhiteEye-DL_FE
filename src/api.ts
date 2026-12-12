@@ -89,6 +89,11 @@ export interface ModelCard {
   created_at?: string
   seed?: number
   commit: string | null
+  /** 점수를 낸 조건 · 상태 · 은행 시야(null은 전체 시야). 예전 카드에는 없다 */
+  scenario?: ResearchScenario
+  status?: ResearchStatus
+  view_bank?: string | null
+  note?: string
 }
 
 function errorMessage(detail: unknown): string | undefined {
