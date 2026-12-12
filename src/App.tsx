@@ -7,6 +7,7 @@ import { FlowPage } from './features/flow/FlowPage'
 import { useFlowReplay } from './features/flow/useFlowReplay'
 import { useLiveReplay, type FlowControls } from './features/flow/useLiveReplay'
 import { useFeed } from './features/live/dayFeed'
+import { ResultsPage } from './features/results/ResultsPage'
 import { ReportPage } from './features/report/ReportPage'
 import ReviewDesk from './views/ReviewDesk'
 
@@ -43,6 +44,7 @@ export default function App() {
         <ReviewDesk key={dayKey} dayKey={dayKey} focusCase={focusId} onOpenReportReview={openReportReview} />
       )}
       {screen === 'report' && <ReportPage key={caseId} focusCaseId={caseId} onBackToDesk={openReview} />}
+      {screen === 'results' && <ResultsPage />}
       {screen === 'compare' && <ComparePage />}
       {screen === 'ops' && <OpsPage />}
     </Shell>
