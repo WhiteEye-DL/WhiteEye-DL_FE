@@ -117,6 +117,8 @@ export interface CaseRelatedTx {
 }
 
 export interface CaseFacts {
+  /** 어느 은행에서 보이는 거래로 계산했나. 원본 은행 문자열(예 "070"), 전체 시야는 null (API v3.3) */
+  view_bank?: string | null
   case_id: string
   as_of: string
   tx_time: string
