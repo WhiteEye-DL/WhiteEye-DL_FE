@@ -82,9 +82,9 @@
 .kpi:nth-child(3) { animation-delay: .10s; }
 .kpi:nth-child(4) { animation-delay: .15s; }
 
-.kpi dt, .kpi small { font-size: 14px; color: var(--we-sub); }
+.kpi dt, .kpi small { font-size: 14px; color: var(--we-accent-label); }
 .kpi dd { margin: 0; }
-.value { font-size: 30px; line-height: 1.12; font-weight: 800; letter-spacing: -.025em; }
+.value { font-size: 30px; line-height: 1.12; font-weight: 800; letter-spacing: -.025em; color: var(--we-accent-hi); }
 .value small { margin-left: .25em; font-weight: 650; }
 .kpi .state { margin-top: auto; color: var(--we-ink-soft); font-size: 14px; display: flex; gap: 6px; align-items: center; }
 

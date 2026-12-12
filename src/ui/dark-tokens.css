@@ -24,6 +24,10 @@
   --we-accent-soft: #3fb8dc1f;
   --we-accent-hi: #8fe3ff;    /* 청록 빛 — 지금 보는 것 · 모서리 */
   --we-accent-glow: 0 0 18px #3fb8dc55;
+  /* 글자 강조색 — 흰 글씨만으로 위계를 만들지 않는다.
+     accent-ink: 패널 제목 · 핵심 수치, accent-label: 항목 이름 · 표 머리 (차콜 위 대비 7:1 이상) */
+  --we-accent-ink: #6fd3f0;
+  --we-accent-label: #8fbccb;
   --we-risk: #ff5a4e;
   --we-risk-ink: #ff9e95;
   --we-risk-soft: #ff5a4e24;

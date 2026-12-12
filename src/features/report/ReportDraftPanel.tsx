@@ -14,7 +14,7 @@ type NextStatus = Exclude<ReportVersionStatus, 'draft'>
 
 /** 모의 의심거래 보고서 초안 (D-I5): 고지문 · 버전 이력 · 작성자 ≠ 검토자 · 1~6절 · 새 버전 저장 */
 export function ReportDraftPanel({
-  versions, activeDraft, latestDraft, viewingVersion, canCreate, error, success,
+  versions, activeDraft, latestDraft, viewingVersion, canCreate, createHint, error, success,
   reviewerName, nextStatus, narrative, reviewerNote, narrativeLocked, narrativeNeedsRevision,
   onCreate, onView, onReviewerName, onNextStatus, onNarrative, onReviewerNote, onSubmit, live, saving = false,
 }: {
@@ -23,6 +23,8 @@ export function ReportDraftPanel({
   latestDraft: ReportDraft | null
   viewingVersion: number | null
   canCreate: boolean
+  /** 만들 수 없을 때 이유(버튼 옆에 보여 줌) */
+  createHint?: string
   error: string | null
   success: string | null
   reviewerName: string
@@ -45,7 +47,13 @@ export function ReportDraftPanel({
 }) {
   const nextVersion = (latestDraft?.version ?? 1) + 1
   const actions = versions.length === 0
-    ? <button type="button" className={styles.primary} onClick={onCreate} disabled={!canCreate}>보고서 초안 v1 생성</button>
+    ? (
+      <span className={styles.createAction}>
+        {!canCreate && createHint && <small id="report-create-hint" className={styles.note}>{createHint}</small>}
+        <button type="button" className={styles.primary} onClick={onCreate} disabled={!canCreate}
+          aria-describedby={!canCreate && createHint ? 'report-create-hint' : undefined}>보고서 초안 v1 생성</button>
+      </span>
+    )
     : <span className={styles.pill}>총 {versions.length}개 버전 · 현재 v{activeDraft?.version}</span>
 
   return (
