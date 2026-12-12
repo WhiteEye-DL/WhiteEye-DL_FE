@@ -15,8 +15,10 @@ const show = (value: number | null) => (value === null ? '—' : String(value))
 
 function Sparkline({ values: all, max: rawMax, warning = false }: { values: (number | null)[]; max: number; warning?: boolean }) {
   const raw = known(all)
-  // 값이 하나뿐이거나 없으면 평평한 선으로(0으로 나누기 방지)
-  const values = raw.length >= 2 ? raw : [raw[0] ?? 0, raw[0] ?? 0]
+  // 값이 하나도 없으면 0으로 보이는 선을 긋지 않는다
+  if (!raw.length) return <svg viewBox="0 0 400 80" className={styles.spark} aria-hidden="true" />
+  // 값이 하나뿐이면 평평한 선으로(0으로 나누기 방지)
+  const values = raw.length >= 2 ? raw : [raw[0], raw[0]]
   const max = rawMax > 0 ? rawMax : 1
   const points = values.map((value, index) => (index * 400 / (values.length - 1)) + ',' + (80 - value / max * 80)).join(' ')
   return (
@@ -78,7 +80,7 @@ export function OpsPage() {
           <div className={styles.kpi}>
             <dt>정합성</dt>
             <dd className={styles.value}>{show(reconcileCount)}{reconcileCount !== null && <small>건</small>}</dd>
-            <Sparkline values={[0, 0]} max={1} />
+            <Sparkline values={reconcileCount === null ? [] : [0, 0]} max={1} />
             <dd className={styles.state}>누락 {show(snapshot.reconcile.missing)} · 중복 {show(snapshot.reconcile.duplicate)} · 예상 밖 {show(snapshot.reconcile.unexpected)}</dd>
           </div>
           <div className={styles.kpi}>
