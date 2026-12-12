@@ -21,7 +21,19 @@
   background: linear-gradient(180deg, #181d22f0, #13171bf0);
   box-shadow: 0 8px 26px #0009;
 }
-.head strong { color: var(--we-ink); font-size: 15px; }
+.open {
+  display: grid;
+  gap: 1px;
+  justify-items: start;
+  padding: 0;
+  border: 0;
+  text-align: left;
+  background: none;
+  cursor: pointer;
+}
+.head strong { color: var(--we-accent-ink, #6fd3f0); font-size: 15px; }
+.open small { color: var(--we-accent-label, #8fbccb); font-size: 12px; font-weight: 600; }
+.open:hover strong { text-decoration: underline; text-underline-offset: 3px; }
 .head span { color: var(--we-sub); font-size: 13px; }
 .head span[data-tone='risk'] { color: var(--we-risk-ink); }
 .head .notice { color: var(--we-ink); font-weight: 600; }

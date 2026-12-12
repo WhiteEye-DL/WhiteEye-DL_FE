@@ -1,0 +1,129 @@
+/* 경보함 서랍 — 검은 바탕 · 차콜 상자 · 청록 데이터, 빨강은 AI만 찾은 거래에만.
+   청록 글자색은 FE #37 토큰(--we-accent-ink · --we-accent-label)을 쓰고, 토큰이 없으면 같은 값으로 대신한다 */
+.layer {
+  --ink: var(--we-accent-ink, #6fd3f0);
+  --label: var(--we-accent-label, #8fbccb);
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+}
+/* 바깥 누르기로 닫기 — 안개(흐림 · 흰 막) 없이 검게만 살짝 누른다 */
+.backdrop { position: absolute; inset: 0; background: #00000059; }
+
+.drawer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  grid-template-rows: auto auto auto 1fr auto;
+  width: min(440px, 100vw);
+  border-left: 1px solid var(--we-line-strong);
+  background: var(--we-bg);
+  box-shadow: -18px 0 40px #000c;
+  animation: drawer-in .28s var(--we-ease) both;
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 16px 12px;
+  border-bottom: 1px solid var(--we-line);
+}
+.head h2 { margin: 0; color: var(--ink); font-size: 19px; letter-spacing: .02em; }
+.head p { margin: 4px 0 0; color: var(--we-sub); font-size: 13px; }
+.head p b { color: var(--ink); }
+.close {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--we-line-strong);
+  border-radius: 4px;
+  color: var(--ink);
+  background: var(--we-surface);
+  font-size: 18px;
+  cursor: pointer;
+}
+.close:hover { background: var(--we-surface-2); }
+
+.tools { display: grid; gap: 8px; padding: 12px 16px 4px; }
+.segment { display: flex; flex-wrap: wrap; gap: 4px; }
+.segment button {
+  padding: 5px 10px;
+  border: 1px solid var(--we-line);
+  border-radius: 4px;
+  color: var(--label);
+  background: var(--we-surface);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.segment button small { margin-left: 2px; color: var(--we-sub); font-weight: 600; }
+.segment button[aria-checked='true'] { border-color: var(--we-accent); color: var(--ink); background: var(--we-surface-2); box-shadow: inset 0 -2px 0 var(--we-accent); }
+.segment button[data-tone='risk'][aria-checked='true'] { border-color: var(--we-risk); color: var(--we-risk-ink); box-shadow: inset 0 -2px 0 var(--we-risk); }
+
+.note { margin: 6px 16px 0; color: var(--label); font-size: 13px; }
+
+.list {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 16px 16px;
+  overflow-y: auto;
+  list-style: none;
+}
+.row {
+  --tone: var(--we-accent);
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--we-line);
+  border-left: 3px solid var(--tone);
+  border-radius: 4px;
+  background: var(--we-surface);
+}
+.row[data-tone='risk'] { --tone: var(--we-risk); }
+.row[data-acknowledged='true'] { opacity: .5; }
+.row[data-acknowledged='true']:hover, .row[data-acknowledged='true']:focus-within { opacity: .8; }
+
+.kind { display: flex; align-items: center; gap: 8px; }
+.kind b { color: var(--ink); font-size: 14px; }
+.row[data-tone='risk'] .kind b { color: var(--we-risk-ink); }
+.ack { padding: 1px 6px; border: 1px solid var(--we-line); border-radius: 3px; color: var(--we-sub); font-size: 12px; }
+
+.facts { display: grid; grid-template-columns: auto auto auto 1fr; gap: 4px 14px; margin: 0; }
+.facts div { display: grid; gap: 1px; min-width: 0; }
+.facts dt { color: var(--label); font-size: 12px; }
+.facts dd { margin: 0; color: var(--ink); font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+
+.actions { display: flex; gap: 6px; }
+.actions button, .foot button {
+  padding: 4px 10px;
+  border: 1px solid var(--we-line-strong);
+  border-radius: 4px;
+  color: var(--ink);
+  background: var(--we-surface-2);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.actions button:hover:not(:disabled), .foot button:hover:not(:disabled) { border-color: var(--we-accent); }
+.actions button:disabled, .foot button:disabled { color: var(--we-sub); border-color: var(--we-line); cursor: not-allowed; }
+
+.empty { margin: 0; padding: 24px 16px; color: var(--we-sub); }
+
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--we-line);
+  background: var(--we-rail);
+}
+.foot span { color: var(--we-sub); font-size: 12px; }
+
+@keyframes drawer-in { from { transform: translateX(24px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .drawer { animation: none; } }

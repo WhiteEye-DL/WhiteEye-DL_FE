@@ -69,6 +69,8 @@ export function useLiveReplay(): { available: boolean; controls: FlowControls | 
   const [reachable, setReachable] = useState(false)
   const [note, setNote] = useState<string | null>(null)
   const [alerts, setAlerts] = useState<Alert[]>([])
+  // 경보함: 확인(acknowledge)해도 지우지 않는 이번 재생 경보 전체
+  const [alertLog, setAlertLog] = useState<Alert[]>([])
   const previous = useRef<Snapshot | null>(null)
   const seen = useRef(new Set<string>())
 
@@ -107,8 +109,13 @@ export function useLiveReplay(): { available: boolean; controls: FlowControls | 
     const before = previous.current
     const fresh = arrivals(before, snapshot, seen.current)
     const restarted = !before || before.day !== snapshot.day || snapshot.t < before.t
-    if (restarted) setAlerts(fresh)
-    else if (fresh.length) setAlerts((list) => [...list, ...fresh].sort((a, b) => b.score - a.score || a.minute - b.minute))
+    if (restarted) {
+      setAlerts(fresh)
+      setAlertLog(fresh)
+    } else if (fresh.length) {
+      setAlerts((list) => [...list, ...fresh].sort((a, b) => b.score - a.score || a.minute - b.minute))
+      setAlertLog((list) => [...list, ...fresh])
+    }
     // 마감되면 확정 500건을, 「처음부터」 등으로 마감이 풀리면 비워진 목록을 BE에서 다시 읽는다
     if (before ? snapshot.closed !== before.closed : snapshot.closed) refreshFeed()
     previous.current = snapshot
@@ -160,6 +167,7 @@ export function useLiveReplay(): { available: boolean; controls: FlowControls | 
       closed: snapshot.closed,
       running: snapshot.playing && !snapshot.closed,
       alerts,
+      alertLog,
       acknowledgeAlert,
       loadDay,
       restart,
