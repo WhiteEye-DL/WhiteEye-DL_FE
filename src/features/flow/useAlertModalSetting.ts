@@ -1,11 +1,12 @@
 import { useState } from 'react'
 
-const KEY = 'whiteeye.alertModal'
+// 기본이 켬이던 예전 설정(whiteeye.alertModal)은 쓰지 않는다 — 이제 기본은 멈추지 않는 알림 칸
+const KEY = 'whiteeye.alertPause'
 
-/** 이상거래 경고 창을 띄울지 — 브라우저에 저장해 새로고침해도 유지한다. 기본은 켬. */
+/** AI만 찾은 거래가 오면 재생을 멈추고 가운데 경고 창을 띄울지 — 브라우저에 저장. 기본은 끔(알림 칸만). */
 export function useAlertModalSetting() {
   const [on, setOn] = useState(() => {
-    try { return window.localStorage.getItem(KEY) !== 'off' } catch { return true }
+    try { return window.localStorage.getItem(KEY) === 'on' } catch { return false }
   })
   function toggle() {
     setOn((value) => {

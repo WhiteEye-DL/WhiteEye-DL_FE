@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DAYS } from '../src/data/sample'
 import type { FlowControls } from '../src/features/flow/useLiveReplay'
 
@@ -28,7 +28,9 @@ function controls(over: Partial<FlowControls>): FlowControls {
   } as FlowControls
 }
 
-describe('BE 재생 마감 전 경보', () => {
+describe('BE 재생 마감 전 경보 (멈춤 경고를 켠 경우)', () => {
+  beforeEach(() => window.localStorage.setItem('whiteeye.alertPause', 'on'))
+
   it('오늘 검토에서 열기를 끄고 안내만 보여 준다(다른 거래가 열리지 않게)', () => {
     const onOpenReview = vi.fn()
     render(<FlowPage onOpenReview={onOpenReview} controls={controls({})} />)
@@ -56,6 +58,41 @@ describe('BE 재생 마감 전 경보', () => {
     expect(first).toHaveBeenCalledTimes(1)
     expect(first).toHaveBeenCalledWith(false)
     expect(later).not.toHaveBeenCalled()
+  })
+})
+
+describe('기본: 재생을 멈추지 않는 알림 칸', () => {
+  it('경보가 와도 일시정지를 보내지 않고, 오른쪽 아래 알림 칸에 쌓는다', () => {
+    const setPlaying = vi.fn()
+    render(<FlowPage onOpenReview={vi.fn()} controls={controls({ setPlaying })} />)
+    expect(setPlaying).not.toHaveBeenCalled()
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    const stack = screen.getByRole('complementary', { name: '새 검토 경보' })
+    expect(stack.textContent).toContain('새 검토 경보 1건')
+    expect(stack.textContent).toContain('재생은 계속돼요')
+    expect(screen.getAllByRole('article')).toHaveLength(1)
+  })
+
+  it('마감 전에는 알림 칸의 「검토」도 꺼져 있고, 마감 뒤에는 오늘 검토로 연다', () => {
+    const onOpenReview = vi.fn()
+    const { rerender } = render(<FlowPage onOpenReview={onOpenReview} controls={controls({})} />)
+    expect((screen.getByRole('button', { name: '마감 뒤 검토' }) as HTMLButtonElement).disabled).toBe(true)
+    rerender(<FlowPage onOpenReview={onOpenReview} controls={controls({ closed: true, running: false })} />)
+    fireEvent.click(screen.getByRole('button', { name: '검토' }))
+    expect(onOpenReview).toHaveBeenCalledWith(day.key, aiOnly.id)
+  })
+
+  it('보이는 시간이 지나면 카드는 사라지고 건수는 남는다', () => {
+    vi.useFakeTimers()
+    try {
+      render(<FlowPage onOpenReview={vi.fn()} controls={controls({})} />)
+      expect(screen.getAllByRole('article')).toHaveLength(1)
+      act(() => { vi.advanceTimersByTime(6100) })
+      expect(screen.queryAllByRole('article')).toHaveLength(0)
+      expect(screen.getByRole('complementary', { name: '새 검토 경보' }).textContent).toContain('새 검토 경보 1건')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 

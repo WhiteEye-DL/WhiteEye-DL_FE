@@ -116,37 +116,3 @@
   .recent :is(th, td) { padding-inline: 4px; font-size: 14px; }
 }
 
-.arrival {
-  position: fixed;
-  right: 18px;
-  bottom: 18px;
-  z-index: 5;
-  display: grid;
-  gap: 8px;
-  width: min(335px, calc(100vw - 36px));
-  padding: 12px 14px;
-  border: 1px solid var(--we-accent);
-  border-left-width: 3px;
-  border-radius: 6px;
-  background: var(--we-surface);
-  box-shadow: 0 8px 26px #0009;
-  animation: arrival .28s var(--we-ease) both;
-}
-.arrival[data-risk='true'] {
-  border-color: var(--we-risk);
-  box-shadow: 0 0 24px var(--we-risk-soft), 0 8px 26px #0009;
-}
-.arrival [role='status'] { display: grid; gap: 3px; padding-inline-end: 28px; }
-.arrival [role='status'] span { color: var(--we-ink-soft); font-size: 14px; }
-.arrival button {
-  border: 1px solid var(--we-line-strong);
-  border-radius: 4px;
-  color: var(--we-ink);
-  background: var(--we-glass);
-  cursor: pointer;
-}
-.arrival button:hover { background: var(--we-glass-hi); }
-.arrivalAction { justify-self: start; padding: 5px 9px; font-size: 14px; font-weight: 700; }
-.arrivalClose { position: absolute; top: 10px; right: 10px; width: 28px; height: 28px; }
-@keyframes arrival { from { opacity: 0; transform: translateY(8px); } }
-@media (prefers-reduced-motion: reduce) { .arrival { animation: none; } }

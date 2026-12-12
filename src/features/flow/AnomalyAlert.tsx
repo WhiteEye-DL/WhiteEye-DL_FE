@@ -63,7 +63,7 @@ export function AnomalyAlert({ entry, others, onDetail, onReview, onContinue, on
           <button type="button" onClick={onContinue}>계속 재생</button>
         </div>
         {reviewLockedNote && <p className={styles.more} role="note">{reviewLockedNote}.</p>}
-        <p className={styles.hint}>경고 창은 위 도구줄의 「경고 창」 버튼으로 끌 수 있어요.</p>
+        <p className={styles.hint}>멈춤 경고는 위 도구줄의 「멈춤 경고」 버튼으로 끌 수 있어요.</p>
       </div>
     </dialog>
   )
