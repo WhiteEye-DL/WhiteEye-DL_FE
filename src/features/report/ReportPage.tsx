@@ -115,6 +115,8 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
   const [reviewerName, setReviewerName] = useState<string>('')
   const [opinionSavedMsg, setOpinionSavedMsg] = useState<string | null>(null)
   const [savingOpinion, setSavingOpinion] = useState(false)
+  // 결정 저장이 성공할 때마다 늘려 각인 모션을 재생한다(거래를 바꾸면 0으로)
+  const [stampKey, setStampKey] = useState(0)
 
   useEffect(() => {
     const latestRev = (reviewLog[caseFacts.case_id] ?? []).slice(-1)[0]
@@ -122,6 +124,7 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
     setReasonInput(latestRev?.reason ?? '')
     setOpinionSavedMsg(null)
   }, [caseFacts.case_id, reviewLog])
+  useEffect(() => setStampKey(0), [caseFacts.case_id])
 
   // BE 목록에서 온 거래면 그날 BE에 저장된 의견을 먼저 읽어 온다
   useServerReviews(fromApi ? feed.days.find((d) => d.key === dayKey) : undefined, fromApi ? 'api' : 'sample')
@@ -140,6 +143,7 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
         source: fromApi ? 'api' : 'sample',
       })
       setOpinionSavedMsg(fromApi ? '담당자 결정이 BE에 저장되었습니다.' : '담당자 결정이 저장되었습니다.')
+      setStampKey((k) => k + 1)
     } catch (error) {
       setOpinionSavedMsg(`BE에 저장하지 못했어요: ${error instanceof Error ? error.message : '알 수 없는 오류'}`)
     } finally {
@@ -395,6 +399,7 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
             reason={reasonInput}
             savedMessage={opinionSavedMsg}
             saving={savingOpinion}
+            stampKey={stampKey}
             onAuthor={setOpinionAuthorName}
             onOpinion={setOpinionInput}
             onReason={setReasonInput}
