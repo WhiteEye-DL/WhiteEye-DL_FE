@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getHistory, getReviews, postReview } from '../../api'
 import type { SavedReview } from '../../api'
-import { record } from '../../store/reviews'
+import { latest, record } from '../../store/reviews'
 import type { Day, Opinion, Review } from '../../types'
 import type { FeedSource } from './dayFeed'
 
@@ -20,13 +20,28 @@ export type SaveInput = {
   source: FeedSource
 }
 
+/** 화면 기록에 이미 옮긴 BE 의견 id */
 const loadedIds = new Set<number>()
+/** 화면 기록 키마다 마지막으로 반영한 BE 의견 id — 이보다 작은(먼저 저장된) 의견이 늦게 와도 맨 뒤에 쌓지 않는다 */
+const newestId = new Map<string, number>()
+
+function markLoaded(key: string, id: number) {
+  loadedIds.add(id)
+  newestId.set(key, Math.max(newestId.get(key) ?? 0, id))
+}
 
 export async function saveOpinion({ key, txId, opinion, reason, by, source }: SaveInput): Promise<'new' | 'edit'> {
   const name = by?.trim() || undefined
   if (source === 'api') {
+    const kind = latest(key) ? 'edit' : 'new'   // 저장 응답보다 그날 목록이 먼저 와도 첫 저장은 new
     const saved = await postReview({ tx_id: txId, opinion, reason, ...(name ? { by: name } : {}) })
-    loadedIds.add(saved.id) // 다시 읽을 때 같은 의견을 두 번 쌓지 않게
+    if (loadedIds.has(saved.id)) {               // 그날 목록으로 이미 옮겼으면 다시 쌓지 않는다
+      newestId.set(key, Math.max(newestId.get(key) ?? 0, saved.id))
+      return kind
+    }
+    markLoaded(key, saved.id)
+    record(key, opinion, reason, name)
+    return kind
   }
   return record(key, opinion, reason, name)
 }
@@ -40,15 +55,23 @@ export function reviewKeyFor(review: SavedReview, day: Day): string {
 /** 테스트용 */
 export function resetLoadedReviewsForTest() {
   loadedIds.clear()
+  newestId.clear()
 }
 
-/** BE에 쌓인 의견을 오래된 순으로 화면 기록에 옮긴다. 같은 의견(id)은 한 번만 옮긴다. */
+/**
+ * BE에 쌓인 의견을 오래된 순으로 화면 기록에 옮긴다. 같은 의견(id)은 한 번만 옮긴다.
+ * 그 거래에 이미 더 나중 의견(더 큰 id)을 반영했으면 늦게 온 옛 의견은 쌓지 않는다 — 최신 의견이 옛 것으로 되돌아가지 않게.
+ * (옛 의견은 이력 화면에서 BE 기록으로 그대로 보인다)
+ */
 export function absorbReviews(reviews: SavedReview[], day: Day): number {
   let added = 0
-  for (const review of [...reviews].sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id - b.id)) {
+  for (const review of [...reviews].sort((a, b) => a.id - b.id)) {
     if (loadedIds.has(review.id)) continue
-    loadedIds.add(review.id)
-    record(reviewKeyFor(review, day), review.opinion, review.reason, review.by ?? undefined)
+    const key = reviewKeyFor(review, day)
+    const stale = review.id < (newestId.get(key) ?? 0)
+    markLoaded(key, review.id)
+    if (stale) continue
+    record(key, review.opinion, review.reason, review.by ?? undefined)
     added += 1
   }
   return added

@@ -232,6 +232,8 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
   const [saveError, setSaveError] = useState<string | null>(null)
   const [savedVersion, setSavedVersion] = useState(0)
   const loadError = useServerReviews(day, feed.source)
+  // 다른 거래로 옮기면 앞 거래의 저장 실패 문구를 지운다
+  useEffect(() => setSaveError(null), [activeReviewKey])
   const activeTxId = selectedCase?.tx_id ?? selectedOutRule?.tx_id ?? null
   const last = activeReviewKey ? reviews[activeReviewKey] : undefined
   const changed = !last || last.opinion !== opinion || last.reason !== reason.trim()
