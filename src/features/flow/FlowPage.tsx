@@ -7,7 +7,7 @@ import { Glass } from '../../ui/Glass'
 import { FlowOverview } from './FlowOverview'
 import { AnomalyAlert } from './AnomalyAlert'
 import { AlertToasts } from './AlertToasts'
-import type { InboxAlert } from './AlertInbox'
+import { AlertInbox, type InboxAlert } from './AlertInbox'
 import { TransactionPreview } from './TransactionPreview'
 import { useAlertModalSetting } from './useAlertModalSetting'
 import { toReplayRow, toReviewView } from './replayRows'
@@ -22,6 +22,8 @@ export function FlowPage({ onOpenReview, controls }: {
   const [previewId, setPreviewId] = useState<string | null>(null)
   const [missedId, setMissedId] = useState<string | null>(null)
   const [alertModalOn, toggleAlertModal] = useAlertModalSetting()
+  const [inboxOpen, setInboxOpen] = useState(false)
+  const inboxOpener = useRef<HTMLElement | null>(null)
   const [alarmSeen, setAlarmSeen] = useState<ReadonlySet<string>>(() => new Set())
   const reviews = useReviewLog()
   // BE 재생 중 마감 전에는 오늘 검토가 아직 확정 목록이 아니다(/queue 409) → 검토로 보내지 않는다
@@ -101,6 +103,18 @@ export function FlowPage({ onOpenReview, controls }: {
     setAlarmSeen(new Set())
     pausedFor.current = null
   }
+
+  // 경보함 — 입구는 머리줄 「경보함 N」 · 「최근 경보」 전체 보기 · 알림 칸 머리 세 곳
+  function openInbox(opener: HTMLElement) {
+    inboxOpener.current = opener
+    setInboxOpen(true)
+  }
+  function closeInbox() {
+    setInboxOpen(false)
+    // 닫으면 포커스를 경보함을 연 버튼으로 돌려준다
+    window.setTimeout(() => inboxOpener.current?.focus(), 0)
+  }
+  const unacknowledged = inbox.filter((alert) => !alert.acknowledged).length
 
   function restartFromZero() {
     setMissedId(null)
@@ -183,6 +197,10 @@ export function FlowPage({ onOpenReview, controls }: {
               ))}
             </div>
             <button type="button" onClick={restartFromZero}>처음부터</button>
+            <button type="button" className={styles.inboxButton} aria-haspopup="dialog" aria-expanded={inboxOpen}
+              aria-label={`경보함 · 확인 안 한 경보 ${unacknowledged}건`} onClick={(event) => openInbox(event.currentTarget)}>
+              경보함 <b data-empty={unacknowledged === 0}>{unacknowledged.toLocaleString('ko-KR')}</b>
+            </button>
             <button type="button" aria-pressed={alertModalOn} onClick={toggleAlertModal}
               aria-describedby="alert-modal-help">
               멈춤 경고 {alertModalOn ? '켬' : '끔'}
@@ -196,10 +214,12 @@ export function FlowPage({ onOpenReview, controls }: {
           chart={<HourChart aiLabel="AI만 찾은 거래" ruleMinutes={[...caseEvents.filter((entry) => entry.ruleIds), ...outsideEvents].map((entry) => entry.minute)}
             aiMinutes={caseEvents.filter((entry) => !entry.ruleIds).map((entry) => entry.minute)} now={minute} />}
           feed={(
-            <Glass title="들어온 경보" detail="최근 순서">
+            <Glass title="최근 경보" detail="최근 24건 · 목록 밖 규칙 경보 포함"
+              actions={<button type="button" className={styles.feedMore} aria-haspopup="dialog"
+                onClick={(event) => openInbox(event.currentTarget)}>전체 보기 → 경보함</button>}>
               {recent.length > 0 ? (
                 <div className={styles.feedTable}>
-                  <table className={styles.recent} aria-label="들어온 경보">
+                  <table className={styles.recent} aria-label="최근 경보">
                     <thead><tr><th scope="col">시각</th><th scope="col">거래 내역</th><th scope="col">금액</th></tr></thead>
                     <tbody>
                       {recent.map((entry) => (
@@ -222,10 +242,16 @@ export function FlowPage({ onOpenReview, controls }: {
           )} />
       </div>
       {!alarm && (
-        <AlertToasts alerts={alerts} inbox={inbox} closed={closed} reviewLockedNote={reviewLocked ? lockedNote : undefined} notice={missedNote}
+        <AlertToasts alerts={alerts} inbox={inbox} closed={closed} inboxOpen={inboxOpen} onOpenInbox={openInbox} reviewLockedNote={reviewLocked ? lockedNote : undefined} notice={missedNote}
           onDetail={(id) => { if (pick(id)) acknowledgeAlert(id) }}
           onReview={(id) => { acknowledgeAlert(id); openReview(id) }}
           onClearAll={() => acknowledgeAlert()} />
+      )}
+      {inboxOpen && !alarm && (
+        <AlertInbox items={inbox} closed={closed} reviewLockedNote={reviewLocked ? lockedNote : undefined} notice={missedNote}
+          onClose={closeInbox} onClearAll={() => acknowledgeAlert()}
+          onDetail={(id) => { if (pick(id)) acknowledgeAlert(id) }}
+          onReview={(id) => { setInboxOpen(false); acknowledgeAlert(id); openReview(id) }} />
       )}
       {alarm && <AnomalyAlert entry={alarm} others={unseenAi.length - 1}
         onDetail={() => { markSeen([alarm.id]); acknowledgeAlert(alarm.id); setPreviewId(alarm.id) }}

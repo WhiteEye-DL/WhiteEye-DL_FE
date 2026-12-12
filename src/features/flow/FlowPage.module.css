@@ -116,3 +116,10 @@
   .recent :is(th, td) { padding-inline: 4px; font-size: 14px; }
 }
 
+
+/* 경보함 입구 — 머리줄 버튼(확인 안 한 건수)과 「최근 경보」 전체 보기 */
+.inboxButton { display: inline-flex; align-items: center; gap: 6px; }
+.inboxButton b { min-width: 22px; padding: 0 6px; border-radius: 10px; color: #031016; background: var(--we-accent); font-size: 13px; text-align: center; }
+.inboxButton b[data-empty='true'] { color: var(--we-sub); background: var(--we-glass-hi); }
+.feedMore { padding: 3px 9px; border: 1px solid var(--we-line-strong); border-radius: 4px; color: var(--we-accent-ink, #6fd3f0); background: var(--we-glass); font-size: 13px; font-weight: 700; cursor: pointer; }
+.feedMore:hover { border-color: var(--we-accent); background: var(--we-glass-hi); }

@@ -6,7 +6,10 @@ import { DAYS } from '../src/data/sample'
 import type { FlowControls } from '../src/features/flow/useLiveReplay'
 
 // 3D · canvas는 jsdom에서 그릴 수 없어서 겉모양만 남긴다
-vi.mock('../src/features/flow/FlowOverview', () => ({ FlowOverview: () => null }))
+const overview = vi.hoisted(() => ({ feed: null as unknown }))
+vi.mock('../src/features/flow/FlowOverview', () => ({
+  FlowOverview: ({ feed }: { feed: unknown }) => { overview.feed = feed; return null },
+}))
 vi.mock('../src/components/HourChart', () => ({ default: () => null }))
 
 const { FlowPage } = await import('../src/features/flow/FlowPage')
@@ -123,6 +126,31 @@ describe('경보함', () => {
     }
   })
 
+})
+
+describe('경보함 입구', () => {
+  it('머리줄 「경보함 N」은 확인 안 한 건수를 보여 주고 누르면 열린다', () => {
+    render(<FlowPage onOpenReview={vi.fn()} controls={controls({ alerts: [toAlert(ruleCase)] })} />)
+    const button = screen.getByRole('button', { name: '경보함 · 확인 안 한 경보 1건' })
+    fireEvent.click(button)
+    expect(rows()).toHaveLength(2)
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('dialog', { name: '경보함' })).toBeNull()
+  })
+
+  it('경보가 없어도 머리줄 버튼은 있고, 열면 빈 안내가 나온다', () => {
+    render(<FlowPage onOpenReview={vi.fn()} controls={controls({ alerts: [], alertLog: [] })} />)
+    fireEvent.click(screen.getByRole('button', { name: '경보함 · 확인 안 한 경보 0건' }))
+    expect(drawer().textContent).toContain('아직 들어온 경보가 없어요')
+  })
+
+  it('「최근 경보」 표 머리의 「전체 보기」로도 연다', () => {
+    render(<FlowPage onOpenReview={vi.fn()} controls={controls({})} />)
+    render(overview.feed as React.ReactElement)
+    expect(screen.getByRole('heading', { name: '최근 경보' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '전체 보기 → 경보함' }))
+    expect(rows()).toHaveLength(2)
+  })
 })
 
 describe('마감 뒤', () => {

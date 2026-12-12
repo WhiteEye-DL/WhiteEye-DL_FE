@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { hhmm, usd } from '../../data/sample'
-import { AlertInbox, type InboxAlert } from './AlertInbox'
+import type { InboxAlert } from './AlertInbox'
 import styles from './AlertToasts.module.css'
 
 export type ToastAlert = { id: string; minute: number; amount: number; score: number; aiOnly: boolean }
@@ -11,14 +11,18 @@ const MAX = 3
 /**
  * 재생을 멈추지 않는 경보 알림 칸. 새 경보가 오른쪽 아래에 몇 초씩 쌓였다가 사라지고,
  * 사라진 경보는 「새 검토 경보 N건」 숫자에 남는다(검토 목록은 마감 때 확정).
- * 그 숫자를 누르면 이번 재생 경보 전체를 경보함(오른쪽 서랍)으로 다시 본다.
+ * 그 숫자를 누르면 이번 재생 경보 전체를 경보함(오른쪽 서랍)으로 다시 본다. 경보함 여닫기는 FlowPage가 맡는다.
  */
-export function AlertToasts({ alerts, inbox = [], closed = false, onDetail, onReview, onClearAll, reviewLockedNote, notice }: {
+export function AlertToasts({ alerts, inbox = [], closed = false, inboxOpen = false, onOpenInbox, onDetail, onReview, onClearAll, reviewLockedNote, notice }: {
   alerts: readonly ToastAlert[]
   /** 이번 재생에서 들어온 경보 전체(확인한 것 포함) — 경보함에 보여 준다 */
   inbox?: readonly InboxAlert[]
   /** 24시 마감됐는지 — 머리 안내 문구가 바뀐다 */
   closed?: boolean
+  /** 경보함이 열려 있는지 */
+  inboxOpen?: boolean
+  /** 경보함 열기 — 누른 버튼을 넘겨 닫을 때 포커스를 돌려준다 */
+  onOpenInbox?: (opener: HTMLElement) => void
   onDetail: (id: string) => void
   onReview: (id: string) => void
   onClearAll: () => void
@@ -28,8 +32,6 @@ export function AlertToasts({ alerts, inbox = [], closed = false, onDetail, onRe
   notice?: string
 }) {
   const [shown, setShown] = useState<string[]>([])
-  const [inboxOpen, setInboxOpen] = useState(false)
-  const opener = useRef<HTMLButtonElement>(null)
   const announced = useRef(new Set<string>())
   const timers = useRef(new Map<string, number>())
 
@@ -60,12 +62,6 @@ export function AlertToasts({ alerts, inbox = [], closed = false, onDetail, onRe
     if (alerts.length === 0) announced.current.clear()
   }, [alerts.length])
 
-  function closeInbox() {
-    setInboxOpen(false)
-    // 닫으면 포커스를 경보함을 연 버튼으로 돌려준다
-    window.setTimeout(() => opener.current?.focus(), 0)
-  }
-
   if (alerts.length === 0 && inbox.length === 0) return null
   const byId = new Map(alerts.map((alert) => [alert.id, alert]))
   const cards = shown.map((id) => byId.get(id)).filter((alert): alert is ToastAlert => !!alert)
@@ -74,8 +70,8 @@ export function AlertToasts({ alerts, inbox = [], closed = false, onDetail, onRe
   return (
     <aside className={styles.stack} aria-label="새 검토 경보">
       <div className={styles.head} role="status">
-        <button ref={opener} type="button" className={styles.open} aria-haspopup="dialog" aria-expanded={inboxOpen}
-          aria-controls={inboxOpen ? 'alert-inbox' : undefined} onClick={() => setInboxOpen(true)}>
+        <button type="button" className={styles.open} aria-haspopup="dialog" aria-expanded={inboxOpen}
+          aria-controls={inboxOpen ? 'alert-inbox' : undefined} onClick={(event) => onOpenInbox?.(event.currentTarget)}>
           <strong>새 검토 경보 {alerts.length.toLocaleString('ko-KR')}건</strong>
           <small>경보함 열기{inbox.length ? ` · 이번 재생 ${inbox.length.toLocaleString('ko-KR')}건` : ''} ›</small>
         </button>
@@ -102,11 +98,6 @@ export function AlertToasts({ alerts, inbox = [], closed = false, onDetail, onRe
           </div>
         </article>
       ))}
-      {inboxOpen && (
-        <AlertInbox items={inbox} closed={closed} reviewLockedNote={reviewLockedNote} notice={notice}
-          onClose={closeInbox} onDetail={onDetail} onClearAll={onClearAll}
-          onReview={(id) => { setInboxOpen(false); onReview(id) }} />
-      )}
     </aside>
   )
 }
