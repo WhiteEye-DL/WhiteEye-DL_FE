@@ -192,6 +192,12 @@ export function useEvidence(item: UnifiedCase | null, source: FeedSource): Txn[]
   return loaded?.id === item.tx_id ? loaded.txns : []
 }
 
+/** 어느 은행에서 보이는 거래인지. 값을 못 읽었으면(undefined) 짐작하지 않고 null을 준다. */
+export function viewLabel(viewBank: string | null | undefined): string | null {
+  if (viewBank === undefined) return null
+  return viewBank === null ? '전체 시야' : `${viewBank} 은행 시야`
+}
+
 /** BE 목록에서 온 거래는 서버가 계산한 거래 사실 요약(CaseFacts)을 읽는다. */
 export function useCaseFacts(txId: string | null): { facts: CaseFacts | null; error: string | null } {
   const [result, setResult] = useState<{ id: string; facts: CaseFacts | null; error: string | null } | null>(null)
