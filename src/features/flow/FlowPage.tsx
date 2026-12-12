@@ -9,12 +9,12 @@ import { AnomalyAlert } from './AnomalyAlert'
 import { TransactionPreview } from './TransactionPreview'
 import { useAlertModalSetting } from './useAlertModalSetting'
 import { toReplayRow, toReviewView } from './replayRows'
-import type { useFlowReplay } from './useFlowReplay'
+import type { FlowControls } from './useLiveReplay'
 import styles from './FlowPage.module.css'
 
 export function FlowPage({ onOpenReview, controls }: {
   onOpenReview: (day: string, entryId: string | null) => void
-  controls: ReturnType<typeof useFlowReplay>
+  controls: FlowControls
 }) {
   const { day, minute, speed, closed, running, alerts, acknowledgeAlert, loadDay, restart, setSpeed, setPlaying } = controls
   const [previewId, setPreviewId] = useState<string | null>(null)
@@ -54,7 +54,7 @@ export function FlowPage({ onOpenReview, controls }: {
   const clock = hhmm(minute) + ':' + String(seconds).padStart(2, '0')
   const replay = {
     day: day.key, dayLabel: day.label, minute, speed, playing: running,
-    processed: processedUntil(minute), cases: day.cases, outOfListRules: day.outOfListRules,
+    processed: controls.processed ?? processedUntil(minute), cases: day.cases, outOfListRules: day.outOfListRules,
   }
   const nextAlert = alerts[0]
   const alertIds = useMemo(() => new Set(alerts.map((alert) => alert.id)), [alerts])
@@ -102,7 +102,8 @@ export function FlowPage({ onOpenReview, controls }: {
                   resetAlarms()
                   loadDay(event.target.value)
                 }}>
-                  {DAYS.map((entry) => <option key={entry.key} value={entry.key}>{entry.key}</option>)}
+                  {(controls.days?.length ? controls.days : DAYS.map((entry) => entry.key))
+                    .map((key) => <option key={key} value={key}>{key}</option>)}
                 </select>
               </dd>
             </div>
@@ -122,7 +123,9 @@ export function FlowPage({ onOpenReview, controls }: {
       <div className={styles.content}>
         <div className={styles.toolbar}>
           <span className={styles.queueNote}>
-            과거 거래 재생 시연 · {closed ? '상위 K(' + day.k + ') 확정' : '잠정 목록 · 24시 마감'}
+            과거 거래 재생 시연 · {controls.source === 'api' ? 'BE 재생' : '시연 데이터'} ·{' '}
+            {closed ? '상위 K(' + day.k + ') 확정' : controls.source === 'api' ? '잠정 목록(점수 상위 50건) · 24시 마감' : '잠정 목록 · 24시 마감'}
+            {controls.note && <b role="status"> · {controls.note}</b>}
           </span>
           <div className={styles.tools}>
             <div className={styles.speeds} role="radiogroup" aria-label="재생 속도">
