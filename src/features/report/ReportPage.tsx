@@ -245,7 +245,7 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
       return
     }
     if (!savedReview) {
-      setReportError('담당자 결정(opinion)이 없는 거래는 보고서 초안을 생성할 수 없습니다 (BE 409 규칙).')
+      setReportError('담당자 결정을 먼저 저장해야 보고서 초안을 만들 수 있어요.')
       return
     }
     if (!assistResponse.ai_assist || !filtered) {
@@ -412,7 +412,10 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
             activeDraft={activeDraft}
             latestDraft={latestDraft}
             viewingVersion={viewingVersion}
-            canCreate={!savingReport && (fromApi ? !liveReport.loading && !!savedReview : !!assistResponse.ai_assist)}
+            canCreate={!savingReport && !!savedReview && (fromApi ? !liveReport.loading : !!assistResponse.ai_assist)}
+            createHint={!savedReview
+              ? '왼쪽 「담당자 결정」을 저장하면 만들 수 있어요'
+              : !fromApi && !assistResponse.ai_assist ? '심사 의견 생성이 끝나면 만들 수 있어요' : undefined}
             saving={savingReport}
             error={reportError}
             success={reportSuccess}

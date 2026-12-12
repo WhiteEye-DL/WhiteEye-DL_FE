@@ -28,7 +28,7 @@
   margin: 0 0 12px;
 }
 
-.header h2 { color: var(--we-ink-soft); margin: 0; font-size: 15px; font-weight: 750; }
+.header h2 { color: var(--we-accent-ink); margin: 0; font-size: 15px; font-weight: 750; letter-spacing: .01em; }
 .header span, .header small { color: var(--we-sub); font-size: 13px; }
 .header span { margin-left: auto; }
 .actions { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

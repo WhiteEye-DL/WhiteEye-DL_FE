@@ -21,8 +21,8 @@
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .kpis { display: flex; flex-wrap: wrap; gap: 6px 24px; margin: 0; padding-left: 4px; }
 .kpis div { display: grid; line-height: 1.25; }
-.kpis dt { color: var(--we-sub); font-size: 13px; }
-.kpis dd { margin: 0; font-size: 18px; font-weight: 800; }
+.kpis dt { color: var(--we-accent-label); font-size: 13px; }
+.kpis dd { margin: 0; font-size: 18px; font-weight: 800; color: var(--we-accent-hi); }
 .kpis dd[data-tone='risk'] { color: var(--we-risk); text-shadow: 0 0 12px #ff5a4e55; }
 .kpis select {
   padding: 0 4px 0 0;

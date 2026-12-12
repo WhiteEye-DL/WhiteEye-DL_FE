@@ -6,6 +6,7 @@ import { ModelCard } from '../features/live/ModelCard'
 import { latest, seen, useReviewLog } from '../store/reviews'
 import { saveOpinion, useServerHistory, useServerReviews } from '../features/live/reviewSync'
 import { DecisionStamp } from '../ui/DecisionStamp'
+import { screenHref } from '../app/useHashRoute'
 import type { Criterion, Opinion, OutOfListRuleAlert, Review, UnifiedCase } from '../types'
 import './ReviewDesk.css'
 
@@ -351,14 +352,19 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
                 role="tab"
                 className={cx('serif', d.key === dayKey && 'on')}
                 aria-selected={d.key === dayKey}
-                onClick={() => setDayKey(d.key)}
+                onClick={() => {
+                  // 다른 화면에서 거래를 열고 들어온 주소(#/today/거래?day=)를 그대로 두면
+                  // 바꾼 날짜에서 그 거래를 찾다가 「목록에 없어요」가 뜨므로 주소도 그날 목록으로 바꾼다
+                  setDayKey(d.key)
+                  window.location.hash = screenHref('today', null, d.key)
+                }}
               >
                 {d.label}
               </button>
             ))}
           </div>
-          <p className="basis" title="D-F4: AI 후보/규칙 경보 분리 없이 위험 점수 내림차순 상위 K(500) 단일 통합 목록">
-            위험 점수 내림차순 상위 K({day.k}) 통합 목록 · 규칙은 배지로 병기
+          <p className="basis" title="AI 후보와 규칙 경보를 나누지 않고 위험 점수 순으로 상위 K건을 한 목록에 모았어요">
+            위험 점수 상위 {day.k}건 통합 목록 · 규칙 적중은 배지로 표시
           </p>
           <p className="feed" data-source={feed.source} role="status">
             {feed.status === 'loading'
@@ -464,7 +470,7 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
             <label>
               정렬
               <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
-                <option value="score">위험 점수(score)</option>
+                <option value="score">위험 점수</option>
                 <option value="time">거래 시각</option>
               </select>
             </label>
@@ -481,7 +487,7 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
             <span>순위</span>
             <span>시각</span>
             <span className="r">금액(달러)</span>
-            <span className="r">점수(score)</span>
+            <span className="r">점수</span>
             <span />
           </div>
 
@@ -514,7 +520,7 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
                     </span>
                     <span className="desc-wrap">
                       {c.rule_hits.length > 0 && (
-                        <span className="rule-badges" aria-label="rule_hits">
+                        <span className="rule-badges" aria-label="적중한 규칙">
                           {c.rule_hits.map((h) => (
                             <span key={h.rule_id} className="rule-badge" title={`${h.rule_id}: ${h.reason_text}`}>
                               {h.rule_id}
@@ -586,7 +592,7 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
       {/* 상세 */}
       <div className="detail">
         <p className="demo">
-          과거 거래 재생 시연. 모델 점수(score)는 검토 우선순위이며 확정 판정이 아닙니다. (D-D4: 규칙은 순위를 바꾸지 않음)
+          과거 거래 재생 시연. 위험 점수는 먼저 볼 순서일 뿐 확정 판정이 아니고, 규칙 적중은 순위를 바꾸지 않아요.
         </p>
 
         {txn && (selectedCase || selectedOutRule) ? (
@@ -638,7 +644,7 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
 
                 {selectedCase.rule_hits.length > 0 && (
                   <div className="rule-hit-box" role="note" aria-label="규칙 적중 내역">
-                    <span className="rh-label">rule_hits (조사 근거 · 순위 영향 없음)</span>
+                    <span className="rh-label">적중한 규칙 (조사 근거 · 순위에 영향 없음)</span>
                     <ul>
                       {selectedCase.rule_hits.map((h) => (
                         <li key={h.rule_id}>
@@ -687,11 +693,11 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
               <div className="out-rule-detail">
                 <p className="why">
                   <b>상위 K({day.k}) 목록 밖 규칙 경보</b>입니다 (일별 위험 순위 #{selectedOutRule.rank_in_day}, 점수{' '}
-                  {selectedOutRule.score.toFixed(2)} · <code>{outRuleKey(selectedOutRule)}</code>). 통합 우선순위 목록에
-                  포함되지 않아 보조 탭으로 분리되었으며, 아래에서 담당자 의견을 남길 수 있습니다.
+                  {selectedOutRule.score.toFixed(2)}). 위험 점수 상위 {day.k}건에 들지 않아 보조 탭에 따로 모았고,
+                  아래에서 담당자 의견을 남길 수 있어요.
                 </p>
                 <div className="rule-hit-box" role="note">
-                  <span className="rh-label">적중 규칙 (rule_hits)</span>
+                  <span className="rh-label">적중한 규칙</span>
                   <ul>
                     {selectedOutRule.rule_hits.map((h) => (
                       <li key={h.rule_id}>

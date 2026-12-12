@@ -20,7 +20,7 @@
 .table { width: 100%; border-collapse: collapse; font-size: 15px; }
 .table th, .table td { padding: 11px 10px; border-bottom: 1px solid var(--we-line-soft); text-align: right; font-weight: 500; white-space: nowrap; color: var(--we-ink-soft); }
 .table th:first-child { padding-left: 4px; text-align: left; }
-.table thead th { color: var(--we-sub); font-size: 13px; }
+.table thead th { color: var(--we-accent-label); font-size: 13px; }
 .table tbody th { color: var(--we-ink); font-weight: 700; }
 .table small { display: block; margin-top: 2px; color: var(--we-sub); font-size: 13px; font-weight: 500; text-wrap: nowrap; }
 .table .found { color: var(--we-accent-hi); font-size: 24px; font-weight: 750; line-height: 1.2; }
