@@ -6,15 +6,16 @@ const DAY_END = 1440
 const INITIAL_MINUTE = 9 * 60
 
 type Alert = { id: string; minute: number; amount: number; score: number; aiOnly: boolean }
-type Playback = { minute: number; alerts: Alert[] }
+/** alerts는 아직 확인 안 한 경보, alertLog는 이번 재생에서 들어온 경보 전체(경보함) */
+type Playback = { minute: number; alerts: Alert[]; alertLog: Alert[] }
 
 export function useFlowReplay() {
   const [dayKey, setDayKey] = useState(DAYS[0].key)
-  const [playback, setPlayback] = useState<Playback>({ minute: INITIAL_MINUTE, alerts: [] })
+  const [playback, setPlayback] = useState<Playback>({ minute: INITIAL_MINUTE, alerts: [], alertLog: [] })
   const [speed, setSpeed] = useState(10)
   const [playing, setPlaying] = useState(false)
   const day = DAYS.find((entry) => entry.key === dayKey) ?? DAYS[0]
-  const { minute, alerts } = playback
+  const { minute, alerts, alertLog } = playback
   const closed = minute >= DAY_END
   const running = playing && !closed
 
@@ -33,7 +34,8 @@ export function useFlowReplay() {
         const alerts = arrived.length
           ? [...previous.alerts, ...arrived].sort((a, b) => b.score - a.score || a.minute - b.minute)
           : previous.alerts
-        return { minute, alerts }
+        const alertLog = arrived.length ? [...previous.alertLog, ...arrived] : previous.alertLog
+        return { minute, alerts, alertLog }
       })
     }, TICK_MS)
     return () => window.clearInterval(timer)
@@ -41,7 +43,7 @@ export function useFlowReplay() {
 
   function restart(from: number) {
     setPlaying(false)
-    setPlayback({ minute: from, alerts: [] })
+    setPlayback({ minute: from, alerts: [], alertLog: [] })
   }
 
   function loadDay(key: string) {
@@ -56,5 +58,5 @@ export function useFlowReplay() {
     }))
   }
 
-  return { day, minute, speed, closed, running, alerts, acknowledgeAlert, loadDay, restart, setSpeed, setPlaying }
+  return { day, minute, speed, closed, running, alerts, alertLog, acknowledgeAlert, loadDay, restart, setSpeed, setPlaying }
 }

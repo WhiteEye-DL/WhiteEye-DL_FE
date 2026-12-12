@@ -7,6 +7,7 @@ import { Glass } from '../../ui/Glass'
 import { FlowOverview } from './FlowOverview'
 import { AnomalyAlert } from './AnomalyAlert'
 import { AlertToasts } from './AlertToasts'
+import type { InboxAlert } from './AlertInbox'
 import { TransactionPreview } from './TransactionPreview'
 import { useAlertModalSetting } from './useAlertModalSetting'
 import { toReplayRow, toReviewView } from './replayRows'
@@ -65,6 +66,13 @@ export function FlowPage({ onOpenReview, controls }: {
     processed: controls.processed ?? processedUntil(minute), cases: day.cases, outOfListRules: day.outOfListRules,
   }
   const alertIds = useMemo(() => new Set(alerts.map((alert) => alert.id)), [alerts])
+
+  // 경보함: 이번 재생에서 들어온 경보 전체(재생 훅이 들고 있어 화면을 옮겨도 남는다). 확인한 것은 alerts에서만 빠진다
+  const log = controls.alertLog ?? alerts
+  const inbox = useMemo<InboxAlert[]>(() => {
+    const rules = new Map(day.cases.map((entry) => [entry.id, entry.rule_hits.map(({ rule_id }) => rule_id).join(', ')]))
+    return log.map((alert) => ({ ...alert, ruleIds: rules.get(alert.id) ?? '', acknowledged: !alertIds.has(alert.id) }))
+  }, [log, day, alertIds])
   const visibleCases = day.cases.filter((entry) => entry.candidate.minute <= minute)
   const kpis = {
     queue: visibleCases.length,
@@ -92,6 +100,12 @@ export function FlowPage({ onOpenReview, controls }: {
   function resetAlarms() {
     setAlarmSeen(new Set())
     pausedFor.current = null
+  }
+
+  function restartFromZero() {
+    setMissedId(null)
+    resetAlarms()
+    restart(0)
   }
 
   const isListed = (id: string) => day.cases.some((entry) => entry.id === id && entry.candidate.minute <= minute)
@@ -143,9 +157,13 @@ export function FlowPage({ onOpenReview, controls }: {
         <div className={styles.actions}>
           <time className={styles.clock} aria-label={'재생 시각 ' + clock}>{clock}</time>
           <span className={styles.status} data-playing={running}>{closed ? '재생 완료' : running ? '재생 중' : '일시정지'}</span>
-          <button className={styles.play} disabled={closed} onClick={() => setPlaying((value) => !value)}>
-            {running ? '일시정지' : '재생'}
-          </button>
+          {closed ? (
+            <button className={styles.play} onClick={restartFromZero}>처음부터 다시</button>
+          ) : (
+            <button className={styles.play} onClick={() => setPlaying((value) => !value)}>
+              {running ? '일시정지' : '재생'}
+            </button>
+          )}
         </div>
       </header>
       <div className={styles.content}>
@@ -164,7 +182,7 @@ export function FlowPage({ onOpenReview, controls }: {
                 </button>
               ))}
             </div>
-            <button type="button" onClick={() => { setMissedId(null); resetAlarms(); restart(0) }}>처음부터</button>
+            <button type="button" onClick={restartFromZero}>처음부터</button>
             <button type="button" aria-pressed={alertModalOn} onClick={toggleAlertModal}
               aria-describedby="alert-modal-help">
               멈춤 경고 {alertModalOn ? '켬' : '끔'}
@@ -204,7 +222,7 @@ export function FlowPage({ onOpenReview, controls }: {
           )} />
       </div>
       {!alarm && (
-        <AlertToasts alerts={alerts} reviewLockedNote={reviewLocked ? lockedNote : undefined} notice={missedNote}
+        <AlertToasts alerts={alerts} inbox={inbox} closed={closed} reviewLockedNote={reviewLocked ? lockedNote : undefined} notice={missedNote}
           onDetail={(id) => { if (pick(id)) acknowledgeAlert(id) }}
           onReview={(id) => { acknowledgeAlert(id); openReview(id) }}
           onClearAll={() => acknowledgeAlert()} />

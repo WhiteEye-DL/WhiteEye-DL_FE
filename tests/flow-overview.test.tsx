@@ -71,8 +71,11 @@ describe('새 검토 경보', () => {
       expect(result.current.alerts.map((entry) => entry.id).sort()).toEqual(expected)
       act(() => result.current.acknowledgeAlert(expected[0]))
       expect(result.current.alerts.map((entry) => entry.id)).not.toContain(expected[0])
+      // 경보함 기록(alertLog)은 확인해도 남고, 처음부터 다시 틀면 비운다
+      expect(result.current.alertLog.map((entry) => entry.id).sort()).toEqual(expected)
       act(() => result.current.restart(firstMinute))
       expect(result.current.alerts).toEqual([])
+      expect(result.current.alertLog).toEqual([])
       act(() => result.current.setPlaying(true))
       act(() => { vi.advanceTimersByTime(100) })
       expect(result.current.alerts.some((entry) => expected.includes(entry.id))).toBe(false)
