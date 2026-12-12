@@ -172,6 +172,7 @@ export interface ResearchRun {
   bank_id: string
   scenario: ResearchScenario
   model_id: string
+  data_version?: string
   training_scope: string
   evaluation_scope: string
   candidate_count: number | null
