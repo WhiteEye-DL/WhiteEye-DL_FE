@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import {
   EXAMPLE_CASE_FACTS_TX100,
@@ -16,7 +16,9 @@ import { findCaseIn, useCaseFacts, useFeed } from '../live/dayFeed'
 import { createInitialDraft, saveNextReportVersion, useReportHistory } from '../../store/reports'
 import { useReviewLog } from '../../store/reviews'
 import { saveOpinion, useServerReviews } from '../live/reviewSync'
-import { toAssistView, toReportDraft, useLiveAssist, useLiveReport, type LiveReportDraft } from '../live/liveReport'
+import {
+  ReportConflictError, assistSourceLabel, toAssistView, toReportDraft, useLiveAssist, useLiveReport, type LiveReportDraft,
+} from '../live/liveReport'
 import type { Opinion, ReportDraft, ReportVersionStatus, ReviewAssistResponse } from '../../types'
 import { AssistPanel } from './AssistPanel'
 import { CaseFactsPanel } from './CaseFactsPanel'
@@ -109,7 +111,8 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
   const [reasonInput, setReasonInput] = useState<string>(savedReview?.reason ?? '')
   // 작성자는 BE에 by로 저장되므로 팀원 이름을 미리 넣지 않는다(비우면 '담당자')
   const [opinionAuthorName, setOpinionAuthorName] = useState<string>('')
-  const [reviewerName, setReviewerName] = useState<string>('이성진 (검토자)')
+  // 검토자 · 수정자도 미리 채우지 않는다(검토하지 않은 사람이 검토 완료자로 남지 않게)
+  const [reviewerName, setReviewerName] = useState<string>('')
   const [opinionSavedMsg, setOpinionSavedMsg] = useState<string | null>(null)
   const [savingOpinion, setSavingOpinion] = useState(false)
 
@@ -158,7 +161,11 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
   const [viewingVersion, setViewingVersion] = useState<number | null>(null)
   const [narrativeEdit, setNarrativeEdit] = useState('')
   const [reviewerNoteEdit, setReviewerNoteEdit] = useState('')
-  const [nextStatus, setNextStatus] = useState<Exclude<ReportVersionStatus, 'draft'>>('reviewed')
+  const [nextStatus, setNextStatus] = useState<Exclude<ReportVersionStatus, 'draft'>>('revised')
+  // 저장 · 생성 단추 두 번 눌림 방지
+  const [savingReport, setSavingReport] = useState(false)
+  // 409로 최신 버전을 다시 읽을 때는 쓰던 서술 · 메모를 덮지 않는다
+  const keepEdits = useRef(false)
   const reviewPreservesNarrative = nextStatus === 'reviewed'
   const editedNarrativeNeedsRevision = reviewPreservesNarrative && latestDraft !== null &&
     narrativeEdit.trim() !== editableNarrative(latestDraft).trim()
@@ -203,6 +210,10 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
   }, [caseFacts.case_id])
 
   useEffect(() => {
+    if (keepEdits.current) {
+      keepEdits.current = false
+      return
+    }
     if (latestDraft) {
       setNarrativeEdit(editableNarrative(latestDraft))
       setReviewerNoteEdit(latestDraft.sections['6_analysis_notes'].reviewer_note ?? '')
@@ -213,15 +224,19 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
   }, [latestDraft?.report_id, latestDraft?.version, previewDraft?.sections['5_suspicion_basis'].narrative])
 
   async function handleCreateV1() {
+    if (savingReport) return
     setReportError(null)
     setReportSuccess(null)
     if (fromApi) {
+      setSavingReport(true)
       try {
         const created = await liveReport.create()
         setViewingVersion(created.version)
         setReportSuccess(`보고서 초안 v${created.version}을 BE에 만들었습니다 (작성: ${created.author}).`)
       } catch (error) {
         setReportError(`보고서를 만들지 못했어요: ${error instanceof Error ? error.message : '알 수 없는 오류'}`)
+      } finally {
+        setSavingReport(false)
       }
       return
     }
@@ -251,6 +266,7 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
 
   async function handleSaveNextVersion(e: FormEvent) {
     e.preventDefault()
+    if (savingReport) return
     setReportError(null)
     setReportSuccess(null)
     if (!latestDraft) return
@@ -270,6 +286,7 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
         setReportError('서술이나 메모를 고쳤으면 고친 이유를 적어 주세요.')
         return
       }
+      setSavingReport(true)
       try {
         const saved = await liveReport.save({
           // 검토 완료는 내용을 바꾸지 않으므로 작성자는 그대로 두고 검토자만 붙인다
@@ -288,7 +305,14 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
             : `보고서 v${saved.version} (편집자: ${saved.author}) 수정본을 BE에 저장했습니다.`,
         )
       } catch (error) {
-        setReportError(`BE에 저장하지 못했어요: ${error instanceof Error ? error.message : '알 수 없는 오류'}`)
+        if (error instanceof ReportConflictError) {
+          keepEdits.current = true
+          setReportError(error.message)
+        } else {
+          setReportError(`BE에 저장하지 못했어요: ${error instanceof Error ? error.message : '알 수 없는 오류'}`)
+        }
+      } finally {
+        setSavingReport(false)
       }
       return
     }
@@ -361,7 +385,8 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
           <CaseFactsPanel facts={caseFacts} source={live.facts ? 'api' : fromApi ? (live.error ? 'error' : 'loading') : 'sample'} />
           <AssistPanel response={assistResponse} filtered={filtered} showErrorDetails={showErrorDetails}
             onToggleErrors={() => setShowErrorDetails((v) => !v)}
-            onRetry={() => (fromApi ? void liveAssist.retry() : setScenario('ready'))} />
+            onRetry={() => (fromApi ? void liveAssist.retry() : setScenario('ready'))}
+            sourceLabel={fromApi ? assistSourceLabel(liveAssist.be?.mode) : null} />
           <DecisionPanel
             recommendation={assistResponse.ai_assist?.ai_recommendation ?? null}
             savedReview={savedReview}
@@ -382,7 +407,8 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
             activeDraft={activeDraft}
             latestDraft={latestDraft}
             viewingVersion={viewingVersion}
-            canCreate={fromApi ? !liveReport.loading && !!savedReview : !!assistResponse.ai_assist}
+            canCreate={!savingReport && (fromApi ? !liveReport.loading && !!savedReview : !!assistResponse.ai_assist)}
+            saving={savingReport}
             error={reportError}
             success={reportSuccess}
             reviewerName={reviewerName}
