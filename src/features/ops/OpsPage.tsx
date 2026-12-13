@@ -7,6 +7,7 @@ import { AlertResponse, LastIncident } from './IncidentResponse'
 import { PipelineBand } from './PipelineBand'
 import { useLiveOps } from '../live/liveOps'
 import { FRESHNESS_TARGET_SECONDS, REVIEW_TARGET_SECONDS } from './opsSource'
+import { throughputAxisMax } from './throughputAxis'
 import styles from './OpsPage.module.css'
 
 const known = (values: (number | null)[]) => values.filter((value) => value !== null)
@@ -52,6 +53,8 @@ export function OpsPage() {
   const reconcileCount = reconcileKnown === 0 && reconcileValues.includes(null) ? null : reconcileKnown
   const limit = Math.max(1, ...snapshot.delayBuckets.map((bucket) => bucket.count))
   const tps = snapshot.throughput.at(-1) ?? null
+  // 빠른 재생에서는 초당 수천 건이 나와 600 고정 눈금을 넘어 선이 칸 밖으로 그려졌다 → 최고값에 맞춰 눈금을 올린다
+  const tpsAxisMax = throughputAxisMax(snapshot.throughput)
   const reviews = useReviewLog()
   const savedOpinions = Object.values(reviews).reduce((total, history) => total + history.length, 0)
 
@@ -107,8 +110,8 @@ export function OpsPage() {
         <div className={styles.charts}>
           <Glass title="초당 거래 수" detail={tps === null ? '—' : Math.round(tps).toLocaleString() + '건/초'} source="whiteeye_txn_published_total">
             <div className={styles.throughput} role="img" aria-label={'최근 3분 초당 거래 수, 최신 ' + (tps === null ? '값 없음' : tps + '건')}>
-              <div className={styles.axis}><span>600</span><span>300</span><span>0</span></div>
-              <div className={styles.plot}><Sparkline values={snapshot.throughput} max={600} /></div>
+              <div className={styles.axis}><span>{tpsAxisMax.toLocaleString()}</span><span>{(tpsAxisMax / 2).toLocaleString()}</span><span>0</span></div>
+              <div className={styles.plot}><Sparkline values={snapshot.throughput} max={tpsAxisMax} /></div>
               <div className={styles.legend}><span>3분 전</span><span>지금</span></div>
             </div>
           </Glass>
