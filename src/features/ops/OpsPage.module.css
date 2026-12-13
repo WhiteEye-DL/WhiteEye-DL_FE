@@ -126,7 +126,7 @@
 
 .axis { display: flex; flex-direction: column; justify-content: space-between; }
 .axis, .legend, .bin { color: var(--we-sub); font-size: 14px; }
-.plot { border-bottom: 1px solid var(--we-line); background: repeating-linear-gradient(to bottom, var(--we-line-soft) 0 1px, transparent 1px 50%); }
+.plot { overflow: hidden; border-bottom: 1px solid var(--we-line); background: repeating-linear-gradient(to bottom, var(--we-line-soft) 0 1px, transparent 1px 50%); }
 .plot .spark { height: 100%; }
 .plot polyline { filter: drop-shadow(0 0 5px #3fb8dc80); }
 .legend { grid-column: 2; display: flex; justify-content: space-between; padding-top: 4px; }

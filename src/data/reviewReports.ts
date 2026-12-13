@@ -655,7 +655,8 @@ export function buildReportDraftV1(params: {
           (r) =>
             `TX${r.tx.tx_id} (${r.tx.timestamp.slice(11, 16)}) ${r.tx.sender}→${r.tx.receiver} ${r.tx.amount_usd.toLocaleString('en-US')} USD · ${r.relation}${r.after_target ? ' [사후 거래 · 기준 근거 제외]' : ''}`,
         ),
-        missing_info: [...facts.unknowns, ...filtered.visibleMissingInfo],
+        // 거래 사실의 unknowns와 분석 의견의 missing_info는 같은 문장을 함께 갖는 일이 많아 한 번씩만 둔다
+        missing_info: [...new Set([...facts.unknowns, ...filtered.visibleMissingInfo])],
         additional_checks: filtered.visibleAdditionalChecks,
       },
     },
