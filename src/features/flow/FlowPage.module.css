@@ -88,10 +88,10 @@
 .content {
   display: grid;
   align-content: start;
-  gap: 16px;
+  gap: 20px;
   min-height: 0;
   overflow: auto;
-  padding: 16px 24px 16px;
+  padding: 20px 32px 24px;
 }
 
 .toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 14px; }
@@ -103,7 +103,7 @@
 .feedTable { max-height: max(260px, calc(100dvh - 350px)); overflow: hidden; mask-image: linear-gradient(to bottom, #000 82%, transparent); }
 .feedRules { display: block; color: var(--we-sub); font-size: 13px; }
 .recent { width: 100%; border-collapse: collapse; text-align: left; font-size: 15px; }
-.recent :is(th, td) { padding: 7px 8px; border-bottom: 1px solid var(--we-line-soft); }
+.recent :is(th, td) { padding: 10px 10px; border-bottom: 1px solid var(--we-line-soft); }
 .recent th, .recent td:first-child { color: var(--we-sub); font-size: 14px; }
 .recent :is(th, td):last-child { text-align: right; white-space: nowrap; }
 .detailCell { overflow-wrap: anywhere; }
