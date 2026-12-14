@@ -190,10 +190,11 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
       setMissingFocus(null)
       return
     }
-    // 목록 밖 경보가 오기 전에 그 탭을 눌렀으면, 도착했을 때 그 탭에 남아 첫 경보를 고른다
-    if (refreshed && tab === 'out_of_list' && !selectedId && !dropped && !focusCase) {
+    // 목록 밖 경보가 오기 전에 그 탭을 눌렀으면, 도착했을 때 그 탭에 남아 첫 경보를 고른다.
+    // 다른 화면에서 열어 달라고 한 거래가 그 경보 안에 있으면 그 거래를 고른다
+    if (refreshed && tab === 'out_of_list' && !selectedId && !dropped) {
       setMissingFocus(null)
-      setSelectedId(d.outOfListRules[0]?.id ?? null)
+      setSelectedId((d.outOfListRules.find((r) => r.id === focusCase) ?? d.outOfListRules[0])?.id ?? null)
       return
     }
     // 보던 거래가 사라졌으면 1위 거래를 대신 고르지 않는다(쓰던 의견이 다른 거래에 저장되지 않게)

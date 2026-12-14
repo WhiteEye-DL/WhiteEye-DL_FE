@@ -117,7 +117,7 @@ export function ComparePage() {
             <ul className={styles.gaps}>
               <li>받은 계좌가 {onward.length ? `${Math.round((lastOnward!.minute - target.minute) / 6) / 10}시간 안에 ${onwardTo.length}개 계좌로 ${onward.length}번 다시 보냈어요` : '다시 보낸 기록이 없어요'}</li>
               <li>받은 계좌로 다른 곳에서 들어온 돈 {CASE_TXNS.filter((t) => t.to === target.to && t.id !== target.id).length}건</li>
-              <li>규칙 ③ 연쇄 이동 · ⑤ 여러 곳에서 모임은 {bankName} 시야에서 「판단 불가」가 돼요</li>
+              <li>규칙 ⑤ 여러 곳에서 모임은 받은 계좌가 다른 은행이라 {bankName} 시야에서 「판단 불가」예요. 규칙 ③ 연쇄 이동은 「아님」이에요</li>
             </ul>
             {view === 'bank' && <p className={styles.note}>점선 · 물음표는 이 은행 기록에 없는 거래와 계좌예요. 「전체 참고」로 바꾸면 드러나요.</p>}
           </Glass>

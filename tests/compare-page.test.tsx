@@ -28,6 +28,13 @@ describe('같은 사례 비교(S2) 시안', () => {
     expect(within(table).getByText('1,279위')).toBeTruthy()
   })
 
+  it('070 시야의 판단 불가는 규칙 ⑤뿐이고 ③은 아님이다 (BE 계산값과 같게)', () => {
+    render(<ComparePage />)
+    const line = screen.getByText(/규칙 ⑤ 여러 곳에서 모임/)
+    expect(line.textContent).toMatch(/⑤[^③]*「판단 불가」/)
+    expect(line.textContent).toMatch(/③[^⑤]*「아님」/)
+  })
+
   it('070은 보내거나 받은 거래만 본다', () => {
     expect(visibleTo('70', { id: 'a', minute: 0, from: '70:X', to: '9:Y', usd: 1, format: 'ACH' })).toBe(true)
     expect(visibleTo('70', { id: 'b', minute: 0, from: '9:Y', to: '8:Z', usd: 1, format: 'ACH' })).toBe(false)
