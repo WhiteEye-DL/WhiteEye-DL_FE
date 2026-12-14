@@ -109,7 +109,7 @@ describe('기본: 재생을 멈추지 않는 알림 칸', () => {
     render(<FlowPage onOpenReview={vi.fn()} controls={controls({ alerts: [], day: { ...day, cases: [], outOfListRules: [entry] } })} />)
     const feed = overview.feed as React.ReactElement
     render(feed)
-    fireEvent.click(screen.getAllByRole('button', { name: `${entry.txn.from} →\u00a0${entry.txn.to}` })[0])
+    fireEvent.click(screen.getAllByRole('button', { name: `${entry.txn.from} → ${entry.txn.to}` })[0])
     expect(screen.getByRole('status').textContent).toContain('지금은 잠정 상위 50건 밖이에요')
   })
 

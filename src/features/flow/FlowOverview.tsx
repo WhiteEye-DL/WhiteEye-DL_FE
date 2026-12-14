@@ -69,7 +69,7 @@ export function FlowOverview({ replay, reviewed = noReviews, alertIds = noReview
                       <i style={{ width: share(visibleCases.length - aiOnly.length, visibleCases.length) }} />
                       <i data-tone="risk" style={{ width: share(aiOnly.length, visibleCases.length) }} />
                     </span>
-                    <small><span>규칙도 걸린 거래 {fmt(visibleCases.length - aiOnly.length)}</span><b>AI만 찾은 거래 {fmt(aiOnly.length)}</b></small>
+                    <small><span>규칙도 걸린 거래 {fmt(visibleCases.length - aiOnly.length)}</span><b>모의 규칙 미적중 {fmt(aiOnly.length)}</b></small>
                   </div>
                   <div className={styles.step}>
                     <dt>검토 끝</dt><dd>{fmt(visibleCases.length - waiting.length)}<span> / {fmt(visibleCases.length)}</span></dd>
@@ -93,7 +93,7 @@ export function FlowOverview({ replay, reviewed = noReviews, alertIds = noReview
                     {hhmm(entry.candidate.minute)}
                     {entry.rule_hits.length ? entry.rule_hits.map((rule) => (
                       <span key={rule.rule_id} title={rule.reason_text} className={styles.ruleBadge}>{rule.rule_id}</span>
-                    )) : <span className={styles.aiBadge}>AI만</span>}
+                    )) : <span className={styles.aiBadge}>규칙 미적중</span>}
                   </span>
                   <span className={styles.meter}><i style={{ width: Math.min(100, Math.max(0, ((entry.score ?? low) - low) / (high - low || 1) * 100)) + '%' }} /></span>
                 </button>

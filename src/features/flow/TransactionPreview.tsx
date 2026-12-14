@@ -71,7 +71,7 @@ export function TransactionPreview({ entry, onClose, onOpenReview, reviewLockedN
             <h3>모의 규칙</h3>
             {entry.rule_hits.length ? (
               <ul>{entry.rule_hits.map((rule) => <li key={rule.rule_id}><strong>{rule.rule_id}</strong> {rule.reason_text}</li>)}</ul>
-            ) : <p><span className={styles.red}>규칙에는 안 걸리고 AI만 찾은 거래</span>예요.</p>}
+            ) : <p><span className={styles.red}>모델 목록에 올랐지만 모의 규칙에는 걸리지 않은 거래</span>예요.</p>}
           </div>
           <div className={styles.criteria}>
             <h3>심사 기준</h3>

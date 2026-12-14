@@ -11,7 +11,7 @@ type Sort = 'latest' | 'score'
 
 const FILTERS: { value: Filter; label: string }[] = [
   { value: 'all', label: '전체' },
-  { value: 'ai', label: 'AI만 찾은 거래' },
+  { value: 'ai', label: '모의 규칙 미적중' },
   { value: 'rule', label: '규칙 적중' },
 ]
 const CLOSE_MS = 220
@@ -117,9 +117,9 @@ export function AlertInbox({ items, onClose, onDetail, onReview, onClearAll, rev
             {rows.map((item, index) => (
               <li key={item.id} style={{ '--i': Math.min(index, 12) } as React.CSSProperties} className={styles.row} data-tone={item.aiOnly ? 'risk' : 'accent'}
                 data-acknowledged={item.acknowledged}
-                aria-label={`${hhmm(item.minute)} ${item.aiOnly ? 'AI만 찾은 거래' : '규칙 적중'} ${usd(item.amount)}${item.acknowledged ? ' 확인함' : ''}`}>
+                aria-label={`${hhmm(item.minute)} ${item.aiOnly ? '모의 규칙 미적중' : '규칙 적중'} ${usd(item.amount)}${item.acknowledged ? ' 확인함' : ''}`}>
                 <div className={styles.kind}>
-                  <b>{item.aiOnly ? 'AI만 찾은 거래' : '규칙 적중'}</b>
+                  <b>{item.aiOnly ? '모의 규칙 미적중' : '규칙 적중'}</b>
                   {item.acknowledged && <span className={styles.ack}>확인함</span>}
                 </div>
                 <dl className={styles.facts}>

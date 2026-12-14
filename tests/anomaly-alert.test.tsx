@@ -15,7 +15,7 @@ describe('이상거래 경고 창', () => {
     const onDetail = vi.fn()
     const onContinue = vi.fn()
     render(<AnomalyAlert entry={entry} others={2} onDetail={onDetail} onReview={vi.fn()} onContinue={onContinue} onDismiss={vi.fn()} />)
-    const dialog = screen.getByRole('alertdialog', { name: 'AI만 찾은 이상거래' })
+    const dialog = screen.getByRole('alertdialog', { name: '모의 규칙에 안 걸린 검토 대상' })
     expect(dialog.textContent).toContain(usd(entry.candidate.usd))
     expect(dialog.textContent).toContain('2건 더')
     fireEvent.click(screen.getByRole('button', { name: '거래 상세 보기' }))

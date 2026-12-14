@@ -78,7 +78,7 @@ export function AlertToasts({ alerts, inbox = [], closed = false, inboxOpen = fa
           <strong>새 검토 경보 {alerts.length.toLocaleString('ko-KR')}건</strong>
           <small>경보함 열기{inbox.length ? ` · 이번 재생 ${inbox.length.toLocaleString('ko-KR')}건` : ''} ›</small>
         </button>
-        {aiCount > 0 && <span data-tone="risk">AI만 찾은 거래 {aiCount.toLocaleString('ko-KR')}건</span>}
+        {aiCount > 0 && <span data-tone="risk">모의 규칙 미적중 {aiCount.toLocaleString('ko-KR')}건</span>}
         <span>{closed ? '마감됐어요 · 오늘 검토에서 확정 목록을 볼 수 있어요' : '재생은 계속돼요 · 검토 목록은 24시 마감 때 확정돼요'}</span>
         {notice && !inboxOpen && <span className={styles.notice}>{notice}</span>}
         {alerts.length > 0 && (
@@ -87,10 +87,10 @@ export function AlertToasts({ alerts, inbox = [], closed = false, inboxOpen = fa
       </div>
       {cards.map((alert) => (
         <article key={alert.id} className={styles.card} data-tone={alert.aiOnly ? 'risk' : 'accent'}
-          aria-label={`${hhmm(alert.minute)} ${alert.aiOnly ? 'AI만 찾은 거래' : '모의 규칙 적중'} ${usd(alert.amount)}`}>
+          aria-label={`${hhmm(alert.minute)} ${alert.aiOnly ? '모의 규칙 미적중' : '모의 규칙 적중'} ${usd(alert.amount)}`}>
           <span className={styles.bar} aria-hidden="true" style={{ animationDuration: `${SHOW_MS}ms` }} />
           <p className={styles.line}>
-            <b>{alert.aiOnly ? 'AI만 찾은 거래' : '모의 규칙 적중'}</b>
+            <b>{alert.aiOnly ? '모의 규칙 미적중' : '모의 규칙 적중'}</b>
             <span>{hhmm(alert.minute)} · {usd(alert.amount)} · 점수 {alert.score.toFixed(2)}</span>
           </p>
           <div className={styles.actions}>

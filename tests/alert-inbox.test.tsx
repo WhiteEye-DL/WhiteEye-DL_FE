@@ -55,9 +55,9 @@ describe('경보함', () => {
   it('종류로 거르고 위험 점수 순으로 정렬한다', () => {
     render(<FlowPage onOpenReview={vi.fn()} controls={controls({})} />)
     openInbox()
-    fireEvent.click(within(drawer()).getByRole('radio', { name: /AI만 찾은 거래/ }))
+    fireEvent.click(within(drawer()).getByRole('radio', { name: /모의 규칙 미적중/ }))
     expect(rows()).toHaveLength(1)
-    expect(rows()[0].textContent).toContain('AI만 찾은 거래')
+    expect(rows()[0].textContent).toContain('모의 규칙 미적중')
     fireEvent.click(within(drawer()).getByRole('radio', { name: /규칙 적중/ }))
     expect(rows()).toHaveLength(1)
     expect(rows()[0].textContent).toContain('규칙 적중')
@@ -71,7 +71,7 @@ describe('경보함', () => {
     const acknowledgeAlert = vi.fn()
     render(<FlowPage onOpenReview={vi.fn()} controls={controls({ acknowledgeAlert })} />)
     openInbox()
-    const row = rows().find((item) => item.textContent?.includes('AI만 찾은 거래'))!
+    const row = rows().find((item) => item.textContent?.includes('모의 규칙 미적중'))!
     fireEvent.click(within(row).getByRole('button', { name: '거래 상세' }))
     expect(acknowledgeAlert).toHaveBeenCalledWith(aiCase.id)
     expect(screen.getAllByRole('dialog').some((dialog) => dialog.tagName === 'DIALOG')).toBe(true)
@@ -95,7 +95,7 @@ describe('경보함', () => {
     const { rerender } = render(<FlowPage onOpenReview={vi.fn()} controls={controls({ alerts: [toAlert(ruleCase)], acknowledgeAlert })} />)
     openInbox()
     expect(rows()).toHaveLength(2)
-    const acked = rows().find((row) => row.textContent?.includes('AI만 찾은 거래'))!
+    const acked = rows().find((row) => row.textContent?.includes('모의 규칙 미적중'))!
     expect(acked.dataset.acknowledged).toBe('true')
     expect(acked.textContent).toContain('확인함')
     // 모두 확인 = 기존 onClearAll(acknowledgeAlert())
