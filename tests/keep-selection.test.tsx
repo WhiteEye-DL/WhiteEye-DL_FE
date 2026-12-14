@@ -114,6 +114,20 @@ describe('오늘 검토: 보던 거래가 사라지면 1위 거래로 넘어가�
     expect(reason()?.value).toBe('목록 밖 사유')
   })
 
+  it('목록 밖 경보가 오기 전에 그 탭을 눌러도, 도착하면 그 탭에 남아 첫 경보를 고른다', async () => {
+    render(<ReviewDesk dayKey="2022-09-08" focusCase={null} onOpenReportReview={() => {}} />)
+    await waitFor(() => expect(document.querySelector('[data-id="203"]')).toBeTruthy())
+    const outTab = () => screen.getByRole('tab', { name: /목록 밖 규칙 경보/ })
+    fireEvent.click(outTab())
+    expect(selected()).toBeNull()
+
+    await act(async () => sendOutside())
+    await settle()
+
+    expect(outTab().getAttribute('aria-selected')).toBe('true')
+    expect(selected()?.getAttribute('data-id')).toBe('901')
+  })
+
   it('보던 날이 다른 날로 바뀌면 선택을 비우고, 쓰던 사유를 안내에 남긴다', async () => {
     render(<ReviewDesk dayKey="2022-09-08" focusCase={null} onOpenReportReview={() => {}} />)
     await waitFor(() => expect(document.querySelector('[data-id="203"]')).toBeTruthy())
