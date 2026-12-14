@@ -29,11 +29,17 @@ export function ModelCard({ modelRunId }: { modelRunId: string }) {
   const card = state.kind === 'ready' ? state.card : undefined
   if (!card) {
     return (
-      <p className={styles.plain}>
-        모델 <span>{modelRunId}</span>
-        {state.kind === 'failed' && <small>모델 카드를 읽지 못했어요</small>}
-        {state.kind === 'ready' && <small>이 모델의 모델 카드가 없어요</small>}
-      </p>
+      <details className={styles.card}>
+        <summary>
+          모델 정보
+          {state.kind === 'loading' && <small> 읽는 중</small>}
+          {state.kind === 'failed' && <small> 모델 카드를 읽지 못했어요</small>}
+          {state.kind === 'ready' && <small> 이 모델의 모델 카드가 없어요</small>}
+        </summary>
+        <div className={styles.body}>
+          <dl><dt>모델 ID</dt><dd>{modelRunId}</dd></dl>
+        </div>
+      </details>
     )
   }
 
@@ -43,6 +49,7 @@ export function ModelCard({ modelRunId }: { modelRunId: string }) {
       <summary>
         모델 <b>{card.model}</b>
         <span className={styles.status}>{card.status ? STATUS_LABEL[card.status] : `상태 ${MISSING}`}</span>
+        <small className={styles.more}>상세 정보</small>
       </summary>
       <div className={styles.body}>
       <dl>

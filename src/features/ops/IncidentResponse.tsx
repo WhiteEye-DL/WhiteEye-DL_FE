@@ -14,7 +14,7 @@ function withCode(text: string): ReactNode[] {
 export function AlertResponse({ alerts }: { alerts: OpsSnapshot['alerts'] }) {
   const [open, setOpen] = useState<string | null>(() => alerts.find((alert) => alert.active)?.rule ?? null)
   return (
-    <Glass title="경보와 대응" detail="Alertmanager · runbook" source="alerts.yml · runbook.md">
+    <Glass title="경보와 대응" detail="Alertmanager · 대응 절차" source="경보 규칙 · 대응 절차 문서" sourceName="alerts.yml · runbook.md">
       <ul className={styles.alerts}>
         {alerts.length === 0 && <li className={styles.alert}><p className={styles.empty}>지금 울리는 경보가 없어요.</p></li>}
         {alerts.map((alert) => {
@@ -61,7 +61,7 @@ export function AlertResponse({ alerts }: { alerts: OpsSnapshot['alerts'] }) {
 /** 최근 장애 기록 — scorer 중단 · 복구 실험 회고 요약 */
 export function LastIncident() {
   return (
-    <Glass title="최근 장애 기록" detail={LAST_INCIDENT.date} source="postmortem_scorer.md">
+    <Glass title="최근 장애 기록" detail={LAST_INCIDENT.date} source="장애 회고 문서" sourceName="postmortem_scorer.md">
       <div className={styles.incident}>
         <p className={styles.incidentTitle}><strong>{LAST_INCIDENT.title}</strong><br /><small>{LAST_INCIDENT.condition}</small></p>
         <ol className={styles.timeline}>

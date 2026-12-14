@@ -662,8 +662,8 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
                 <span className="u">달러</span>
               </div>
               <div className="cell">
-                <span className="k">시각</span>
-                <span className="v serif">{hhmm(txn.minute)}</span>
+                <span className="k">날짜 · 시각</span>
+                <span className="v serif">{day.label} {hhmm(txn.minute)}</span>
               </div>
               <div className="cell">
                 <span className="k">보낸 계좌 → 받은 계좌</span>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { CRITERIA, hhmm, usd } from '../../data/sample'
-import { SCORE_HELP, formatLabel, ruleScopeNote } from '../../ui/plainText'
+import { SCORE_HELP, dayTime, formatLabel, ruleScopeNote } from '../../ui/plainText'
 import type { Criterion, UnifiedCase } from '../../types'
 import { FlowGraph3D } from './FlowGraph3D'
 import styles from './TransactionPreview.module.css'
@@ -63,7 +63,7 @@ export function TransactionPreview({ entry, onClose, onOpenReview, reviewLockedN
           <button type="button" className={styles.close} onClick={() => close()} aria-label="거래 상세 닫기" autoFocus>×</button>
           <h2 id="preview-title" className={styles.money}>{usd(candidate.usd)}</h2>
           <dl className={styles.facts}>
-            <div><dt>시각</dt><dd>{hhmm(candidate.minute)}</dd></div>
+            <div><dt>날짜 · 시각</dt><dd>{dayTime(entry.case_id, hhmm(candidate.minute))}</dd></div>
             <div><dt>보낸 계좌 → 받은 계좌</dt><dd>{candidate.from} → {candidate.to}</dd></div>
             <div><dt>순위 · 위험 점수</dt><dd title={SCORE_HELP}>{entry.rank_in_day}위 · {entry.score.toFixed(2)}</dd></div>
             <div><dt>방식</dt><dd>{formatLabel(candidate.format)}</dd></div>

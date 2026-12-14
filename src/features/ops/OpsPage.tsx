@@ -108,14 +108,14 @@ export function OpsPage() {
         <div className={styles.lower}>
           <AlertResponse alerts={snapshot.alerts} />
         <div className={styles.charts}>
-          <Glass title="초당 거래 수" detail={tps === null ? '—' : Math.round(tps).toLocaleString() + '건/초'} source="whiteeye_txn_published_total">
+          <Glass title="초당 거래 수" detail={tps === null ? '—' : Math.round(tps).toLocaleString() + '건/초'} source="Prometheus 지표" sourceName="whiteeye_txn_published_total">
             <div className={styles.throughput} role="img" aria-label={'최근 3분 초당 거래 수, 최신 ' + (tps === null ? '값 없음' : tps + '건')}>
               <div className={styles.axis}><span>{tpsAxisMax.toLocaleString()}</span><span>{(tpsAxisMax / 2).toLocaleString()}</span><span>0</span></div>
               <div className={styles.plot}><Sparkline values={snapshot.throughput} max={tpsAxisMax} /></div>
               <div className={styles.legend}><span>3분 전</span><span>지금</span></div>
             </div>
           </Glass>
-          <Glass title="처리 지연 분포" detail={'목표 ' + FRESHNESS_TARGET_SECONDS + '초 이내'} source="whiteeye_watermark_lag_hist_seconds">
+          <Glass title="처리 지연 분포" detail={'목표 ' + FRESHNESS_TARGET_SECONDS + '초 이내'} source="Prometheus 지표" sourceName="whiteeye_watermark_lag_hist_seconds">
             <ol className={styles.histogram} aria-label="처리 지연 구간별 틱 수">
               {snapshot.delayBuckets.map((bucket) => (
                 <li key={bucket.label} className={styles.bucket} title={bucket.count + '틱'} data-over={bucket.overTarget}>
