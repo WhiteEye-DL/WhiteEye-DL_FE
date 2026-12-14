@@ -102,14 +102,14 @@ export function Radar({ cases, alerts, reviewed, alertIds, minute, playing, onPi
               })}
             </div>
             <div className={styles.legend}>
-              <span data-kind="ai">AI만 찾은 거래</span><span data-kind="rule">규칙도 적중</span>
+              <span data-kind="ai">모델 목록 중 모의 규칙 미적중</span><span data-kind="rule">규칙도 적중</span>
               <span data-kind="done">검토 끝</span><span data-kind="outside">목록 밖 규칙 경보</span>
             </div>
             <p className={styles.readout}>
               {active ? [
                 hhmm(active.candidate.minute), usd(active.candidate.usd),
                 active.score === null ? '점수 없음' : '점수 ' + active.score.toFixed(2),
-                rules || 'AI만 찾은 거래',
+                rules || '모의 규칙 미적중',
                 reviewed.has(active.case_id) ? '검토 끝' : '',
               ].filter(Boolean).join(' · ') : <>각도는 거래 시각이에요.<br />가운데에 가까울수록 위험 점수가 높아요.</>}
             </p>

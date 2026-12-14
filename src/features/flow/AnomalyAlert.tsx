@@ -5,7 +5,7 @@ import type { UnifiedCase } from '../../types'
 import styles from './AnomalyAlert.module.css'
 
 /**
- * AI만 찾은 이상거래가 재생 중 들어오면 화면 가운데에 띄우는 경고 창.
+ * 모의 규칙에 안 걸린 검토 대상이 재생 중 들어오면 화면 가운데에 띄우는 경고 창.
  * 띄우는 동안 재생은 멈춰 있고, 담당자가 상세 보기 · 검토 · 계속 재생 중 하나를 고른다.
  */
 export function AnomalyAlert({ entry, others, onDetail, onReview, onContinue, onDismiss, reviewLockedNote }: {
@@ -39,8 +39,8 @@ export function AnomalyAlert({ entry, others, onDetail, onReview, onContinue, on
         <header className={styles.head}>
           <span className={styles.sign} aria-hidden="true">!</span>
           <div>
-            <p className={styles.kicker}>이상거래 탐지 · 재생을 멈췄어요</p>
-            <h2 id="anomaly-title">AI만 찾은 이상거래</h2>
+            <p className={styles.kicker}>검토 대상 알림 · 재생을 멈췄어요</p>
+            <h2 id="anomaly-title">모의 규칙에 안 걸린 검토 대상</h2>
           </div>
           <button type="button" className={styles.close} aria-label="경고 닫기" onClick={onDismiss}>×</button>
         </header>
@@ -57,7 +57,7 @@ export function AnomalyAlert({ entry, others, onDetail, onReview, onContinue, on
           <div><dt>방식</dt><dd>{formatLabel(candidate.format)}</dd></div>
         </dl>
         {entry.headline && <p className={styles.headline}>{entry.headline}</p>}
-        {others > 0 && <p className={styles.more}>같이 들어온 AI만 찾은 거래가 {others}건 더 있어요. 검토 대기열에서 볼 수 있어요.</p>}
+        {others > 0 && <p className={styles.more}>같이 들어온 모의 규칙 미적중 거래가 {others}건 더 있어요. 검토 대기열에서 볼 수 있어요.</p>}
         <div className={styles.actions}>
           <button type="button" className={styles.primary} onClick={onDetail} autoFocus>거래 상세 보기</button>
           <button type="button" onClick={onReview} disabled={!!reviewLockedNote}>오늘 검토에서 열기</button>

@@ -12,7 +12,14 @@ import { TransactionPreview } from './TransactionPreview'
 import { useAlertModalSetting } from './useAlertModalSetting'
 import { toReplayRow, toReviewView } from './replayRows'
 import type { FlowControls } from './useLiveReplay'
+import { shortAccounts } from '../../ui/plainText'
 import styles from './FlowPage.module.css'
+
+/** 좁은 표에서는 계좌 끝자리만 보인다. 전체 번호는 title · aria-label에 있다 */
+function shortPair(from: string, to: string) {
+  const labels = shortAccounts([from, to])
+  return `${labels.get(from)} → ${labels.get(to)}`
+}
 
 export function FlowPage({ onOpenReview, controls }: {
   onOpenReview: (day: string, entryId: string | null) => void
@@ -38,7 +45,8 @@ export function FlowPage({ onOpenReview, controls }: {
     id: entry.id,
     minute: entry.candidate.minute,
     amount: entry.candidate.usd,
-    accounts: `${entry.candidate.from} →\u00a0${entry.candidate.to}`,
+    accounts: `${entry.candidate.from} → ${entry.candidate.to}`,
+    short: shortPair(entry.candidate.from, entry.candidate.to),
     text: entry.criteria.map((id) => CRITERIA[id]).join(' · '),
     ruleIds: entry.rule_hits.map(({ rule_id }) => rule_id).join(', '),
   })), [day])
@@ -46,7 +54,8 @@ export function FlowPage({ onOpenReview, controls }: {
     id: entry.id,
     minute: entry.minute,
     amount: entry.txn.usd,
-    accounts: `${entry.txn.from} →\u00a0${entry.txn.to}`,
+    accounts: `${entry.txn.from} → ${entry.txn.to}`,
+    short: shortPair(entry.txn.from, entry.txn.to),
     text: entry.rule_hits.map(({ reason_text }) => reason_text).join(' · '),
     ruleIds: entry.rule_hits.map(({ rule_id }) => rule_id).join(', '),
   })), [day])
@@ -180,7 +189,7 @@ export function FlowPage({ onOpenReview, controls }: {
               </dd>
             </div>
             <div><dt>{closed ? '오늘 검토 목록' : '잠정 검토 목록'}</dt><dd>{kpis.queue.toLocaleString('ko-KR')}건</dd></div>
-            <div><dt>AI만 찾은 거래</dt><dd data-tone="risk">{kpis.aiOnly.toLocaleString('ko-KR')}건</dd></div>
+            <div><dt title="모델 목록 중 모의 규칙 미적중 — 정답을 찾은 건수가 아니에요">모의 규칙 미적중</dt><dd data-tone="risk">{kpis.aiOnly.toLocaleString('ko-KR')}건</dd></div>
             <div><dt>남은 검토</dt><dd>{kpis.waiting.toLocaleString('ko-KR')}건</dd></div>
           </dl>
         </div>
@@ -223,13 +232,13 @@ export function FlowPage({ onOpenReview, controls }: {
               aria-describedby="alert-modal-help">
               멈춤 경고 {alertModalOn ? '켬' : '끔'}
             </button>
-            <span id="alert-modal-help" className={styles.srOnly}>기본은 재생을 멈추지 않고 왼쪽 아래 알림 칸에 경보를 쌓아요. 켜 두면 AI만 찾은 이상거래가 들어올 때 화면 가운데에 경고 창을 띄우고 재생을 멈춰요</span>
+            <span id="alert-modal-help" className={styles.srOnly}>기본은 재생을 멈추지 않고 왼쪽 아래 알림 칸에 경보를 쌓아요. 켜 두면 모의 규칙에 안 걸린 검토 대상이 들어올 때 화면 가운데에 경고 창을 띄우고 재생을 멈춰요</span>
             {closed && <button className={styles.play} onClick={() => onOpenReview(day.key, null)}>오늘 검토 시작</button>}
           </div>
         </div>
         <FlowOverview replay={replay} reviewed={reviewed} alertIds={alertIds}
           onOpenCase={pick}
-          chart={<HourChart aiLabel="AI만 찾은 거래" title={live ? '시간대별 검토 목록에 오른 거래' : undefined}
+          chart={<HourChart aiLabel="모의 규칙 미적중" title={live ? '시간대별 검토 목록에 오른 거래' : undefined}
             ruleMinutes={hourly.rule} aiMinutes={hourly.ai} now={minute} />}
           feed={(
             <Glass title="최근 경보" detail="최근 24건 · 목록 밖 규칙 경보 포함"
@@ -244,8 +253,8 @@ export function FlowPage({ onOpenReview, controls }: {
                         <tr key={entry.id}>
                           <td>{hhmm(entry.minute)}</td>
                           <td className={styles.detailCell}>
-                            <button type="button" className={styles.caseLink} onClick={() => pick(entry.id)}>
-                              {entry.accounts}
+                            <button type="button" className={styles.caseLink} title={entry.accounts} aria-label={entry.accounts} onClick={() => pick(entry.id)}>
+                              {entry.short}
                             </button>
                             {(entry.ruleIds || entry.text) && <small className={styles.feedRules}>{[entry.ruleIds, entry.text].filter(Boolean).join(' · ')}</small>}
                           </td>
