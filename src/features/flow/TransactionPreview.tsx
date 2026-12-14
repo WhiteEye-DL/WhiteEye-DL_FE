@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { CRITERIA, hhmm, usd } from '../../data/sample'
-import { SCORE_HELP, formatLabel } from '../../ui/plainText'
+import { SCORE_HELP, formatLabel, ruleScopeNote } from '../../ui/plainText'
 import type { Criterion, UnifiedCase } from '../../types'
 import { FlowGraph3D } from './FlowGraph3D'
 import styles from './TransactionPreview.module.css'
@@ -9,12 +9,14 @@ const ALL_CRITERIA = [1, 2, 3, 4, 5] as const satisfies readonly Criterion[]
 const MARKS = ['①', '②', '③', '④', '⑤']
 
 /** 거래 상세 — 누르면 홀로그램처럼 3D로 펼쳐지는 창 */
-export function TransactionPreview({ entry, onClose, onOpenReview, reviewLockedNote }: {
+export function TransactionPreview({ entry, onClose, onOpenReview, reviewLockedNote, viewBank }: {
   entry: UnifiedCase
   onClose: () => void
   onOpenReview: () => void
   /** 값이 있으면 「오늘 검토에서 열기」를 끄고 이 안내를 보여 준다(BE 재생 마감 전) */
   reviewLockedNote?: string
+  /** 서빙 데이터의 은행 시야(예: 070). 전체 시야면 null */
+  viewBank?: string | null
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const [closing, setClosing] = useState(false)
@@ -71,7 +73,7 @@ export function TransactionPreview({ entry, onClose, onOpenReview, reviewLockedN
             <h3>모의 규칙</h3>
             {entry.rule_hits.length ? (
               <ul>{entry.rule_hits.map((rule) => <li key={rule.rule_id}><strong>{rule.rule_id}</strong> {rule.reason_text}</li>)}</ul>
-            ) : <p><span className={styles.red}>모델 목록에 올랐지만 모의 규칙에는 걸리지 않은 거래</span>예요.</p>}
+            ) : <p><span className={styles.red}>모델 목록에 올랐지만 모의 규칙에는 걸리지 않은 거래</span>예요.{ruleScopeNote(viewBank) && <> {ruleScopeNote(viewBank)}</>}</p>}
           </div>
           <div className={styles.criteria}>
             <h3>심사 기준</h3>

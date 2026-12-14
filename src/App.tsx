@@ -25,7 +25,8 @@ export default function App() {
     item.cases.some((entry) => entry.id === focusId || entry.case_id === focusId) ||
     item.outOfListRules.some((entry) => entry.id === focusId),
   )
-  const dayKey = requestedDay?.key || (caseDay && caseDay.key) || lastDay
+  // 주소의 날짜가 목록에서 빠져도(다음 날 마감) 다른 날로 바꿔 화면을 새로 만들지 않는다. 오늘 검토가 선택을 비우고 알린다
+  const dayKey = requestedDay?.key || day || (caseDay && caseDay.key) || lastDay
 
   function openReview(nextDay: string, nextEntryId: string | null) {
     setLastDay(nextDay)

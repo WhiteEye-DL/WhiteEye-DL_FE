@@ -94,8 +94,8 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
   const { facts: firstFacts } = useCaseFacts(feed.source === 'api' ? day.cases[0]?.tx_id ?? null : null)
   const view = viewLabel(firstFacts?.view_bank)
   useEffect(() => {
-    if (!days.some((d) => d.key === dayKey)) setDayKey(days[0].key)
-  }, [days, dayKey])
+    if (feed.status !== 'loading' && !days.some((d) => d.key === dayKey)) setDayKey(days[0].key)
+  }, [days, dayKey, feed.status])
 
   const totalTopK = day.cases.length
   const ruleHitInTopK = useMemo(() => day.cases.filter((c) => c.rule_hits.length > 0).length, [day])
@@ -164,6 +164,8 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
   const [selectedId, setSelectedId] = useState<string | null>(null)
   // 다른 화면에서 열어 달라고 한 거래가 이 목록에 없으면 첫 거래를 대신 고르지 않는다(엉뚱한 거래에 의견을 쓰지 않게)
   const [missingFocus, setMissingFocus] = useState<string | null>(null)
+  // 보던 거래가 목록에서 빠졌을 때(다음 날 마감 등) 남기는 안내와, 저장하지 못한 사유
+  const [dropped, setDropped] = useState<{ id: string; draft: string } | null>(null)
   const selectedCase = useMemo(
     () => (tab !== 'out_of_list' ? day.cases.find((c) => c.id === selectedId) ?? null : null),
     [day.cases, selectedId, tab],
@@ -174,17 +176,35 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
   )
 
   const openedFor = useRef<string | null>(null)
+  const listReady = useRef(false)
   useLayoutEffect(() => {
     const d = days.find((x) => x.key === dayKey) ?? days[0]
     // 목록만 새로 읽은 것이면(목록 밖 경보가 늦게 도착 등) 고른 거래와 쓰던 사유를 그대로 둔다
     const opening = `${dayKey}|${focusCase ?? ''}`
     const refreshed = openedFor.current === opening
     openedFor.current = opening
+    const wasReady = listReady.current
+    listReady.current = feed.status !== 'loading'
     const stillListed = (tab === 'out_of_list' ? d.outOfListRules : d.cases).some((entry) => entry.id === selectedId)
     if (refreshed && stillListed) {
       setMissingFocus(null)
       return
     }
+    // 보던 거래가 사라졌으면 1위 거래를 대신 고르지 않는다(쓰던 의견이 다른 거래에 저장되지 않게)
+    if (refreshed && wasReady && (selectedId || dropped)) {
+      if (selectedId) {
+        const saved = prevKey.current ? latest(prevKey.current)?.reason : undefined
+        setDropped({ id: selectedId, draft: reason.trim() === (saved ?? '') ? '' : reason.trim() })
+        setSelectedId(null)
+        setTab('unified')
+      }
+      setCriterion(null)
+      setMissingFocus(null)
+      // 날짜까지 사라졌으면 곧 첫 날로 옮긴다. 그때도 새로 연 것으로 보지 않는다
+      openedFor.current = `${d.key}|${focusCase ?? ''}`
+      return
+    }
+    setDropped(null)
     setCriterion(null)
     setMissingFocus(null)
     if (focusCase) {
@@ -236,6 +256,7 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
   const [opinion, setOpinion] = useState<Opinion | null>(null)
   const [reason, setReason] = useState('')
   const prevSel = useRef<string | null>(null)
+  const prevKey = useRef<string | null>(null)
   const listEl = useRef<HTMLDivElement>(null)
   // BE에 저장된 의견은 화면이 뜬 뒤에 도착하므로, 도착하면 입력 칸도 그 의견으로 다시 채운다
   const storedForActive = activeReviewKey ? reviews[activeReviewKey] : undefined
@@ -245,6 +266,8 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
     const old = prevSel.current
     if (old && old !== selectedCase?.id) seen.add(old)
     prevSel.current = selectedCase?.id ?? null
+    prevKey.current = activeReviewKey
+    if (activeReviewKey) setDropped(null)
     const saved = activeReviewKey ? latest(activeReviewKey) : undefined
     setOpinion(saved?.opinion ?? null)
     setReason(saved?.reason ?? '')
@@ -396,6 +419,12 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
                 : `예시 목록이에요. 실제 재생 거래가 아니에요. ${feed.note ?? '서버에 연결하지 않았어요.'}`}
           </p>
           {feed.source === 'api' && feed.status !== 'loading' && day.cases[0] && <ModelCard modelRunId={day.cases[0].model_run_id} />}
+          {dropped && (
+            <p className="feed" data-source="missing" role="alert">
+              보던 거래({dropped.id})가 목록에서 빠져 선택을 비웠어요. 볼 거래를 다시 골라 주세요.
+              {dropped.draft && <> 저장하지 않은 사유: 「{dropped.draft}」</>}
+            </p>
+          )}
           {missingFocus && feed.status !== 'loading' && (
             <p className="feed" data-source="missing" role="alert">
               요청한 거래({missingFocus})가 이 목록에 없어요. 재생 중인 날은 24시에 마감된 뒤 오늘 검토에서 볼 수 있어요.
@@ -780,7 +809,7 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
         )}
 
         {/* 판단: 화면 아래에 늘 고정 (통합 목록 + 목록 밖 규칙 경보 모두 의견 입력 가능) */}
-        {(selectedCase || selectedOutRule) && (
+        {feed.status !== 'loading' && (selectedCase || selectedOutRule) && (
           <form
             className="decide"
             onSubmit={(e) => {

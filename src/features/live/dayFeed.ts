@@ -144,7 +144,12 @@ export function refreshFeed() {
   started = true
   loadFeed().then(
     (feed) => {
-      publish(feed)
+      // 목록 밖 경보는 조금 뒤에 다시 온다. 그동안 비우면 보던 거래가 사라지므로 같은 날의 앞 목록을 둔다
+      const before = state.source === 'api' ? state.days : []
+      publish({ ...feed, days: feed.days.map((day) => {
+        const old = before.find((entry) => entry.key === day.key)
+        return old && !day.outOfListRules.length ? { ...day, outOfListRules: old.outOfListRules } : day
+      }) })
       if (feed.source === 'api') void loadRuleOutside(feed)
     },
     () => publish({ ...SAMPLE, note: '서버 응답을 읽지 못해 예시를 보여 줘요.' }),
@@ -199,6 +204,22 @@ export function useEvidence(item: UnifiedCase | null, source: FeedSource): Txn[]
 export function viewLabel(viewBank: string | null | undefined): string | null {
   if (viewBank === undefined) return null
   return viewBank === null ? '전체 시야' : `${viewBank} 은행 시야`
+}
+
+/** 서빙 데이터의 은행 시야. 서버마다 하나라 한 번 읽으면 다시 묻지 않는다. 아직 모르면 undefined. */
+export function useViewBank(txId: string | null): string | null | undefined {
+  const [viewBank, setViewBank] = useState<string | null | undefined>(undefined)
+  const ask = viewBank === undefined ? txId : null
+  useEffect(() => {
+    if (!ask) return
+    const controller = new AbortController()
+    getCaseFacts(ask, controller.signal).then(
+      (facts) => { if (!controller.signal.aborted) setViewBank(facts.view_bank ?? null) },
+      () => {}, // 못 읽으면 시야 설명만 빠진다. 목록이 바뀌면 다시 묻는다
+    )
+    return () => controller.abort()
+  }, [ask])
+  return viewBank
 }
 
 /** BE 목록에서 온 거래는 서버가 계산한 거래 사실 요약(CaseFacts)을 읽는다. */
