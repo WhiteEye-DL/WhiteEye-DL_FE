@@ -1,4 +1,4 @@
-/* 연구 결과 요약(S1) — 주인공은 모델별 「찾은 건수」 한 열 */
+/* 연구 결과 요약(S1) — 주인공은 모델별 「발견 건수」 한 열 */
 .page { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100%; min-height: 0; overflow: hidden; }
 .page > .grid:first-child { grid-row: 1 / -1; }
 

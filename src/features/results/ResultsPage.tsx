@@ -56,7 +56,7 @@ export function ResultsPage() {
               <table className={styles.table} aria-label="모델별 결과">
                 <thead>
                   <tr>
-                    <th scope="col">조건 · 모델</th><th scope="col">찾은 건수</th><th scope="col">재현율</th>
+                    <th scope="col">조건 · 모델</th><th scope="col">발견 건수</th><th scope="col">재현율</th>
                     <th scope="col">정밀도</th><th scope="col">AP</th><th scope="col">상태</th>
                   </tr>
                 </thead>
@@ -89,9 +89,9 @@ export function ResultsPage() {
           </Glass>
 
           {ks.length > 1 && (
-            <Glass title="조사량을 바꾸면 찾은 건수" detail={dayLabel(day)}>
+            <Glass title="조사량을 바꾸면 발견 건수" detail={dayLabel(day)}>
               <div className={styles.scroll}>
-                <table className={styles.table} aria-label="조사량별 찾은 건수">
+                <table className={styles.table} aria-label="조사량별 발견 건수">
                   <thead>
                     <tr><th scope="col">모델</th>{ks.map((item) => <th key={item} scope="col" data-on={item === k || undefined}>{num(item)}건</th>)}</tr>
                   </thead>
