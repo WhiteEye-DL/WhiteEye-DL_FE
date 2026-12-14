@@ -19,12 +19,14 @@ const queue = (day: string, base: number) => ({
 
 let closed: Record<string, number>
 let sendOutside: () => void
+let outsideIds: number[]
 let posted: { tx_id: string; reason: string }[]
 
 beforeEach(() => {
   Element.prototype.scrollIntoView = () => {}
   closed = { '2022-09-08': 200 }
   posted = []
+  outsideIds = [901]
   const outsideReady = new Promise<void>((resolve) => { sendOutside = resolve })
   vi.stubGlobal('fetch', vi.fn<typeof fetch>(async (input, init) => {
     const url = String(input)
@@ -35,7 +37,7 @@ beforeEach(() => {
     }
     if (day && url.includes('/rule-outside')) {
       await outsideReady
-      return Response.json({ ...queue(day, closed[day]), items: [{ ...rowsOf(day, 900)[0], rank: 700 }] })
+      return Response.json({ ...queue(day, closed[day]), items: rowsOf(day, 900).filter((r) => outsideIds.includes(Number(r.tx_id))).map((r) => ({ ...r, rank: 699 + r.rank! })) })
     }
     if (url.endsWith('/reviews') && init?.method === 'POST') {
       const body = JSON.parse(String(init.body))
@@ -126,6 +128,31 @@ describe('오늘 검토: 보던 거래가 사라지면 1위 거래로 넘어가�
 
     expect(outTab().getAttribute('aria-selected')).toBe('true')
     expect(selected()?.getAttribute('data-id')).toBe('901')
+  })
+
+  it('거래 흐름에서 특정 거래를 열어 들어온 뒤에도, 목록 밖 탭을 먼저 누르면 그 탭에 남는다', async () => {
+    render(<ReviewDesk dayKey="2022-09-08" focusCase="202" onOpenReportReview={() => {}} />)
+    await waitFor(() => expect(selected()?.getAttribute('data-id')).toBe('202'))
+    const outTab = () => screen.getByRole('tab', { name: /목록 밖 규칙 경보/ })
+    fireEvent.click(outTab())
+
+    await act(async () => sendOutside())
+    await settle()
+
+    expect(outTab().getAttribute('aria-selected')).toBe('true')
+    expect(selected()?.getAttribute('data-id')).toBe('901')
+  })
+
+  it('열어 달라고 한 거래가 늦게 온 목록 밖 경보면 첫 경보가 아니라 그 거래를 고른다', async () => {
+    outsideIds = [901, 902]
+    render(<ReviewDesk dayKey="2022-09-08" focusCase="902" onOpenReportReview={() => {}} />)
+    await waitFor(() => expect(document.querySelector('[data-id="203"]')).toBeTruthy())
+    fireEvent.click(screen.getByRole('tab', { name: /목록 밖 규칙 경보/ }))
+
+    await act(async () => sendOutside())
+    await settle()
+
+    expect(selected()?.getAttribute('data-id')).toBe('902')
   })
 
   it('보던 날이 다른 날로 바뀌면 선택을 비우고, 쓰던 사유를 안내에 남긴다', async () => {
