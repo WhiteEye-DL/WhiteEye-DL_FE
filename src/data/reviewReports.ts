@@ -1,5 +1,6 @@
 import lawCitationSources from './lawCitationSources.json'
-import { AI_RECOMMENDATIONS, CRITERIA, DAYS, OPINIONS } from './sample'
+import { criterionValues, unknownReason } from '../ui/plainText'
+import { AI_RECOMMENDATIONS, CRITERIA, DAYS, OPINIONS, usd } from './sample'
 import type {
   CaseFacts,
   Opinion,
@@ -609,7 +610,7 @@ export function buildReportDraftV1(params: {
         tx_time: facts.tx_time,
         as_of: facts.as_of,
         payment_format: facts.target.payment_format,
-        channel_note: `데이터 기준 시각(visible_until): ${facts.as_of.replace('T', ' ')}`,
+        channel_note: `데이터 기준 시각: ${facts.as_of.replace('T', ' ')}`,
       },
       '3_counterparty': {
         sender: facts.target.sender,
@@ -623,7 +624,7 @@ export function buildReportDraftV1(params: {
         amount_received: facts.target.amount_received,
         receiving_currency: facts.target.receiving_currency,
         amount_usd: facts.target.amount_usd,
-        aggregates_summary: `직전 24시간 송신 계좌 입금 합계 ${inSum.toLocaleString('en-US')} USD / 출금 합계 ${outSum.toLocaleString('en-US')} USD`,
+        aggregates_summary: `보낸 계좌의 직전 24시간 입금 합계 ${usd(inSum)} / 출금 합계 ${usd(outSum)}`,
       },
       '5_suspicion_basis': {
         criteria: facts.criteria.map((c) => ({
@@ -632,11 +633,9 @@ export function buildReportDraftV1(params: {
           met: c.met,
           summary:
             c.met === true
-              ? `해당 (${Object.entries(c.values)
-                  .map(([k, v]) => `${k}=${v}`)
-                  .join(', ')})`
+              ? `해당 (${criterionValues(c.values)})`
               : c.met === null
-                ? '판단 불가 (이력 부족)'
+                ? `판단 불가 (${unknownReason(c, facts.view_bank)})`
                 : '미해당',
         })),
         model_score: facts.score,
@@ -653,7 +652,7 @@ export function buildReportDraftV1(params: {
       '6_analysis_notes': {
         related_summary: facts.related.map(
           (r) =>
-            `TX${r.tx.tx_id} (${r.tx.timestamp.slice(11, 16)}) ${r.tx.sender}→${r.tx.receiver} ${r.tx.amount_usd.toLocaleString('en-US')} USD · ${r.relation}${r.after_target ? ' [사후 거래 · 기준 근거 제외]' : ''}`,
+            `거래 ${r.tx.tx_id} (${r.tx.timestamp.slice(11, 16)}) ${r.tx.sender} → ${r.tx.receiver} ${usd(r.tx.amount_usd)} · ${r.relation}${r.after_target ? ' (이 거래 뒤에 일어남 · 판단에 안 씀)' : ''}`,
         ),
         // 거래 사실의 unknowns와 분석 의견의 missing_info는 같은 문장을 함께 갖는 일이 많아 한 번씩만 둔다
         missing_info: [...new Set([...facts.unknowns, ...filtered.visibleMissingInfo])],

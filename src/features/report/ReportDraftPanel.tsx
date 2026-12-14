@@ -1,5 +1,7 @@
 import type { FormEvent } from 'react'
 import { REPORT_DISCLAIMER } from '../../data/reviewReports'
+import { amountIn, money } from '../../data/sample'
+import { authorLabel, criterionMark, formatLabel } from '../../ui/plainText'
 import type { ReportDraft, ReportVersionStatus } from '../../types'
 import { Glass } from '../../ui/Glass'
 import styles from './ReportPage.module.css'
@@ -68,7 +70,7 @@ export function ReportDraftPanel({
           <div className={styles.roles}>
             <div>
               <span className={styles.label}>작성 · 편집</span>
-              <strong>{activeDraft.author}</strong>
+              <strong title={activeDraft.author}>{authorLabel(activeDraft.author)}</strong>
             </div>
             <span className={styles.neq} aria-hidden="true">≠</span>
             <div data-tone="hi">
@@ -78,7 +80,7 @@ export function ReportDraftPanel({
             <div>
               <span className={styles.label}>문서 상태 · 기준 시각</span>
               <strong>
-                {versions.length === 0 ? '미발행 미리보기' : STATUS_LABEL[activeDraft.status]} · {activeDraft.as_of.slice(0, 10)}
+                {versions.length === 0 ? '미리보기 (아직 만들지 않음)' : STATUS_LABEL[activeDraft.status]} · {activeDraft.as_of.slice(0, 10)}
               </strong>
             </div>
           </div>
@@ -99,7 +101,7 @@ export function ReportDraftPanel({
             <h3 className={styles.subhead}>버전 기록 <small className={styles.note}>오래된 순</small></h3>
             {versions.length === 0 ? (
               <p className={styles.muted}>
-                아직 발행된 보고서 초안이 없습니다. 아래는 미리보기이며, 담당자 결정을 저장한 뒤{' '}
+                아직 만든 보고서 초안이 없습니다. 위 내용은 미리보기이며, 담당자 결정을 저장한 뒤{' '}
                 <b>보고서 초안 v1 생성</b>을 누르면 v1이 기록됩니다.
               </p>
             ) : (
@@ -110,7 +112,7 @@ export function ReportDraftPanel({
                       onClick={() => onView(v.version)}>
                       <span className={styles.vnum}>v{v.version}</span>
                       <span>{STATUS_LABEL[v.status]}</span>
-                      <span className={styles.note}>작성·편집자: {v.author}</span>
+                      <span className={styles.note}>작성·편집자: {authorLabel(v.author)}</span>
                       <span className={styles.note}>검토자: {v.reviewer ?? '미지정'}</span>
                       {v.previous_version && <span className={styles.note}>← v{v.previous_version}</span>}
                       {editReasonOf(v) && <span className={styles.note}>고친 이유: {editReasonOf(v)}</span>}
@@ -194,13 +196,13 @@ function ReportSections({ draft }: { draft: ReportDraft }) {
       </section>
       <section>
         <h4>2. 거래 일자 · 장소</h4>
-        <p>거래 시각: {s['2_date_place'].tx_time.replace('T', ' ')} / 채널: {s['2_date_place'].payment_format}</p>
+        <p>거래 시각: {s['2_date_place'].tx_time.replace('T', ' ')} / 지급 방식: {formatLabel(s['2_date_place'].payment_format)}</p>
         <small>{s['2_date_place'].channel_note}</small>
       </section>
       <section>
         <h4>3. 거래 상대방</h4>
         <p>
-          송신 계좌 <code>{s['3_counterparty'].sender}</code> → 수신 계좌 <code>{s['3_counterparty'].receiver}</code>
+          보낸 계좌 <code>{s['3_counterparty'].sender}</code> → 받은 계좌 <code>{s['3_counterparty'].receiver}</code>
         </p>
         {s['3_counterparty'].related_accounts.length > 0 && (
           <small>연관 계좌: {s['3_counterparty'].related_accounts.join(', ')}</small>
@@ -209,16 +211,16 @@ function ReportSections({ draft }: { draft: ReportDraft }) {
       <section>
         <h4>4. 거래 내용</h4>
         <p>
-          TX{s['4_transaction'].tx_id}: {s['4_transaction'].amount_paid.toLocaleString('en-US')}{' '}
-          {s['4_transaction'].payment_currency} → {s['4_transaction'].amount_received.toLocaleString('en-US')}{' '}
-          {s['4_transaction'].receiving_currency} (환산 <b>{s['4_transaction'].amount_usd.toLocaleString('en-US')} USD</b>)
+          거래 {s['4_transaction'].tx_id}: {amountIn(s['4_transaction'].amount_paid, s['4_transaction'].payment_currency)}{' '}
+          {s['4_transaction'].payment_currency} → {amountIn(s['4_transaction'].amount_received, s['4_transaction'].receiving_currency)}{' '}
+          {s['4_transaction'].receiving_currency} (환산 <b>{money(s['4_transaction'].amount_usd)}달러</b>)
         </p>
         <small>{s['4_transaction'].aggregates_summary}</small>
       </section>
       <section data-tone="hi">
         <h4>5. 의심 근거</h4>
         <div className={styles.basisMeta}>
-          <span>모델 점수: <b>{basis.model_score.toFixed(2)}</b> (일별 #{basis.rank_in_day})</span>
+          <span>그날 위험 순위: <b>{basis.rank_in_day}위</b> (점수 {basis.model_score.toFixed(2)})</span>
           <span>
             담당자 의견:{' '}
             {basis.reviewer_opinion
@@ -229,7 +231,7 @@ function ReportSections({ draft }: { draft: ReportDraft }) {
         <p className={styles.narrative}>{basis.narrative}</p>
         <ul className={styles.basisCriteria}>
           {basis.criteria.map((c) => (
-            <li key={c.id} data-state={c.met === true ? 'met' : undefined}>{c.id}. {c.name}: {c.summary}</li>
+            <li key={c.id} data-state={c.met === true ? 'met' : undefined}>{criterionMark(c.id)} {c.name}: {c.summary}</li>
           ))}
         </ul>
       </section>

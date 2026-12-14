@@ -1,7 +1,7 @@
 /* 재생을 멈추지 않는 경보 알림 칸 — HUD 톤(차콜 · 청록, 빨강은 AI만 찾은 거래에만) */
 .stack {
   position: fixed;
-  right: 18px;
+  left: calc(var(--rail-width, 0px) + 18px);
   bottom: 18px;
   z-index: 5;
   display: grid;
@@ -99,8 +99,13 @@
   animation: toast-bar linear both;
 }
 
-@keyframes toast-in { from { opacity: 0; transform: translateX(16px); } }
+@keyframes toast-in { from { opacity: 0; transform: translateX(-16px); } }
 @keyframes toast-bar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+/* 휴대폰: 화면을 덮지 않게 한 장만, 안내 문구는 뺀다 */
+@media (max-width: 800px) {
+  .stack { left: 12px; right: 12px; bottom: 12px; width: auto; }
+  .card ~ .card, .head > span:not(.notice) { display: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   .card { animation: none; }
   .bar { display: none; }

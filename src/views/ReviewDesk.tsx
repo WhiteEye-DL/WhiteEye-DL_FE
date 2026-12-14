@@ -1,11 +1,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import BrushFlow from '../components/BrushFlow'
 import { CRITERIA, OPINIONS, hhmm, historyOf, money, usd } from '../data/sample'
-import { useCaseFacts, useEvidence, useFeed, viewLabel } from '../features/live/dayFeed'
+import { NO_CLUSTER, useCaseFacts, useEvidence, useFeed, viewLabel } from '../features/live/dayFeed'
 import { ModelCard } from '../features/live/ModelCard'
 import { latest, seen, useReviewLog } from '../store/reviews'
 import { saveOpinion, useServerHistory, useServerReviews } from '../features/live/reviewSync'
 import { DecisionStamp } from '../ui/DecisionStamp'
+import { SCORE_HELP, criterionMark, formatLabel, unknownReason } from '../ui/plainText'
 import { screenHref } from '../app/useHashRoute'
 import type { Criterion, Opinion, OutOfListRuleAlert, Review, UnifiedCase } from '../types'
 import './ReviewDesk.css'
@@ -20,7 +21,7 @@ type Props = {
 type Tab = 'unified' | 'todo' | 'rule_hit' | 'out_of_list'
 type Sort = 'score' | 'time'
 
-const ALL_CRITERIA: Criterion[] = [1, 2, 3, 4]
+const ALL_CRITERIA: Criterion[] = [1, 2, 3, 4, 5]
 
 function matchesUnified(c: UnifiedCase, q: string): boolean {
   const digits = q.replace(/[,\s달러$]/g, '')
@@ -70,6 +71,13 @@ function historyLine(account: string) {
   const h = historyOf(account)
   const alerts = h.pastAlerts ? `지난 경보 ${h.pastAlerts}회 (제외 ${h.pastExcluded}회).` : '지난 경보 없음.'
   return [`${h.firstSeen}부터 보임.`, alerts, h.note ? `${h.note}.` : ''].filter(Boolean).join(' ')
+}
+
+/** 서버 거래는 지난 경보 이력을 받지 않으므로, 이 화면이 실제로 아는 것(그날 확정 목록 안의 건수)만 말한다. */
+function queueLine(account: string, cases: UnifiedCase[]) {
+  const sent = cases.filter((c) => c.candidate.from === account).length
+  const received = cases.filter((c) => c.candidate.to === account).length
+  return `이날 확정 목록에 보낸 거래 ${sent}건 · 받은 거래 ${received}건.`
 }
 
 const opinionOf = (o: Opinion) => OPINIONS.find((x) => x.value === o)!
@@ -165,8 +173,18 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
     [day.outOfListRules, selectedId, tab],
   )
 
+  const openedFor = useRef<string | null>(null)
   useLayoutEffect(() => {
     const d = days.find((x) => x.key === dayKey) ?? days[0]
+    // 목록만 새로 읽은 것이면(목록 밖 경보가 늦게 도착 등) 고른 거래와 쓰던 사유를 그대로 둔다
+    const opening = `${dayKey}|${focusCase ?? ''}`
+    const refreshed = openedFor.current === opening
+    openedFor.current = opening
+    const stillListed = (tab === 'out_of_list' ? d.outOfListRules : d.cases).some((entry) => entry.id === selectedId)
+    if (refreshed && stillListed) {
+      setMissingFocus(null)
+      return
+    }
     setCriterion(null)
     setMissingFocus(null)
     if (focusCase) {
@@ -221,6 +239,7 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
   const listEl = useRef<HTMLDivElement>(null)
   // BE에 저장된 의견은 화면이 뜬 뒤에 도착하므로, 도착하면 입력 칸도 그 의견으로 다시 채운다
   const storedForActive = activeReviewKey ? reviews[activeReviewKey] : undefined
+  const storedAt = storedForActive?.savedAt
 
   useLayoutEffect(() => {
     const old = prevSel.current
@@ -230,7 +249,7 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
     setOpinion(saved?.opinion ?? null)
     setReason(saved?.reason ?? '')
     if (selectedId) listEl.current?.querySelector(`[data-id="${selectedId}"]`)?.scrollIntoView({ block: 'nearest' })
-  }, [selectedId, selectedCase, activeReviewKey, storedForActive])
+  }, [selectedId, activeReviewKey, storedAt])
 
   function move(step: number) {
     const ids = activeIdsRef.current
@@ -333,12 +352,15 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
 
   const evidence = useEvidence(selectedCase, feed.source)
   const txn = selectedCase?.candidate ?? selectedOutRule?.txn ?? null
+  const { facts: caseFacts, error: factsError } = useCaseFacts(feed.source === 'api' ? selectedCase?.tx_id ?? null : null)
   const timeline = selectedCase
     ? [selectedCase.candidate, ...evidence].sort((a, b) => a.minute - b.minute)
     : []
   const sameCluster = selectedCase ? day.cases.filter((c) => c.cluster === selectedCase.cluster).length : 0
   const serverHistory = useServerHistory(activeReviewKey, activeTxId, feed.source, savedVersion)
   const history = serverHistory ?? (activeReviewKey ? (log[activeReviewKey] ?? []) : [])
+
+  const historyTitle = feed.source === 'api' ? '이날 목록에서 이 계좌' : '계좌의 지난 기록'
 
   return (
     <section className="desk">
@@ -359,19 +381,19 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
                   window.location.hash = screenHref('today', null, d.key)
                 }}
               >
-                {d.label}
+                {d.label}{feed.source === 'sample' && feed.status !== 'loading' ? ' (예시)' : ''}
               </button>
             ))}
           </div>
-          <p className="basis" title="AI 후보와 규칙 경보를 나누지 않고 위험 점수 순으로 상위 K건을 한 목록에 모았어요">
-            위험 점수 상위 {day.k}건 통합 목록 · 규칙 적중은 배지로 표시
+          <p className="basis" title={SCORE_HELP}>
+            위험 점수가 높은 순서로 {day.k}건 · 규칙에 걸린 거래는 R- 배지로 표시
           </p>
           <p className="feed" data-source={feed.source} role="status">
             {feed.status === 'loading'
-              ? 'BE에서 확정 목록을 읽는 중이에요'
+              ? '서버에서 확정 목록을 읽는 중이에요'
               : feed.source === 'api'
-                ? `BE 확정 목록${view ? ` · ${view}` : ''}`
-                : `시연 데이터 · ${feed.note ?? 'BE에 연결하지 않았어요'}`}
+                ? `서버 확정 목록${view ? ` · ${view}` : ''}`
+                : `예시 목록이에요. 실제 재생 거래가 아니에요. ${feed.note ?? '서버에 연결하지 않았어요.'}`}
           </p>
           {feed.source === 'api' && feed.status !== 'loading' && day.cases[0] && <ModelCard modelRunId={day.cases[0].model_run_id} />}
           {missingFocus && feed.status !== 'loading' && (
@@ -449,7 +471,7 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
             <p className="feed" role="note">
               {day.outOfListRules.length
                 ? `위험 점수 상위 ${day.outOfListRules.length}건만 보여 줘요 (전체 ${(day.outOfListTotal ?? 0).toLocaleString('ko-KR')}건)`
-                : 'BE에서 목록 밖 규칙 경보를 읽는 중이에요'}
+                : '서버에서 목록 밖 규칙 경보를 읽는 중이에요'}
             </p>
           )}
           {(query.trim() || (tab !== 'out_of_list' && criterion !== null)) && (
@@ -529,7 +551,8 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
                         </span>
                       )}
                       <span className="desc">
-                        {c.criteria.length ? c.criteria.map((cr) => CRITERIA[cr]).join(', ') : '정황 규칙 없음'}. <span className="cluster">관계망 {c.cluster}</span>
+                        {c.criteria.length ? c.criteria.map((cr) => CRITERIA[cr]).join(', ') : '해당하는 심사 기준 없음'}
+                        {c.cluster !== NO_CLUSTER && <span className="cluster"> · 관계망 {c.cluster}</span>}
                       </span>
                     </span>
                   </button>
@@ -592,7 +615,7 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
       {/* 상세 */}
       <div className="detail">
         <p className="demo">
-          과거 거래 재생 시연. 위험 점수는 먼저 볼 순서일 뿐 확정 판정이 아니고, 규칙 적중은 순위를 바꾸지 않아요.
+          {feed.source === 'sample' && feed.status !== 'loading' ? '화면 설명용 예시 거래예요. ' : '과거 거래 재생 시연. '}위험 점수는 먼저 볼 순서일 뿐 확정 판정이 아니고, 규칙 적중은 순위를 바꾸지 않아요.
         </p>
 
         {txn && (selectedCase || selectedOutRule) ? (
@@ -614,20 +637,20 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
               </div>
               <div className="cell">
                 <span className="k">방식</span>
-                <span className="v">{txn.format}</span>
+                <span className="v">{formatLabel(txn.format)}</span>
               </div>
               {selectedCase && (
                 <div className="seal-group">
-                  <div className="seal" title={`모델: ${selectedCase.model_run_id} / 일별 순위 #${selectedCase.rank_in_day}`}>
-                    <span className="v serif">{selectedCase.score.toFixed(2)}</span>
-                    <span className="k">위험 점수 · #{selectedCase.rank_in_day}</span>
+                  <div className="seal" title={SCORE_HELP}>
+                    <span className="v serif">{selectedCase.rank_in_day}위</span>
+                    <span className="k">위험 점수 {selectedCase.score.toFixed(2)}</span>
                   </div>
                   <button
                     type="button"
                     className="go-report"
                     onClick={() => onOpenReportReview(selectedCase.case_id)}
                   >
-                    심사 결과 · 보고서 검토 →
+                    심사·보고로 이동 →
                   </button>
                 </div>
               )}
@@ -636,10 +659,12 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
             {selectedCase && (
               <>
                 <p className="why">
-                  상위 K({day.k}) 통합 목록 <b>#{selectedCase.rank_in_day}위</b> · 케이스{' '}
-                  <code>{selectedCase.case_id}</code> · 모델 <code>{selectedCase.model_run_id}</code> · 관계망{' '}
-                  <b className="cluster">{selectedCase.cluster}</b> (오늘 {sameCluster}건).{' '}
-                  <span className="sum2">요약: {selectedCase.headline}</span>
+                  <span title={`${selectedCase.case_id} · 모델 ${selectedCase.model_run_id}`}>거래 번호 <b>{selectedCase.tx_id}</b></span>
+                  {' · '}이날 목록 {totalTopK}건 중 <b>{selectedCase.rank_in_day}위</b>
+                  {selectedCase.cluster !== NO_CLUSTER && (
+                    <> · 관계망 <b className="cluster">{selectedCase.cluster}</b> (이날 {sameCluster}건)</>
+                  )}
+                  <span className="sum2">{selectedCase.headline}</span>
                 </p>
 
                 {selectedCase.rule_hits.length > 0 && (
@@ -659,10 +684,15 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
                 <ul className="crit" aria-label="심사 기준">
                   {ALL_CRITERIA.map((cr) => {
                     const hit = selectedCase.criteria.includes(cr)
+                    const fact = caseFacts?.criteria.find((entry) => entry.id === cr)
+                    // 서버 거래는 사실 요약이 와야 「아님」과 「판단 불가」를 가를 수 있다
+                    const pending = feed.source === 'api' && !hit && !fact
+                    const unknown = !hit && fact?.met === null
                     return (
-                      <li key={cr} className={hit ? 'hit' : 'miss'}>
-                        <span className="mark">{hit ? '해당' : '아님'}</span>
-                        {CRITERIA[cr]}
+                      <li key={cr} className={hit ? 'hit' : 'miss'} data-unknown={unknown || undefined}>
+                        <span className="mark">{hit ? '해당' : unknown ? '판단 불가' : pending ? (factsError ? '확인 못 함' : '확인 중') : '아님'}</span>
+                        {criterionMark(cr)} {CRITERIA[cr]}
+                        {unknown && <small>{unknownReason({ id: cr }, caseFacts?.view_bank)}</small>}
                       </li>
                     )
                   })}
@@ -680,7 +710,7 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
                             {t.from} → {t.to}
                           </td>
                           <td className="amt">{usd(t.usd)}</td>
-                          <td className="fmt">{t.format}</td>
+                          <td className="fmt">{formatLabel(t.format)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -692,7 +722,7 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
             {selectedOutRule && (
               <div className="out-rule-detail">
                 <p className="why">
-                  <b>상위 K({day.k}) 목록 밖 규칙 경보</b>입니다 (일별 위험 순위 #{selectedOutRule.rank_in_day}, 점수{' '}
+                  <b>상위 {day.k}건 목록 밖 규칙 경보</b>입니다 (그날 위험 순위 {selectedOutRule.rank_in_day}위, 점수{' '}
                   {selectedOutRule.score.toFixed(2)}). 위험 점수 상위 {day.k}건에 들지 않아 보조 탭에 따로 모았고,
                   아래에서 담당자 의견을 남길 수 있어요.
                 </p>
@@ -710,14 +740,14 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
               </div>
             )}
 
-            <section className="hist" aria-label="계좌의 지난 기록">
-              <h2 className="serif">계좌의 지난 기록</h2>
+            <section className="hist" aria-label={historyTitle}>
+              <h2 className="serif">{historyTitle}</h2>
               <dl>
                 {[txn.from, txn.to].map((a) => (
                   <div key={a} className="pair">
                     <dt className="serif">{a}</dt>
                     <dd>
-                      {historyLine(a)}{' '}
+                      {feed.source === 'api' ? queueLine(a, day.cases) : historyLine(a)}{' '}
                       <button type="button" className="link" onClick={() => changeQuery(a)}>
                         오늘 목록에서 찾기
                       </button>
@@ -725,6 +755,7 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
                   </div>
                 ))}
               </dl>
+              {feed.source === 'api' && <p className="sum2">이날보다 앞선 경보 이력은 서버가 주지 않아 보여 주지 않아요.</p>}
             </section>
 
             {history.length > 0 && (
@@ -745,7 +776,7 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
             )}
           </div>
         ) : (
-          <p className="pick serif">왼쪽 목록에서 거래를 고르세요.</p>
+          <p className="pick serif">목록에서 거래를 고르세요.</p>
         )}
 
         {/* 판단: 화면 아래에 늘 고정 (통합 목록 + 목록 밖 규칙 경보 모두 의견 입력 가능) */}
@@ -793,7 +824,7 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
             </div>
             {(saveError || loadError) && (
               <p className="save-error" role="alert">
-                {saveError ? `BE에 저장하지 못했어요: ${saveError}` : `BE에 저장된 의견을 읽지 못했어요: ${loadError}`}
+                {saveError ? `서버에 저장하지 못했어요: ${saveError}` : `서버에 저장된 의견을 읽지 못했어요: ${loadError}`}
               </p>
             )}
             <p className="warn" role="note">

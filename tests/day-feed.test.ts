@@ -77,7 +77,7 @@ describe('BE 확정 목록 → 오늘 검토 화면 모양', () => {
     const feed = await loadFeed()
     expect(feed.source).toBe('sample')
     expect(feed.days).toBe(DAYS)
-    expect(feed.note).toContain('BE에 연결하지 못해')
+    expect(feed.note).toContain('서버에 연결하지 못해')
   })
 
   it('마감된 날이 하나도 없으면 시연 데이터와 함께 재생해 마감하라고 알린다', async () => {

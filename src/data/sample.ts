@@ -310,5 +310,12 @@ export const hhmm = (minute: number) => {
   return `${String(h).padStart(2, '0')}:${String(mm).padStart(2, '0')}`
 }
 
-export const usd = (n: number) => `${n.toLocaleString('en-US')}달러`
-export const money = (n: number) => n.toLocaleString('en-US')
+/** 금액은 어느 화면에서나 센트까지만. 소수가 있으면 두 자리로 맞춘다. */
+export const money = (n: number) => {
+  const cents = Math.round(n * 100) / 100
+  return cents.toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(cents) ? 0 : 2, maximumFractionDigits: 2 })
+}
+/** 원래 통화 금액. 비트코인은 1보다 훨씬 작은 값이 많아 6자리까지 보인다(달러 환산은 money) */
+export const amountIn = (n: number, currency: string) =>
+  currency === 'Bitcoin' ? n.toLocaleString('en-US', { maximumFractionDigits: 6 }) : money(n)
+export const usd = (n: number) => `${money(n)}달러`

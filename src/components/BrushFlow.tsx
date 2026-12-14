@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import { hhmm, usd } from '../data/sample'
+import { shortAccounts } from '../ui/plainText'
 import type { Txn } from '../types'
 import './BrushFlow.css'
 
@@ -10,7 +11,7 @@ import './BrushFlow.css'
 type Props = { candidate: Txn; evidence: Txn[]; instant?: boolean }
 
 const W = 520
-const H = 300
+const BASE_H = 300
 
 const delay = (s: number) => ({ '--d': `${s}s` }) as CSSProperties
 
@@ -19,6 +20,10 @@ export default function BrushFlow({ candidate, evidence, instant = false }: Prop
 
   const order: string[] = []
   for (const t of txns) for (const a of [t.from, t.to]) if (!order.includes(a)) order.push(a)
+  const labels = shortAccounts(order)
+  // 계좌가 많으면 그림을 키우고 원을 줄여 서로 덮지 않게 한다
+  const H = BASE_H + Math.min(240, Math.max(0, order.length - 8) * 24)
+  const r = order.length > 14 ? 17 : order.length > 8 ? 21 : 27
   const nodes = order.map((id, i) => {
     const angle = Math.PI + (2 * Math.PI * i) / order.length
     return { id, i, x: W / 2 + Math.cos(angle) * (W / 2 - 62), y: H / 2 + Math.sin(angle) * (H / 2 - 44) }
@@ -78,7 +83,7 @@ export default function BrushFlow({ candidate, evidence, instant = false }: Prop
           {/* 시각 · 금액은 옆 「돈이 움직인 순서」 표에 있다. 그래프에는 순서 번호만 둬서 글자가 겹치지 않게 한다. */}
           <g className={`step${e.isCandidate ? ' cand' : ''}`}>
             <title>{`${e.order + 1}. ${hhmm(e.t.minute)} ${e.t.from} → ${e.t.to} ${usd(e.t.usd)}`}</title>
-            <circle cx={e.lx} cy={e.ly} r={16} />
+            <circle cx={e.lx} cy={e.ly} r={order.length > 8 ? 12 : 16} />
             <text x={e.lx} y={e.ly + 6} textAnchor="middle">{e.order + 1}</text>
           </g>
         </g>
@@ -86,9 +91,10 @@ export default function BrushFlow({ candidate, evidence, instant = false }: Prop
 
       {nodes.map((n) => (
         <g key={n.id} className="node" style={delay(n.i * 0.03)}>
-          <circle cx={n.x} cy={n.y} r={25} className="blot" />
-          <text x={n.x} y={n.y + 6} className="acct" textAnchor="middle">
-            {n.id}
+          <title>{`계좌 ${n.id}`}</title>
+          <circle cx={n.x} cy={n.y} r={r} className="blot" />
+          <text x={n.x} y={n.y + 5} className="acct" textAnchor="middle" style={{ fontSize: r * .62 }}>
+            {labels.get(n.id)}
           </text>
         </g>
       ))}

@@ -109,18 +109,19 @@ describe('기본: 재생을 멈추지 않는 알림 칸', () => {
     render(<FlowPage onOpenReview={vi.fn()} controls={controls({ alerts: [], day: { ...day, cases: [], outOfListRules: [entry] } })} />)
     const feed = overview.feed as React.ReactElement
     render(feed)
-    fireEvent.click(screen.getAllByRole('button', { name: entry.rule_hits.map((hit) => hit.reason_text).join(' · ') })[0])
+    fireEvent.click(screen.getAllByRole('button', { name: `${entry.txn.from} →\u00a0${entry.txn.to}` })[0])
     expect(screen.getByRole('status').textContent).toContain('지금은 잠정 상위 50건 밖이에요')
   })
 
-  it('보이는 시간이 지나면 카드는 사라지고 건수는 남는다', () => {
+  it('보이는 시간이 지나면 알림 칸은 사라지고 건수는 머리줄에 남는다', () => {
     vi.useFakeTimers()
     try {
       render(<FlowPage onOpenReview={vi.fn()} controls={controls({})} />)
       expect(screen.getAllByRole('article')).toHaveLength(1)
       act(() => { vi.advanceTimersByTime(6100) })
       expect(screen.queryAllByRole('article')).toHaveLength(0)
-      expect(screen.getByRole('complementary', { name: '새 검토 경보' }).textContent).toContain('새 검토 경보 1건')
+      expect(screen.queryByRole('complementary', { name: '새 검토 경보' })).toBeNull()
+      expect(screen.getByRole('button', { name: '경보함 · 확인 안 한 경보 1건' })).toBeTruthy()
     } finally {
       vi.useRealTimers()
     }
@@ -132,6 +133,6 @@ describe('오늘 검토 — 요청한 거래가 목록에 없을 때', () => {
     resetFeedForTest({ status: 'ready', source: 'sample', days: DAYS, note: null })
     render(<ReviewDesk dayKey={day.key} focusCase="없는-거래-55" onOpenReportReview={vi.fn()} />)
     expect(screen.getByRole('alert').textContent).toContain('요청한 거래(없는-거래-55)가 이 목록에 없어요')
-    expect(screen.getByText('왼쪽 목록에서 거래를 고르세요.')).toBeTruthy()
+    expect(screen.getByText('목록에서 거래를 고르세요.')).toBeTruthy()
   })
 })

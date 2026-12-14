@@ -248,3 +248,17 @@
 .doc > section > header { flex-wrap: wrap; align-items: flex-end; padding-top: 14px; padding-bottom: 10px; }
 .doc > section > header > h2 { font-size: 24px; letter-spacing: -.02em; color: var(--we-ink); }
 .doc > section > header > small { flex-basis: 100%; order: 3; font-size: 13px; }
+
+/* 좁은 화면: 칸이 내용보다 작게 눌려 문서와 도구가 겹치거나 오른쪽이 잘리지 않게 */
+.page { grid-template-columns: minmax(0, 1fr); }
+.picker { min-width: 0; max-width: 100%; }
+.picker span { flex: none; }
+@media (max-width: 1180px) {
+  .grid { grid-auto-rows: max-content; }
+}
+@media (max-width: 800px) {
+  .picker { flex: 1 1 100%; }
+  .picker select { flex: 1; }
+  .roles { grid-template-columns: minmax(0, 1fr); }
+  .related li, .refs { overflow-wrap: anywhere; }
+}

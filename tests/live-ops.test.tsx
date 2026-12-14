@@ -142,7 +142,7 @@ describe('운영 상태 — Prometheus 연결', () => {
     expect(band).toMatch(/기록audit—/)
     expect(band).not.toContain(DAYS[0].label)
     expect(band).not.toMatch(/0ms|0\.00초/)
-    expect(screen.getAllByRole('status')[0].textContent).toContain('BE 재생 날짜 · 의견 수')
+    expect(screen.getAllByRole('status')[0].textContent).toContain('서버 재생 날짜 · 의견 수')
   })
 
   it('화면: BE를 읽으면 실제 날짜와 의견 수를 보여 준다', async () => {

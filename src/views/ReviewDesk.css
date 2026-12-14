@@ -656,11 +656,22 @@
     color: var(--wash);
   }
 
+  .crit li[data-unknown] .mark {
+    border: 1px dashed var(--we-line-strong);
+    background: none;
+  }
+
+  .crit small {
+    margin-left: 6px;
+    font-size: 13px;
+    color: var(--wash);
+  }
+
   .evidence {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(320px, 1fr);
     gap: 14px;
-    align-items: center;
+    align-items: start;
     margin-top: 8px;
     padding: 10px 13px;
     background: var(--we-glass);
@@ -669,7 +680,7 @@
   }
 
   .evidence .brushflow {
-    max-height: 290px;
+    max-height: 420px;
   }
 
   .tl {
@@ -729,7 +740,7 @@
 
   .hist dl {
     display: grid;
-    grid-template-columns: 56px 1fr;
+    grid-template-columns: max-content minmax(0, 1fr);
     gap: 4px 12px;
     margin: 0;
     font-size: 16px;
@@ -1004,7 +1015,8 @@
   @media (max-width: 1000px) {
     & {
       grid-template-columns: 1fr;
-      grid-template-rows: auto auto;
+      /* 칸이 내용보다 작게 눌리면 아래 의견 버튼이 거래 내용 위로 겹친다 */
+      grid-template-rows: max-content max-content;
       overflow: auto;
       padding: 12px;
     }
@@ -1016,10 +1028,16 @@
 
     .detail {
       overflow: visible;
+      grid-template-rows: auto auto auto;
     }
 
     .body {
       overflow: visible;
+    }
+
+    .row .amt {
+      font-size: 15px;
+      white-space: nowrap;
     }
   }
 
@@ -1046,6 +1064,12 @@
   border-left: 2px solid var(--we-line);
   font-size: 13px;
   color: var(--ink-2);
+}
+
+/* 예시 목록을 실제 거래로 알지 않게 호박색으로 */
+.desk .feed[data-source='sample'] {
+  border-left-color: var(--we-warn);
+  color: var(--we-warn-ink);
 }
 
 .desk .feed[data-source='api'] {
@@ -1106,4 +1130,15 @@
   .ops button[data-opinion='priority_report'].on { border-color: var(--we-risk); background: var(--we-risk-soft); color: var(--we-risk-ink); }
   .ops button[data-opinion='investigate'].on { border-color: var(--we-warn); background: var(--we-warn-soft); color: var(--we-warn-ink); }
   .ops button[data-opinion='exclude'].on { border-color: var(--we-sub); background: var(--we-glass-hi); color: var(--we-ink); }
+}
+
+/* 좁은 화면: 위 요약과 찾기 칸이 길어 목록이 한 줄만 보이던 문제 — 목록 칸에 따로 높이를 준다 */
+@media (max-width: 1000px) {
+  .desk .side { grid-template-rows: auto auto auto auto; min-height: 0; max-height: none; overflow: hidden; }
+  .desk .rows { max-height: 46vh; }
+}
+@media (max-width: 1300px) {
+  .desk .row { grid-template-columns: 40px 54px minmax(max-content, 1fr) 48px 14px; }
+  .desk .thead { grid-template-columns: 40px 54px minmax(max-content, 1fr) 48px 14px; }
+  .desk .row :is(.amt, .t) { font-size: 15px; white-space: nowrap; }
 }

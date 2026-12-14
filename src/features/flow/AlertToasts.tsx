@@ -9,8 +9,9 @@ const SHOW_MS = 6000
 const MAX = 3
 
 /**
- * 재생을 멈추지 않는 경보 알림 칸. 새 경보가 오른쪽 아래에 몇 초씩 쌓였다가 사라지고,
- * 사라진 경보는 「새 검토 경보 N건」 숫자에 남는다(검토 목록은 마감 때 확정).
+ * 재생을 멈추지 않는 경보 알림 칸. 새 경보가 왼쪽 아래에 몇 초씩 쌓였다가 사라지고,
+ * 카드가 다 사라지면 칸도 사라진다. 남은 건수는 머리줄 「경보함 N」에 있다(검토 목록은 마감 때 확정).
+ * 자리는 왼쪽 아래 — 같은 내용이 있는 「최근 경보」 끝부분만 덮고 검토 대기열은 가리지 않는다.
  * 그 숫자를 누르면 이번 재생 경보 전체를 경보함(오른쪽 서랍)으로 다시 본다. 경보함 여닫기는 FlowPage가 맡는다.
  */
 export function AlertToasts({ alerts, inbox = [], closed = false, inboxOpen = false, onOpenInbox, onDetail, onReview, onClearAll, reviewLockedNote, notice }: {
@@ -65,6 +66,8 @@ export function AlertToasts({ alerts, inbox = [], closed = false, inboxOpen = fa
   if (alerts.length === 0 && inbox.length === 0) return null
   const byId = new Map(alerts.map((alert) => [alert.id, alert]))
   const cards = shown.map((id) => byId.get(id)).filter((alert): alert is ToastAlert => !!alert)
+  // 카드가 다 사라지면 칸도 접는다. 남은 건수는 머리줄 「경보함 N」에서 늘 볼 수 있다
+  if (!cards.length && !(notice && !inboxOpen)) return null
   const aiCount = alerts.filter((alert) => alert.aiOnly).length
 
   return (

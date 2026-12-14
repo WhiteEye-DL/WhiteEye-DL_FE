@@ -49,19 +49,19 @@ it('은행 번호는 받은 문자열 그대로 쓰고, 값이 없으면 시야�
 })
 
 it('은행 시야 빌드면 오늘 검토에 은행 번호가 보인다', async () => {
-  expect(await feedLine('api', () => Response.json({ view_bank: '070' }))).toContain('070 은행 시야')
+  expect(await feedLine('api', () => Response.json({ view_bank: '070', criteria: [] }))).toContain('070 은행 시야')
 })
 
 it('전체 시야 빌드면 전체 시야라고 보인다', async () => {
-  expect(await feedLine('api', () => Response.json({ view_bank: null }))).toContain('전체 시야')
+  expect(await feedLine('api', () => Response.json({ view_bank: null, criteria: [] }))).toContain('전체 시야')
 })
 
 it('시야 값을 읽지 못하면 표시하지 않는다', async () => {
   const line = await feedLine('api', () => Response.json({ detail: '오류' }, { status: 500 }))
-  expect(line).toContain('BE 확정 목록')
+  expect(line).toContain('서버 확정 목록')
   expect(line).not.toContain('시야')
 })
 
 it('시연 데이터에는 시야를 붙이지 않는다', async () => {
-  expect(await feedLine('sample', () => Response.json({ view_bank: '070' }))).not.toContain('시야')
+  expect(await feedLine('sample', () => Response.json({ view_bank: '070', criteria: [] }))).not.toContain('시야')
 })

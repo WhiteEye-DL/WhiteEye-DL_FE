@@ -4,6 +4,7 @@ import {
 } from '../../api'
 import type { BeReport, BeReviewAssist, ReportEditInput } from '../../api'
 import { CRITERIA } from '../../data/sample'
+import { criterionValues, formatLabel } from '../../ui/plainText'
 import type { FilteredAssistView } from '../../data/reviewReports'
 import type { ReportDraft, ReviewAssistResponse, ReviewOpinion, ValidationIssue } from '../../types'
 
@@ -115,8 +116,6 @@ export function useLiveAssist(txId: string | null) {
 
 /* ── 모의 보고서 ── */
 
-const fmt = (n: number | null | undefined) => (n == null ? '판단 불가' : Number.isInteger(n) ? String(n) : n.toFixed(2))
-
 /** BE 보고서 한 버전을 화면의 보고서 모양으로 바꾼다. 담당자 서술(reviewer_narrative)은 생성 서술과 따로 둔다. */
 export type LiveReportDraft = ReportDraft & { reviewer_narrative: string; edit_reason: string | null; validation_state?: string }
 
@@ -153,14 +152,14 @@ export function toReportDraft(be: BeReport): LiveReportDraft {
         amount_received: s['4_transaction'].amount_received,
         receiving_currency: s['4_transaction'].receiving_currency,
         amount_usd: Math.round(s['4_transaction'].amount_usd * 100) / 100,
-        aggregates_summary: `지급 방식 ${s['4_transaction'].payment_format}`,
+        aggregates_summary: `지급 방식 ${formatLabel(s['4_transaction'].payment_format)}`,
       },
       '5_suspicion_basis': {
         criteria: basis.criteria.map((c) => ({
           id: c.id,
           name: c.name || CRITERIA[c.id],
           met: true,
-          summary: Object.entries(c.values).map(([k, v]) => `${k} ${fmt(v)}`).join(', ')
+          summary: criterionValues(c.values)
             + (c.evidence_tx_ids.length ? ` · 근거 거래 ${c.evidence_tx_ids.join(', ')}` : ''),
         })),
         model_score: basis.model_score,
@@ -174,7 +173,7 @@ export function toReportDraft(be: BeReport): LiveReportDraft {
       },
       '6_analysis_notes': {
         related_summary: s['6_analysis_notes'].related.map((r) =>
-          `TX${r.tx_id} · ${r.hop}단계 · ${r.relation}${r.after_target ? ' (기준 거래 뒤 — 근거로 안 씀)' : ''}`),
+          `거래 ${r.tx_id} · ${r.hop}단계 · ${r.relation}${r.after_target ? ' (기준 거래 뒤 — 근거로 안 씀)' : ''}`),
         missing_info: s['6_analysis_notes'].unknowns,
         additional_checks: [],
         reviewer_note: s['6_analysis_notes'].notes || undefined,

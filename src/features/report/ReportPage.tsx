@@ -12,6 +12,7 @@ import {
   reviewOpinionFor,
   type ValidationScenario,
 } from '../../data/reviewReports'
+import { usd } from '../../data/sample'
 import { findCaseIn, useCaseFacts, useFeed } from '../live/dayFeed'
 import { createInitialDraft, saveNextReportVersion, useReportHistory } from '../../store/reports'
 import { useReviewLog } from '../../store/reviews'
@@ -25,6 +26,9 @@ import { CaseFactsPanel } from './CaseFactsPanel'
 import { DecisionPanel } from './DecisionPanel'
 import { ReportDraftPanel } from './ReportDraftPanel'
 import styles from './ReportPage.module.css'
+
+/** 서버 목록에서 바로 고를 수 있게 날마다 보여 주는 상위 거래 수(나머지는 오늘 검토에서 연다) */
+const LIVE_CHOICES = 50
 
 const SCENARIO_OPTIONS: { key: ValidationScenario; label: string }[] = [
   { key: 'ready', label: '정상 검증' },
@@ -43,19 +47,33 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
   onBackToDesk: (dayKey: string, caseId: string) => void
 }) {
   const defaultCaseId = EXAMPLE_CASE_FACTS_TX100.case_id
-  const [selectedCaseId, setSelectedCaseId] = useState<string>(focusCaseId || defaultCaseId)
+  const [pickedCaseId, setSelectedCaseId] = useState<string | null>(focusCaseId)
 
   useEffect(() => {
     if (focusCaseId) setSelectedCaseId(focusCaseId)
   }, [focusCaseId])
 
   const feed = useFeed()
-  const caseEntry = useMemo(
-    () => (feed.source === 'api' ? findCaseIn(feed.days, selectedCaseId) : null)
-      ?? findUnifiedCase(selectedCaseId) ?? FEATURED_CASES[0],
+  // 서버 목록이 있으면 메뉴로 바로 들어와도 시연 거래가 아니라 실제 목록의 1위 거래를 연다
+  const choices = useMemo(() => {
+    if (feed.source !== 'api') return FEATURED_CASES
+    return feed.days.flatMap((day) =>
+      day.cases.slice(0, LIVE_CHOICES).map((item) => ({ dayKey: day.key, dayLabel: day.label, item })))
+  }, [feed])
+  // 처음 연 거래를 정해 둔다. 쓰는 중에 더 앞 날짜가 마감돼도 다른 거래로 바뀌지 않는다
+  const firstChoice = feed.source === 'api' ? choices[0]?.item.case_id ?? null : null
+  useEffect(() => {
+    if (firstChoice) setSelectedCaseId((current) => current ?? firstChoice)
+  }, [firstChoice])
+  const selectedCaseId = pickedCaseId ?? firstChoice ?? defaultCaseId
+  const found = useMemo(
+    () => (feed.source === 'api' ? findCaseIn(feed.days, selectedCaseId) : null) ?? findUnifiedCase(selectedCaseId),
     [feed, selectedCaseId],
   )
-  const fromApi = feed.source === 'api' && findCaseIn(feed.days, caseEntry.item.case_id) !== null
+  const caseEntry = found ?? choices[0] ?? FEATURED_CASES[0]
+  // 요청한 거래가 목록에 없으면 거래를 고를 때까지 결정 · 보고서 칸을 열지 않는다(다른 거래에 저장되지 않게)
+  const needsPick = !found && pickedCaseId !== null
+  const fromApi = !needsPick && feed.source === 'api' && findCaseIn(feed.days, caseEntry.item.case_id) !== null
   const dayKey = caseEntry.dayKey
   const unifiedCase = caseEntry.item
 
@@ -123,7 +141,7 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
     setOpinionInput(latestRev?.opinion ?? null)
     setReasonInput(latestRev?.reason ?? '')
     setOpinionSavedMsg(null)
-  }, [caseFacts.case_id, reviewLog])
+  }, [caseFacts.case_id, savedReview?.savedAt])
   useEffect(() => setStampKey(0), [caseFacts.case_id])
 
   // BE 목록에서 온 거래면 그날 BE에 저장된 의견을 먼저 읽어 온다
@@ -142,7 +160,7 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
         by: opinionAuthorName.trim() || '담당자',
         source: fromApi ? 'api' : 'sample',
       })
-      setOpinionSavedMsg(fromApi ? '담당자 결정이 BE에 저장되었습니다.' : '담당자 결정이 저장되었습니다.')
+      setOpinionSavedMsg(fromApi ? '담당자 결정이 서버에 저장되었습니다.' : '담당자 결정이 저장되었습니다.')
       setStampKey((k) => k + 1)
     } catch (error) {
       setOpinionSavedMsg(`BE에 저장하지 못했어요: ${error instanceof Error ? error.message : '알 수 없는 오류'}`)
@@ -353,22 +371,23 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
     <section className={styles.page}>
       <div className={styles.toolbar}>
         <label className={styles.picker}>
-          <span>검토 케이스</span>
-          <select value={caseFacts.case_id} onChange={(e) => setSelectedCaseId(e.target.value)}>
-            {FEATURED_CASES.map((fc) => (
+          <span>검토할 거래</span>
+          <select value={needsPick ? '' : caseFacts.case_id} onChange={(e) => setSelectedCaseId(e.target.value)}>
+            {needsPick && <option value="" disabled>거래를 골라 주세요</option>}
+            {choices.map((fc) => (
               <option key={fc.item.case_id} value={fc.item.case_id}>
-                [{fc.dayLabel}] #{fc.item.rank_in_day} {fc.item.name} ({fc.item.case_id})
+                {fc.dayLabel} · {fc.item.rank_in_day}위 · {fc.item.name} · {usd(fc.item.candidate.usd)}
               </option>
             ))}
-            {!FEATURED_CASES.some((fc) => fc.item.case_id === caseFacts.case_id) && (
+            {!needsPick && !choices.some((fc) => fc.item.case_id === caseFacts.case_id) && (
               <option value={caseFacts.case_id}>
-                [{caseEntry.dayLabel}] #{unifiedCase.rank_in_day} {unifiedCase.name} ({caseFacts.case_id})
+                {caseEntry.dayLabel} · {unifiedCase.rank_in_day}위 · {unifiedCase.name} · {usd(unifiedCase.candidate.usd)}
               </option>
             )}
           </select>
         </label>
 
-        {!fromApi && <details className={styles.simWrap}>
+        {!fromApi && !needsPick && <details className={styles.simWrap}>
           <summary>시연용 · AI 의견 검증 상태 바꿔 보기</summary>
         <div className={styles.scenarios} role="group" aria-label="AI 의견 검증 상태 시연">
           {SCENARIO_OPTIONS.map((opt) => (
@@ -379,12 +398,15 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
         </div>
         </details>}
 
-        <button type="button" className={styles.button} onClick={() => onBackToDesk(dayKey, unifiedCase.id)}>
+        <button type="button" className={styles.button} onClick={() => onBackToDesk(dayKey, needsPick ? pickedCaseId : unifiedCase.id)}>
           ← 오늘 검토로 돌아가기
         </button>
+        {needsPick && (feed.status === 'loading'
+          ? <p role="status">거래 목록을 읽는 중이에요.</p>
+          : <p className={styles.error} role="alert">요청한 거래({pickedCaseId})가 지금 목록에 없어요. 위에서 거래를 고르면 결정과 보고서를 쓸 수 있어요.</p>)}
       </div>
 
-      <div className={styles.grid}>
+      {!needsPick && <div className={styles.grid}>
         <div className={styles.side}>
           <CaseFactsPanel facts={caseFacts} source={live.facts ? 'api' : fromApi ? (live.error ? 'error' : 'loading') : 'sample'} />
           <AssistPanel response={assistResponse} filtered={filtered} showErrorDetails={showErrorDetails}
@@ -414,7 +436,7 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
             viewingVersion={viewingVersion}
             canCreate={!savingReport && !!savedReview && (fromApi ? !liveReport.loading : !!assistResponse.ai_assist)}
             createHint={!savedReview
-              ? '왼쪽 「담당자 결정」을 저장하면 만들 수 있어요'
+              ? '「AI 권고와 담당자 결정」 칸에서 결정을 저장하면 만들 수 있어요'
               : !fromApi && !assistResponse.ai_assist ? '심사 의견 생성이 끝나면 만들 수 있어요' : undefined}
             saving={savingReport}
             error={reportError}
@@ -435,7 +457,7 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
             live={fromApi ? { editReason, onEditReason: setEditReason, loading: liveReport.loading, error: liveReport.error } : undefined}
           />
         </div>
-      </div>
+      </div>}
     </section>
   )
 }

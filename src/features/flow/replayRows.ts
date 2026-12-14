@@ -50,7 +50,7 @@ export function toReplayRow(row: ReplayRowSource, day: string): ReplayRowView {
         minute: replayMinute(row.timestamp, day),
         from: row.sender,
         to: row.receiver,
-        usd: row.amount_usd,
+        usd: Math.round(row.amount_usd * 100) / 100,
         format: row.payment_format,
       },
       score: row.score,

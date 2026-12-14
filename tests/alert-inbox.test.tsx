@@ -116,9 +116,16 @@ describe('경보함', () => {
       fireEvent.click(opener)
       fireEvent.keyDown(document, { key: 'Escape' })
       expect(screen.queryByRole('dialog', { name: '경보함' })).toBeNull()
-      act(() => { vi.runAllTimers() })
+      act(() => { vi.advanceTimersByTime(10) })
       expect(document.activeElement).toBe(opener)
+      // 알림 칸이 시간이 지나 사라졌으면 머리줄 버튼으로 돌아간다
       fireEvent.click(opener)
+      act(() => { vi.advanceTimersByTime(7000) })
+      fireEvent.keyDown(document, { key: 'Escape' })
+      act(() => { vi.advanceTimersByTime(10) })
+      const entrance = screen.getByRole('button', { name: /^경보함 · 확인 안 한 경보/ })
+      expect(document.activeElement).toBe(entrance)
+      fireEvent.click(entrance)
       fireEvent.click(screen.getByTestId('alert-inbox-backdrop'))
       expect(screen.queryByRole('dialog', { name: '경보함' })).toBeNull()
     } finally {

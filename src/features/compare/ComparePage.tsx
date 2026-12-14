@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { hhmm, usd } from '../../data/sample'
+import { formatLabel } from '../../ui/plainText'
 import { Glass } from '../../ui/Glass'
 import { FlowGraph3D } from '../flow/FlowGraph3D'
 import { dataVersionsDiffer, STATUS_LABEL, useCaseResearch } from '../live/research'
@@ -69,7 +70,7 @@ export function ComparePage() {
               <dt>시각</dt><dd>{SAMPLE_DAY} {hhmm(target.minute)}</dd>
               <dt>보낸 계좌</dt><dd>{target.from} <small>{bankName} 고객</small></dd>
               <dt>받은 계좌</dt><dd>{target.to} <small>다른 은행</small></dd>
-              <dt>금액 · 방식</dt><dd>{usd(target.usd)} · {target.format}</dd>
+              <dt>금액 · 방식</dt><dd>{usd(target.usd)} · {formatLabel(target.format)}</dd>
             </dl>
           </Glass>
 
@@ -100,7 +101,7 @@ export function ComparePage() {
             </table>
             {research.source === 'api' ? (
               <p className={styles.note}>
-                BE 연구 결과에서 읽은 값이에요(순위는 {bankName} 관여 후보 안). 「예비」는 바뀔 수 있어요.
+                서버 연구 결과에서 읽은 값이에요(순위는 {bankName} 관여 후보 안). 「예비」는 바뀔 수 있어요.
                 {' '}「결과 없음」은 그 결과 파일에 이 거래 행이 없다는 뜻이에요.
                 {dataVersionsDiffer(research.runs) && <b role="status"> A와 B1의 데이터 버전이 달라서 나란히 비교할 수 없어요.</b>}
               </p>
@@ -125,8 +126,9 @@ export function ComparePage() {
             <dl className={styles.facts}>
               <dt>보낸 거래</dt><dd>{BANK_DAY_FACTS.sent.toLocaleString('en-US')}건</dd>
               <dt>받은 거래</dt><dd>{BANK_DAY_FACTS.received}건</dd>
-              <dt>C-ref 최고 순위</dt><dd>{BANK_DAY_FACTS.bestRank.toLocaleString('en-US')}위 <small>상위 {BANK_DAY_FACTS.k} 목록에 없음</small></dd>
+              <dt>전체 시야 샘플에서 최고 순위</dt><dd>{BANK_DAY_FACTS.bestRank.toLocaleString('en-US')}위 <small>모든 은행 거래 안에서 · 상위 {BANK_DAY_FACTS.k}건 밖</small></dd>
             </dl>
+            <p className={styles.note}>이 순위는 예전에 만든 전체 시야 샘플 점수예요. 위 「검토 순위」의 C-ref는 새 연구 결과 파일에서 읽어서, 거기에 「미실행」이라고 나와도 서로 다른 값이에요.</p>
           </Glass>
         </div>
       </div>

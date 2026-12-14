@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Brand } from './Brand'
 import { screenHref, screens } from './useHashRoute'
@@ -6,7 +5,22 @@ import type { Screen } from './useHashRoute'
 import '../ui/dark-tokens.css'
 import styles from './Shell.module.css'
 
-export const grafanaUrl = import.meta.env.VITE_GRAFANA_URL?.trim()
+/**
+ * Grafana 주소. localhost 주소는 이 PC에서 화면을 열었을 때만 쓸 수 있으므로,
+ * 다른 주소(배포 화면 · 휴대폰)로 열었으면 안 열리는 링크 대신 아예 보이지 않게 한다.
+ */
+export function usableGrafanaUrl(url: string | undefined, pageHost: string): string | undefined {
+  const value = url?.trim()
+  if (!value) return undefined
+  const local = /^(localhost|127\.0\.0\.1|\[::1\])$/
+  try {
+    return local.test(new URL(value).hostname) && !local.test(pageHost) ? undefined : value
+  } catch {
+    return undefined
+  }
+}
+
+export const grafanaUrl = usableGrafanaUrl(import.meta.env.VITE_GRAFANA_URL, window.location.hostname)
 
 const icons = {
   flow: 'M3 12h4l3-7 4 14 3-7h4',
@@ -32,18 +46,10 @@ function Icon({ name }: { name: keyof typeof icons }) {
 }
 
 export function Shell({ screen, reviewDay, children }: { screen: Screen; reviewDay: string; children: ReactNode }) {
-  const [hovered, setHovered] = useState(false)
-  const [focused, setFocused] = useState(false)
-  const [pinned, setPinned] = useState(false)
-  const expanded = hovered || focused || pinned
-
   function screenLink(target: Screen) {
     return (
       <a className={styles.link} key={target} href={screenHref(target, null, target === 'today' ? reviewDay : undefined)}
-        aria-current={screen === target ? 'page' : undefined} onClick={() => {
-          setHovered(false)
-          setFocused(false)
-        }}>
+        aria-current={screen === target ? 'page' : undefined}>
         <Icon name={target} /><span>{labels[target]}</span>
       </a>
     )
@@ -54,24 +60,8 @@ export function Shell({ screen, reviewDay, children }: { screen: Screen; reviewD
       <div className={styles.grid} aria-hidden="true" />
       <div className={styles.scan} aria-hidden="true" />
       <img className={styles.crow} src={import.meta.env.BASE_URL + 'whiteeye-brand-logo.svg'} alt="" aria-hidden="true" />
-      <aside className={styles.sidebar} data-expanded={expanded}
-        onPointerEnter={(event) => { if (event.pointerType === 'mouse') setHovered(true) }}
-        onPointerLeave={() => setHovered(false)}
-        onKeyDown={(event) => {
-          if (event.key !== 'Escape' || !expanded) return
-          setHovered(false)
-          setFocused(false)
-          setPinned(false)
-          event.currentTarget.querySelector('button')?.focus()
-        }}>
-        <button type="button" className={styles.toggle} aria-controls="workspace-nav" aria-expanded={expanded}
-          aria-label={expanded ? '메뉴 접기' : '메뉴 펼치기'}
-          onClick={() => { setHovered(false); setFocused(false); setPinned(!expanded) }}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16" /><path d="M4 12h16" /><path d="M4 18h16" /></svg>
-        </button>
-        <nav id="workspace-nav" aria-label="업무 메뉴" className={styles.nav}
-          onFocus={() => setFocused(true)}
-          onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false) }}>
+      <aside className={styles.sidebar}>
+        <nav id="workspace-nav" aria-label="업무 메뉴" className={styles.nav}>
           {screens.map(screenLink)}
           {grafanaUrl && (
             <a className={styles.link} href={grafanaUrl} target="_blank" rel="noreferrer">
