@@ -2,12 +2,14 @@
   --rail-width: 80px;
   height: 100%;
   display: grid;
+  /* 첫 줄은 머리줄(로고가 왼쪽 맨 위), 그 아래 왼쪽이 메뉴 · 오른쪽이 본문 */
   grid-template-columns: var(--rail-width) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
   isolation: isolate;
   position: relative;
   overflow: hidden;
   overflow: clip; /* 주사선(.scan)이 아래로 넘쳐도 포커스 이동 · scrollIntoView로 셸이 밀려 올라가지 않게 */
-  background-image: radial-gradient(ellipse at 60% 25%, #12202a, transparent 65%);
+  background-image: var(--we-shell-bg);
 }
 
 /* HUD 바탕: 옅은 청록 격자 + 위에서 내려오는 주사선 + 로고 까마귀 */
@@ -21,25 +23,32 @@
 }
 .scan {
   left: 0; right: 0; top: -140px; height: 140px;
-  background: linear-gradient(transparent, #3fb8dc10 70%, #8fe3ff2a);
+  background: var(--we-scan-bg);
   animation: hud-scan 7s linear infinite;
 }
 @keyframes hud-scan { to { top: 100%; } }
 .crow {
   right: -3vw; bottom: -8vh;
   width: min(62vw, 980px);
-  opacity: .07;
-  filter: grayscale(1) brightness(1.6) drop-shadow(0 0 30px #3fb8dc);
+  opacity: var(--we-crow-opacity);
+  filter: var(--we-crow-filter);
 }
 .sidebar, .main { z-index: 1; }
 
 .sidebar {
+  grid-column: 1;
+  grid-row: 2;
+  min-height: 0;
   position: relative;
   z-index: 3;
-  background: var(--we-rail);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  overflow: hidden auto;
   border-right: 1px solid var(--we-line);
   padding: 11px 6px;
-  background: #0d1013e6;
+  background: var(--we-rail-bg);
 }
 
 .brand {
@@ -58,11 +67,11 @@
 .brand img {
   object-fit: contain;
   margin-block: -6px;
-  filter: grayscale(1) brightness(1.3) drop-shadow(0 0 6px #8fe3ff55);
+  filter: var(--we-logo-filter);
 }
 .brandName { display: grid; line-height: 1.15; }
 .brandName strong { font-size: 21px; letter-spacing: .01em; }
-.brandName em { font-style: normal; color: var(--we-accent-hi); text-shadow: 0 0 12px #8fe3ff77; }
+.brandName em { font-style: normal; color: var(--we-accent-hi); text-shadow: 0 0 12px rgb(var(--we-beam-hi) / calc(46.7% * var(--we-beam-k))); }
 .brandName small { color: var(--we-sub); font-size: 13px; font-weight: 500; }
 
 .nav { display: grid; gap: 5px; }
@@ -95,6 +104,8 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+/* 화면 밝기 전환 — 메뉴와 같은 모양으로 맨 아래에 */
+.theme { width: 100%; background: none; cursor: pointer; }
 .link:hover, .link[aria-current='page'] { border-color: var(--we-line-strong); background: var(--we-glass-hi); color: var(--we-hi); }
 .link:focus-visible { outline-offset: -2px; }
 .link[aria-current='page']::before {
@@ -108,17 +119,29 @@
   box-shadow: var(--we-glow);
 }
 
-.main { position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; min-height: 0; }
+/* 본문 영역은 셸 전체를 덮고 셸의 칸을 그대로 쓴다. 경보함 · 알림처럼 떠 있는 창은 칸에 넣지 않는다 */
+.main {
+  position: relative;
+  grid-column: 1 / -1;
+  grid-row: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-template-rows: subgrid;
+  min-width: 0;
+  min-height: 0;
+}
+.main > :first-child { grid-column: 1 / -1; grid-row: 1; }
+.main > :nth-child(2) { grid-column: 2; grid-row: 2; min-width: 0; }
 
 .header {
   display: flex;
   flex-wrap: wrap;
   gap: 10px 16px;
   align-items: center;
-  padding: 8px 24px 8px 16px;
+  padding: 8px 24px 8px 8px;
   border-bottom: 1px solid var(--we-line);
   position: relative;
-  background: linear-gradient(90deg, #0f1418f0, #0b0e11d9 60%);
+  background: var(--we-topbar-bg);
 }
 .header::after {
   content: '';
@@ -136,7 +159,7 @@
   --ink: var(--we-ink);
   --ink-2: var(--we-ink-soft);
   --wash: var(--we-label);
-  --wash-2: #ffffff33;
+  --wash-2: var(--we-wash-line);
   --hair: var(--we-line);
   --seal: var(--we-hi);
   --seal-deep: var(--we-ink-soft);
@@ -155,7 +178,8 @@
 .workspace :is(:global(.desk > .side), :global(.desk > .detail)) {
   position: relative;
   border-radius: 4px;
-  background: linear-gradient(180deg, #181d22e0, #13171bd8);
+  background: var(--we-desk-bg);
+  box-shadow: var(--we-panel-shadow);
   backdrop-filter: blur(3px);
   animation: whiteeye-boot .7s var(--we-ease) both;
 }
@@ -178,9 +202,15 @@
 }
 
 @media (max-width: 800px) {
-  .shell { --rail-width: 0px; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
-  .sidebar { padding: 4px 8px; overflow: auto hidden; }
-  .nav { display: flex; width: max-content; }
+  .shell { --rail-width: 0px; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); }
+  .main > :nth-child(2) { grid-column: 1; grid-row: 3; }
+  /* 경보함이 화면 전체를 덮을 때 메뉴 줄이 그 위로 올라오지 않게 */
+  .shell:has(.main [role='dialog']) .sidebar { z-index: 0; }
+  /* 메뉴 줄만 옆으로 밀리고 밝기 전환은 오른쪽 끝에 늘 보인다 */
+  .sidebar { flex-direction: row; align-items: center; padding: 4px 8px; overflow: hidden; border-right: 0; border-bottom: 1px solid var(--we-line); }
+  .nav { display: flex; min-width: 0; overflow: auto hidden; }
+  .nav .link { flex: none; }
+  .theme { flex: none; width: auto; border-left-color: var(--we-line); border-radius: 0 6px 6px 0; }
   .link { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 7px 10px; font-size: 14px; }
   .header { padding-inline: 16px; }
 }
@@ -188,4 +218,9 @@
 @media (prefers-reduced-motion: reduce) {
   .scan { display: none; }
   .link { transition: none; }
+}
+
+/* 휴대폰: 메뉴가 더 보이게 밝기 전환은 아이콘만(이름은 aria-label · title로 남는다) */
+@media (max-width: 520px) {
+  .theme span { display: none; }
 }

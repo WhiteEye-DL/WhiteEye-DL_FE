@@ -25,7 +25,7 @@
   .stroke.cand {
     stroke: var(--we-risk);
     stroke-width: 3.2;
-    filter: drop-shadow(0 0 6px #ff5a4e99);
+    filter: drop-shadow(0 0 6px rgb(var(--we-beam-risk) / calc(60% * var(--we-beam-k))));
   }
 
   .blot {

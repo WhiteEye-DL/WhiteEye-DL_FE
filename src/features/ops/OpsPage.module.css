@@ -6,9 +6,9 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 16px;
-  padding: 7px 24px 7px 16px;
+  padding: 7px 24px 7px 8px;
   border-bottom: 1px solid var(--we-line);
-  background: linear-gradient(90deg, #0f1418f0, #0b0e11d9 60%);
+  background: var(--we-topbar-bg);
 }
 .topbar::after {
   content: '';
@@ -43,7 +43,7 @@
   background: var(--we-sub);
 }
 
-.pill[data-active='true']::before { background: var(--we-risk); box-shadow: 0 0 10px var(--we-risk); }
+.pill[data-active='true']::before { background: var(--we-risk); box-shadow: 0 0 10px var(--we-risk-beam); }
 
 .grafana {
   border: 1px solid var(--we-hi);
@@ -86,6 +86,7 @@
   border: 1px solid var(--we-line);
   border-radius: 6px;
   background: var(--we-surface);
+  box-shadow: var(--we-panel-shadow);
   animation: whiteeye-rise .55s var(--we-ease) both;
 }
 .kpi:nth-child(2) { animation-delay: .05s; }
@@ -128,7 +129,7 @@
 .axis, .legend, .bin { color: var(--we-sub); font-size: 14px; }
 .plot { overflow: hidden; border-bottom: 1px solid var(--we-line); background: repeating-linear-gradient(to bottom, var(--we-line-soft) 0 1px, transparent 1px 50%); }
 .plot .spark { height: 100%; }
-.plot polyline { filter: drop-shadow(0 0 5px #3fb8dc80); }
+.plot polyline { filter: drop-shadow(0 0 5px rgb(var(--we-beam) / calc(50.2% * var(--we-beam-k)))); }
 .legend { grid-column: 2; display: flex; justify-content: space-between; padding-top: 4px; }
 
 .histogram {

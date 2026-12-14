@@ -18,8 +18,8 @@
   padding: 9px 40px 9px 12px;
   border: 1px solid var(--we-line-strong);
   border-radius: 4px;
-  background: linear-gradient(180deg, #181d22f0, #13171bf0);
-  box-shadow: 0 8px 26px #0009;
+  background: var(--we-float-bg);
+  box-shadow: 0 8px 26px var(--we-float-shade);
 }
 .open {
   display: grid;
@@ -31,8 +31,8 @@
   background: none;
   cursor: pointer;
 }
-.head strong { color: var(--we-accent-ink, #6fd3f0); font-size: 15px; }
-.open small { color: var(--we-accent-label, #8fbccb); font-size: 12px; font-weight: 600; }
+.head strong { color: var(--we-accent-ink); font-size: 15px; }
+.open small { color: var(--we-accent-label); font-size: 12px; font-weight: 600; }
 .open:hover strong { text-decoration: underline; text-underline-offset: 3px; }
 .head span { color: var(--we-sub); font-size: 13px; }
 .head span[data-tone='risk'] { color: var(--we-risk-ink); }
@@ -61,8 +61,8 @@
   border: 1px solid var(--tone);
   border-left-width: 3px;
   border-radius: 4px;
-  background: linear-gradient(180deg, #181d22f2, #101418f2);
-  box-shadow: 0 0 18px var(--tone-soft), 0 8px 22px #0008;
+  background: var(--we-card-bg);
+  box-shadow: 0 0 18px var(--tone-soft), 0 8px 22px var(--we-card-shade);
   animation: toast-in .32s var(--we-ease) both;
 }
 .card[data-tone='risk'] { --tone: var(--we-risk); --tone-soft: var(--we-risk-soft); }
@@ -94,7 +94,7 @@
   height: 2px;
   width: 100%;
   background: var(--tone);
-  box-shadow: 0 0 8px var(--tone);
+  box-shadow: 0 0 var(--we-tone-blur) var(--tone);
   transform-origin: left;
   animation: toast-bar linear both;
 }

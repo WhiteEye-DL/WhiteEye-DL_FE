@@ -1,26 +1,27 @@
 /* 경보함 서랍 — 검은 바탕 · 차콜 상자 · 청록 데이터, 빨강은 AI만 찾은 거래에만.
-   청록 글자색은 FE #37 토큰(--we-accent-ink · --we-accent-label)을 쓰고, 토큰이 없으면 같은 값으로 대신한다 */
+   청록 글자색은 FE #37 토큰(--we-accent-ink · --we-accent-label)을 쓴다 */
 .layer {
-  --ink: var(--we-accent-ink, #6fd3f0);
-  --label: var(--we-accent-label, #8fbccb);
+  --ink: var(--we-accent-ink);
+  --label: var(--we-accent-label);
   position: fixed;
   inset: 0;
   z-index: 6;
 }
 /* 바깥 누르기로 닫기 — 안개(흐림 · 흰 막) 없이 검게만 살짝 누른다 */
-.backdrop { position: absolute; inset: 0; background: #00000059; animation: backdrop-in .25s ease-out both; }
+.backdrop { position: absolute; inset: 0; background: var(--we-scrim-soft); animation: backdrop-in .25s ease-out both; }
 
 .drawer {
   position: absolute;
   top: 0;
   right: 0;
   bottom: 0;
-  display: grid;
-  grid-template-rows: auto auto auto 1fr auto;
+  /* 안내 문구가 있든 없든 목록 칸이 남은 높이를 채우고 「모두 확인」 줄은 늘 바닥에 */
+  display: flex;
+  flex-direction: column;
   width: min(440px, 100vw);
   border-left: 1px solid var(--we-line-strong);
   background: var(--we-bg);
-  box-shadow: -18px 0 40px #000c;
+  box-shadow: -18px 0 40px var(--we-drawer-shade);
   animation: drawer-in .38s var(--we-ease) both;
 }
 /* 여는 순간 왼쪽 모서리에 청록 빛이 위에서 아래로 한 번 훑는다 */
@@ -32,7 +33,7 @@
   width: 2px;
   height: 100%;
   background: linear-gradient(180deg, transparent, var(--we-accent-hi), var(--we-accent), transparent);
-  box-shadow: 0 0 12px var(--we-accent);
+  box-shadow: 0 0 12px var(--we-accent-beam);
   transform-origin: top;
   animation: edge-sweep .7s .1s var(--we-ease) both;
   pointer-events: none;
@@ -80,6 +81,7 @@
 
 .note { margin: 6px 16px 0; color: var(--label); font-size: 13px; }
 
+.list, .empty { flex: 1; min-height: 0; }
 .list {
   display: grid;
   align-content: start;
@@ -102,8 +104,8 @@
 .row[data-tone='risk'] { --tone: var(--we-risk); }
 /* 줄이 위에서부터 차례로 들어온다(앞 12줄까지만 늦춤) */
 .row { animation: row-in .32s calc(.12s + var(--i, 0) * 35ms) var(--we-ease) both; }
-.row[data-acknowledged='true'] { opacity: .5; }
-.row[data-acknowledged='true']:hover, .row[data-acknowledged='true']:focus-within { opacity: .8; }
+.row[data-acknowledged='true'] { opacity: var(--we-seen); }
+.row[data-acknowledged='true']:hover, .row[data-acknowledged='true']:focus-within { opacity: var(--we-seen-hover); }
 
 .kind { display: flex; align-items: center; gap: 8px; }
 .kind b { color: var(--ink); font-size: 14px; }
