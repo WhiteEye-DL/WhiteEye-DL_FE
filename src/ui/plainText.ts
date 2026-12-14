@@ -48,7 +48,7 @@ const TX_FIELDS: Record<string, string> = {
 export function refLabels(refs: readonly string[]): string[] {
   return [...new Set(refs.map((ref) => {
     const crit = /^crit:([1-5])(?:\.|$)/.exec(ref)
-    if (crit) return `심사 기준 ${MARKS[Number(crit[1]) - 1]}`
+    if (crit) return `검토 기준 ${MARKS[Number(crit[1]) - 1]}`
     const tx = /^tx:([^.]+)\.(\w+)$/.exec(ref)
     if (tx) return TX_FIELDS[tx[2]] ?? ref
     const agg = /^agg:(sender|receiver)_(in|out)_24h_(count|usd_sum)$/.exec(ref)
@@ -56,6 +56,9 @@ export function refLabels(refs: readonly string[]): string[] {
     return ref
   }))]
 }
+
+/** BE가 만든 문장의 「심사」를 화면 용어로 바꾼다. 보여 줄 때만 쓰고, 담당자가 쓴 글과 법령 원문에는 쓰지 않는다. */
+export const reviewTerms = (text: string) => text.replaceAll('심사 기준', '검토 기준').replaceAll('심사 의견', '분석 의견')
 
 /** 작성자 이름 뒤의 프롬프트 버전 표기를 화면에서만 뺀다(비교 · 저장 값은 그대로). */
 export const authorLabel = (author: string) => author.replace(/^(AI 초안 생성기) \(.*\)$/, '$1')

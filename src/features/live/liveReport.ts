@@ -4,7 +4,7 @@ import {
 } from '../../api'
 import type { BeReport, BeReviewAssist, ReportEditInput } from '../../api'
 import { CRITERIA } from '../../data/sample'
-import { criterionValues, formatLabel } from '../../ui/plainText'
+import { criterionValues, formatLabel, reviewTerms } from '../../ui/plainText'
 import type { FilteredAssistView } from '../../data/reviewReports'
 import type { ReportDraft, ReviewAssistResponse, ReviewOpinion, ValidationIssue } from '../../types'
 
@@ -34,7 +34,10 @@ export function splitCitations<T extends { doc_id: string }>(
 
 /** BE 응답을 화면의 분석 의견 모양으로 바꾼다. BE가 이미 실패 문장을 뺐으므로 화면에서 다시 거르지 않는다. */
 export function toAssistView(be: BeReviewAssist): { response: ReviewAssistResponse; filtered: FilteredAssistView | null } {
-  const validation = be.validation ?? { ok: false, issues: [] }
+  const validation = {
+    ok: be.validation?.ok ?? false,
+    issues: (be.validation?.issues ?? []).map((issue) => ({ ...issue, message: reviewTerms(issue.message) })),
+  }
   const ai = be.ai_assist
   const opinion: ReviewOpinion | null = ai
     ? {
@@ -63,15 +66,15 @@ export function toAssistView(be: BeReviewAssist): { response: ReviewAssistRespon
   return {
     response,
     filtered: {
-      visibleFacts: opinion.facts,
+      visibleFacts: opinion.facts.map((f) => ({ ...f, text: reviewTerms(f.text) })),
       usedTemplateFallback: be.facts_replaced_by_template,
       hiddenErrors,
       warnings: validation.issues.filter((issue) => issue.severity === 'warning'),
-      visibleInferences: opinion.inferences,
+      visibleInferences: opinion.inferences.map((inf) => ({ ...inf, text: reviewTerms(inf.text) })),
       visibleCriteria: opinion.criteria,
       visibleCitations: opinion.citations,
-      visibleMissingInfo: opinion.missing_info,
-      visibleAdditionalChecks: opinion.additional_checks,
+      visibleMissingInfo: opinion.missing_info.map(reviewTerms),
+      visibleAdditionalChecks: opinion.additional_checks.map(reviewTerms),
     },
   }
 }
@@ -109,7 +112,7 @@ export function useLiveAssist(txId: string | null) {
   return {
     be: current?.be ?? null,
     loading: !!txId && (!current || current.loading),
-    error: current?.error ?? null,
+    error: current?.error ? reviewTerms(current.error) : null,
     retry: () => (txId ? generate(txId) : Promise.resolve()),
   }
 }
@@ -168,13 +171,13 @@ export function toReportDraft(be: BeReport): LiveReportDraft {
           ? { opinion: opinion.opinion, label: labels[opinion.opinion], reason: opinion.reason, by: opinion.by ?? '작성자 미기재', saved_at: opinion.created_at }
           : null,
         narrative: basis.reviewer_narrative.trim()
-          ? `${basis.narrative}\n\n담당자 서술: ${basis.reviewer_narrative}`
-          : basis.narrative,
+          ? `${reviewTerms(basis.narrative)}\n\n담당자 서술: ${basis.reviewer_narrative}`
+          : reviewTerms(basis.narrative),
       },
       '6_analysis_notes': {
         related_summary: s['6_analysis_notes'].related.map((r) =>
           `거래 ${r.tx_id} · ${r.hop}단계 · ${r.relation}${r.after_target ? ' (기준 거래 뒤 — 근거로 안 씀)' : ''}`),
-        missing_info: s['6_analysis_notes'].unknowns,
+        missing_info: s['6_analysis_notes'].unknowns.map(reviewTerms),
         additional_checks: [],
         reviewer_note: s['6_analysis_notes'].notes || undefined,
       },

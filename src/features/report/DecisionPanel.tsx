@@ -39,7 +39,7 @@ export function DecisionPanel({
               </p>
             </>
           ) : (
-            <p className={styles.muted}>심사 의견 대기/실패 상태입니다.</p>
+            <p className={styles.muted}>분석 의견 대기/실패 상태입니다.</p>
           )}
         </section>
 

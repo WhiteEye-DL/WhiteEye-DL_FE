@@ -35,7 +35,7 @@ const icons = {
 const labels: Record<Screen, string> = {
   flow: '거래 흐름',
   today: '오늘 검토',
-  report: '심사·보고',
+  report: '검토·보고',
   results: '연구 결과',
   compare: '사례 비교',
   ops: '운영 상태',

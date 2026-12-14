@@ -587,7 +587,7 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
                         </span>
                       )}
                       <span className="desc">
-                        {c.criteria.length ? c.criteria.map((cr) => CRITERIA[cr]).join(', ') : '해당하는 심사 기준 없음'}
+                        {c.criteria.length ? c.criteria.map((cr) => CRITERIA[cr]).join(', ') : '해당하는 검토 기준 없음'}
                         {c.cluster !== NO_CLUSTER && <span className="cluster"> · 관계망 {c.cluster}</span>}
                       </span>
                     </span>
@@ -686,7 +686,7 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
                     className="go-report"
                     onClick={() => onOpenReportReview(selectedCase.case_id)}
                   >
-                    심사·보고로 이동 →
+                    검토·보고로 이동 →
                   </button>
                 </div>
               )}
@@ -717,7 +717,7 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
                   </div>
                 )}
 
-                <ul className="crit" aria-label="심사 기준">
+                <ul className="crit" aria-label="검토 기준">
                   {ALL_CRITERIA.map((cr) => {
                     const hit = selectedCase.criteria.includes(cr)
                     const fact = caseFacts?.criteria.find((entry) => entry.id === cr)

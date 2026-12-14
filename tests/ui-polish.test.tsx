@@ -34,7 +34,7 @@ describe('오늘 검토 날짜 탭', () => {
   })
 })
 
-describe('심사·보고 초안 v1 버튼', () => {
+describe('검토·보고 초안 v1 버튼', () => {
   it('담당자 결정을 저장하기 전에는 잠겨 있고 이유를 보여 준다', () => {
     window.location.hash = '#/report'
     render(<App />)

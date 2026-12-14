@@ -187,7 +187,7 @@ describe('이슈 #7 회귀 검증 (리뷰 피드백 반영)', () => {
     expect(filtered.visibleAdditionalChecks).toHaveLength(0)
   })
 
-  it('7. 목록 밖 경보 케이스도 심사 의견 저장이 가능하다', () => {
+  it('7. 목록 밖 경보 케이스도 담당자 의견 저장이 가능하다', () => {
     const mode = record('out:2022-09-07:r7-0', 'investigate', '목록 밖 경보 확인 필요', '담당자')
     const entry = latest('out:2022-09-07:r7-0')
 

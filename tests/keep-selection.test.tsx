@@ -187,7 +187,7 @@ describe('오늘 검토: 보던 거래가 사라지면 1위 거래로 넘어가�
   })
 })
 
-describe('심사·보고: 다른 거래에 저장되지 않게', () => {
+describe('검토·보고: 다른 거래에 저장되지 않게', () => {
   it('요청한 거래가 목록에 없으면 거래를 고를 때까지 결정 · 보고서 칸을 열지 않는다', async () => {
     render(<ReportPage focusCaseId="C-20220908-999" onBackToDesk={() => {}} />)
     await screen.findByRole('alert')
