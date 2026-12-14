@@ -1,7 +1,7 @@
 .panel {
   position: relative;
   min-width: 0;
-  padding: 14px 16px;
+  padding: 18px 20px;
   border: 1px solid var(--we-line);
   border-radius: 4px;
   background: linear-gradient(180deg, #181d22d9, #13171bd0);
@@ -25,7 +25,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: 4px 10px;
-  margin: 0 0 12px;
+  margin: 0 0 14px;
 }
 
 .header h2 { color: var(--we-accent-ink); margin: 0; font-size: 15px; font-weight: 750; letter-spacing: .01em; }

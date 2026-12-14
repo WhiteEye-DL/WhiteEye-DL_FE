@@ -1,4 +1,4 @@
-.overview { display: grid; gap: 16px; min-width: 0; }
+.overview { display: grid; gap: 20px; min-width: 0; }
 .dashboard {
   display: grid;
   grid-template-columns: minmax(210px, .9fr) minmax(310px, 1.6fr) minmax(210px, .85fr);
@@ -17,7 +17,7 @@
 .feed > section, .queuePanel > section { height: 100%; }
 .chart :global(.hc) { margin: 0; }
 .chart :global(.hc .m-ai), .chart :global(.hc .sw.ai) { fill: var(--we-risk); background-color: var(--we-risk); }
-.queueList { display: grid; gap: 8px; max-height: max(260px, calc(100dvh - 360px)); overflow: auto; padding: 2px; }
+.queueList { display: grid; gap: 10px; max-height: max(260px, calc(100dvh - 360px)); overflow: auto; padding: 2px; }
 .queueCard {
   position: relative;
   display: grid;
