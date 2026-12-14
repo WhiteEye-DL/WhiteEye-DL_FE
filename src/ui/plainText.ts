@@ -74,4 +74,13 @@ export function shortAccounts(ids: readonly string[]): Map<string, string> {
 export const ruleScopeNote = (viewBank: string | null | undefined) =>
   viewBank ? `R-03 · R-05는 ${viewBank} 은행에서 보이는 거래만으로 판단했어요.` : null
 
+/** 케이스 ID(C-YYYYMMDD-…)에서 「9월 7일」. 형식이 다르면 빈 문자열 — 화면에는 케이스 ID 대신 날짜를 보인다 */
+export function caseDayLabel(caseId: string): string {
+  const m = /^C-\d{4}(\d{2})(\d{2})-/.exec(caseId)
+  return m ? `${Number(m[1])}월 ${Number(m[2])}일` : ''
+}
+
+/** 「9월 7일 01:46」. 날짜를 모르면 시각만 */
+export const dayTime = (caseId: string, time: string) => [caseDayLabel(caseId), time].filter(Boolean).join(' ')
+
 export const SCORE_HELP = '위험 점수는 모델이 매긴 상대 값이에요. 높을수록 먼저 보고, 0보다 작을 수도 있어요. 확률이나 확정 판정이 아니에요.'

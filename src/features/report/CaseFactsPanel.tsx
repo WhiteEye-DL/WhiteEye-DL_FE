@@ -12,6 +12,12 @@ const SOURCE_NOTE = {
   sample: '시연 데이터',
 } as const
 
+/** 「2022-09-07T13:05:00」 → 「9월 7일 13:05」 */
+function dateTime(iso: string): string {
+  const m = /^\d{4}-(\d{2})-(\d{2})[T ](\d{2}:\d{2})/.exec(iso)
+  return m ? `${Number(m[1])}월 ${Number(m[2])}일 ${m[3]}` : iso.replace('T', ' ').slice(0, 16)
+}
+
 export function CaseFactsPanel({ facts, source = 'sample' }: { facts: CaseFacts; source?: keyof typeof SOURCE_NOTE }) {
   return (
     <Glass
@@ -20,8 +26,8 @@ export function CaseFactsPanel({ facts, source = 'sample' }: { facts: CaseFacts;
     >
       <dl className={styles.facts}>
         <div>
-          <dt>거래 번호 · 시각</dt>
-          <dd className={styles.strong}>{facts.target.tx_id} · {facts.tx_time.replace('T', ' ').slice(0, 16)}</dd>
+          <dt>날짜 · 시각</dt>
+          <dd className={styles.strong}>{dateTime(facts.tx_time)}</dd>
         </div>
         <div>
           <dt>계좌 흐름</dt>
@@ -32,6 +38,10 @@ export function CaseFactsPanel({ facts, source = 'sample' }: { facts: CaseFacts;
           <dd className={styles.strong}>
             {money(facts.target.amount_usd)}달러 ({formatLabel(facts.target.payment_format)})
           </dd>
+        </div>
+        <div>
+          <dt>거래 번호</dt>
+          <dd>{facts.target.tx_id}</dd>
         </div>
         <div>
           <dt>그날 순위 · 위험 점수</dt>

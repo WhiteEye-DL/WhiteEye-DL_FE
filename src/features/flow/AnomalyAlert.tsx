@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { hhmm, usd } from '../../data/sample'
-import { SCORE_HELP, formatLabel } from '../../ui/plainText'
+import { SCORE_HELP, dayTime, formatLabel } from '../../ui/plainText'
 import type { UnifiedCase } from '../../types'
 import styles from './AnomalyAlert.module.css'
 
@@ -51,7 +51,7 @@ export function AnomalyAlert({ entry, others, onDetail, onReview, onContinue, on
         </p>
         <div className={styles.money}>{usd(candidate.usd)}</div>
         <dl className={styles.facts}>
-          <div><dt>시각</dt><dd>{hhmm(candidate.minute)}</dd></div>
+          <div><dt>날짜 · 시각</dt><dd>{dayTime(entry.case_id, hhmm(candidate.minute))}</dd></div>
           <div><dt>보낸 계좌 → 받은 계좌</dt><dd>{candidate.from} → {candidate.to}</dd></div>
           <div><dt>순위 · 위험 점수</dt><dd title={SCORE_HELP}>{entry.rank_in_day}위 · {entry.score.toFixed(2)}</dd></div>
           <div><dt>방식</dt><dd>{formatLabel(candidate.format)}</dd></div>

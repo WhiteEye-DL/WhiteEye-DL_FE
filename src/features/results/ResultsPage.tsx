@@ -130,6 +130,8 @@ export function ResultsPage() {
           </Glass>
           {runs.length > 0 && (
             <Glass title="결과 파일" detail={`${runs.length}묶음`}>
+              <details className={styles.runsWrap}>
+              <summary>상세 정보 · 결과 파일 이름과 데이터 버전</summary>
               <ul className={styles.runs}>
                 {runs.map((run) => (
                   <li key={run.run_id}>
@@ -139,6 +141,7 @@ export function ResultsPage() {
                   </li>
                 ))}
               </ul>
+              </details>
             </Glass>
           )}
         </div>
