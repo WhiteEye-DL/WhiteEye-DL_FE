@@ -12,14 +12,9 @@ import { TransactionPreview } from './TransactionPreview'
 import { useAlertModalSetting } from './useAlertModalSetting'
 import { toReplayRow, toReviewView } from './replayRows'
 import type { FlowControls } from './useLiveReplay'
-import { shortAccounts } from '../../ui/plainText'
+import { useViewBank } from '../live/dayFeed'
+import { ruleScopeNote, shortAccounts } from '../../ui/plainText'
 import styles from './FlowPage.module.css'
-
-/** 좁은 표에서는 계좌 끝자리만 보인다. 전체 번호는 title · aria-label에 있다 */
-function shortPair(from: string, to: string) {
-  const labels = shortAccounts([from, to])
-  return `${labels.get(from)} → ${labels.get(to)}`
-}
 
 export function FlowPage({ onOpenReview, controls }: {
   onOpenReview: (day: string, entryId: string | null) => void
@@ -34,6 +29,7 @@ export function FlowPage({ onOpenReview, controls }: {
   const inboxButton = useRef<HTMLButtonElement>(null)
   const [alarmSeen, setAlarmSeen] = useState<ReadonlySet<string>>(() => new Set())
   const reviews = useReviewLog()
+  const viewBank = useViewBank(controls.source === 'api' ? day.cases[0]?.tx_id ?? null : null)
   // BE 재생 중 마감 전에는 오늘 검토가 아직 확정 목록이 아니다(/queue 409) → 검토로 보내지 않는다
   const reviewLocked = controls.source === 'api' && !closed
   const lockedNote = '마감 뒤 오늘 검토에서 검토할 수 있어요'
@@ -45,8 +41,8 @@ export function FlowPage({ onOpenReview, controls }: {
     id: entry.id,
     minute: entry.candidate.minute,
     amount: entry.candidate.usd,
-    accounts: `${entry.candidate.from} → ${entry.candidate.to}`,
-    short: shortPair(entry.candidate.from, entry.candidate.to),
+    from: entry.candidate.from,
+    to: entry.candidate.to,
     text: entry.criteria.map((id) => CRITERIA[id]).join(' · '),
     ruleIds: entry.rule_hits.map(({ rule_id }) => rule_id).join(', '),
   })), [day])
@@ -54,13 +50,16 @@ export function FlowPage({ onOpenReview, controls }: {
     id: entry.id,
     minute: entry.minute,
     amount: entry.txn.usd,
-    accounts: `${entry.txn.from} → ${entry.txn.to}`,
-    short: shortPair(entry.txn.from, entry.txn.to),
+    from: entry.txn.from,
+    to: entry.txn.to,
     text: entry.rule_hits.map(({ reason_text }) => reason_text).join(' · '),
     ruleIds: entry.rule_hits.map(({ rule_id }) => rule_id).join(', '),
   })), [day])
   const recent = [...caseEvents, ...outsideEvents]
     .filter((entry) => entry.minute <= minute).sort((a, b) => b.minute - a.minute).slice(0, 24)
+  // 좁은 표에서는 계좌 끝자리만 보인다(전체 번호는 title · aria-label). 다른 줄과도 헷갈리지 않게 표 전체 계좌로 줄인다
+  const shortNames = shortAccounts([...new Set(recent.flatMap((entry) => [entry.from, entry.to]))])
+  const scopeNote = ruleScopeNote(viewBank)
 
   const { reviewed } = useMemo(() => {
     const reviewed = new Set<string>()
@@ -189,7 +188,7 @@ export function FlowPage({ onOpenReview, controls }: {
               </dd>
             </div>
             <div><dt>{closed ? '오늘 검토 목록' : '잠정 검토 목록'}</dt><dd>{kpis.queue.toLocaleString('ko-KR')}건</dd></div>
-            <div><dt title="모델 목록 중 모의 규칙 미적중 — 정답을 찾은 건수가 아니에요">모의 규칙 미적중</dt><dd data-tone="risk">{kpis.aiOnly.toLocaleString('ko-KR')}건</dd></div>
+            <div><dt title={['모델 목록 중 모의 규칙 미적중 — 정답을 찾은 건수가 아니에요.', scopeNote].filter(Boolean).join(' ')}>모의 규칙 미적중</dt><dd data-tone="risk">{kpis.aiOnly.toLocaleString('ko-KR')}건</dd></div>
             <div><dt>남은 검토</dt><dd>{kpis.waiting.toLocaleString('ko-KR')}건</dd></div>
           </dl>
         </div>
@@ -253,8 +252,8 @@ export function FlowPage({ onOpenReview, controls }: {
                         <tr key={entry.id}>
                           <td>{hhmm(entry.minute)}</td>
                           <td className={styles.detailCell}>
-                            <button type="button" className={styles.caseLink} title={entry.accounts} aria-label={entry.accounts} onClick={() => pick(entry.id)}>
-                              {entry.short}
+                            <button type="button" className={styles.caseLink} title={`${entry.from} → ${entry.to}`} aria-label={`${entry.from} → ${entry.to}`} onClick={() => pick(entry.id)}>
+                              {shortNames.get(entry.from)} → {shortNames.get(entry.to)}
                             </button>
                             {(entry.ruleIds || entry.text) && <small className={styles.feedRules}>{[entry.ruleIds, entry.text].filter(Boolean).join(' · ')}</small>}
                           </td>
@@ -286,7 +285,7 @@ export function FlowPage({ onOpenReview, controls }: {
         onReview={() => { markSeen([alarm.id]); acknowledgeAlert(alarm.id); openReview(alarm.id) }}
         onContinue={() => { markSeen(unseenAi.map((alert) => alert.id)); setPlaying(true) }}
         onDismiss={() => markSeen([alarm.id])} />}
-      {preview && <TransactionPreview entry={preview} onClose={() => setPreviewId(null)}
+      {preview && <TransactionPreview entry={preview} viewBank={viewBank} onClose={() => setPreviewId(null)}
         reviewLockedNote={reviewLocked ? lockedNote : undefined}
         onOpenReview={() => { setPreviewId(null); openReview(preview.id) }} />}
     </>

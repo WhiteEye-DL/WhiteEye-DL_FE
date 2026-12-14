@@ -70,4 +70,8 @@ export function shortAccounts(ids: readonly string[]): Map<string, string> {
   }))
 }
 
+/** 은행 시야에서는 R-03 · R-05가 일부 거래만 보고 판단한 결과다. 시야를 모르거나 전체 시야면 붙이지 않는다. */
+export const ruleScopeNote = (viewBank: string | null | undefined) =>
+  viewBank ? `R-03 · R-05는 ${viewBank} 은행에서 보이는 거래만으로 판단했어요.` : null
+
 export const SCORE_HELP = '위험 점수는 모델이 매긴 상대 값이에요. 높을수록 먼저 보고, 0보다 작을 수도 있어요. 확률이나 확정 판정이 아니에요.'

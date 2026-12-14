@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Row } from '../src/api'
+import App from '../src/App'
 import { amountIn } from '../src/data/sample'
 import { refreshFeed, resetFeedForTest } from '../src/features/live/dayFeed'
 import { resetLoadedReviewsForTest } from '../src/features/live/reviewSync'
@@ -76,6 +77,72 @@ describe('오늘 검토: 목록을 다시 읽어도 고른 거래를 지킨다',
     fireEvent.keyDown(reason(), { key: 'Enter', ctrlKey: true })
     await waitFor(() => expect(posted).toHaveLength(1))
     expect(posted[0]).toMatchObject({ tx_id: '203', reason: '3위 거래 사유' })
+  })
+})
+
+describe('오늘 검토: 보던 거래가 사라지면 1위 거래로 넘어가지 않는다', () => {
+  const reason = () => document.querySelector('.decide textarea') as HTMLTextAreaElement | null
+  const selected = () => document.querySelector('[data-id][aria-selected="true"]')
+  const write = (id: string, text: string) => {
+    fireEvent.click(document.querySelector(`[data-id="${id}"]`)!)
+    fireEvent.change(reason()!, { target: { value: text } })
+  }
+  const closeOtherDay = async () => {
+    closed = { '2022-09-07': 100 } // 서버는 지금 불러온 하루만 내준다
+    act(() => refreshFeed())
+    await waitFor(() => expect(document.querySelector('[data-id="101"]')).toBeTruthy())
+    await settle()
+  }
+  const expectEmptied = () => {
+    expect(selected()).toBeNull()
+    expect(reason()).toBeNull()
+    expect(screen.getByRole('alert').textContent).toContain('저장하지 않은 사유')
+  }
+
+  it('목록 밖 규칙 경보에 쓰는 중에 목록을 다시 읽어도 거래와 사유가 그대로다', async () => {
+    render(<ReviewDesk dayKey="2022-09-08" focusCase={null} onOpenReportReview={() => {}} />)
+    await waitFor(() => expect(document.querySelector('[data-id="203"]')).toBeTruthy())
+    await act(async () => sendOutside())
+    await settle()
+    fireEvent.click(screen.getByRole('tab', { name: /목록 밖 규칙 경보/ }))
+    write('901', '목록 밖 사유')
+
+    act(() => refreshFeed())
+    await settle()
+
+    expect(selected()?.getAttribute('data-id')).toBe('901')
+    expect(reason()?.value).toBe('목록 밖 사유')
+  })
+
+  it('보던 날이 다른 날로 바뀌면 선택을 비우고, 쓰던 사유를 안내에 남긴다', async () => {
+    render(<ReviewDesk dayKey="2022-09-08" focusCase={null} onOpenReportReview={() => {}} />)
+    await waitFor(() => expect(document.querySelector('[data-id="203"]')).toBeTruthy())
+    write('203', '아직 저장 안 한 사유')
+    await closeOtherDay()
+    expectEmptied()
+    expect(screen.getByRole('alert').textContent).toContain('아직 저장 안 한 사유')
+
+    fireEvent.click(document.querySelector('[data-id="102"]')!)
+    expect(reason()?.value).toBe('')
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('서버 목록을 읽는 동안에는 의견 칸을 열지 않는다(예시 목록이 진짜 목록으로 바뀌기 때문)', async () => {
+    render(<ReviewDesk dayKey="2022-09-08" focusCase={null} onOpenReportReview={() => {}} />)
+    expect(screen.getByText('서버에서 확정 목록을 읽는 중이에요')).toBeTruthy()
+    expect(reason()).toBeNull()
+    await waitFor(() => expect(document.querySelector('[data-id="203"]')).toBeTruthy())
+    expect(reason()).toBeTruthy()
+  })
+
+  it('주소에 날짜가 있는 화면에서도 같다', async () => {
+    window.location.hash = '#/today?day=2022-09-08'
+    render(<App />)
+    await waitFor(() => expect(document.querySelector('[data-id="203"]')).toBeTruthy())
+    write('203', '주소로 연 사유')
+    await closeOtherDay()
+    expectEmptied()
+    window.location.hash = ''
   })
 })
 
