@@ -15,6 +15,9 @@ export type FeedState = { status: 'loading' | 'ready'; source: FeedSource; days:
 
 const SAMPLE: FeedState = { status: 'ready', source: 'sample', days: DAYS, note: null }
 
+/** 관계망 묶음이 없는 거래에 붙이는 이름 */
+export const NO_CLUSTER = '묶음 없음'
+
 function dayLabel(day: string): string {
   const [, month, date] = day.split('-').map(Number)
   return `${month}월 ${date}일`
@@ -33,9 +36,9 @@ function txnOf(row: Row, day: string): Txn {
 
 function headlineOf(row: Row): string {
   const met = row.criteria.map((id) => CRITERIA[id]).filter(Boolean)
-  if (met.length) return `${met.join(' · ')} 정황이 보여요. 관련 거래로 이어서 확인해요.`
-  if (row.rule_hits.length) return '규칙 경보가 걸린 거래예요. 관련 거래로 이어서 확인해요.'
-  return '규칙에는 안 걸리고 모델 점수로만 올라온 거래예요. 관련 거래로 이어서 확인해요.'
+  if (met.length) return `${met.join(' · ')} 정황이 보여요.`
+  if (row.rule_hits.length) return '규칙 경보가 걸린 거래예요.'
+  return '규칙에는 안 걸리고 모델 점수로만 올라온 거래예요.'
 }
 
 export function rowToCase(row: Row, day: string, modelRunId: string): UnifiedCase {
@@ -48,7 +51,7 @@ export function rowToCase(row: Row, day: string, modelRunId: string): UnifiedCas
     rank_in_day: row.rank ?? 0,
     model_run_id: modelRunId,
     criteria: row.criteria,
-    cluster: row.cluster_id ?? '묶음 없음',
+    cluster: row.cluster_id ?? NO_CLUSTER,
     headline: headlineOf(row),
     candidate: txnOf(row, day),
     evidence: [],
@@ -96,7 +99,7 @@ export async function loadFeed(signal?: AbortSignal): Promise<FeedState> {
   try {
     available = await getDays(signal)
   } catch {
-    return { ...SAMPLE, note: 'BE에 연결하지 못해 시연 데이터를 보여 줘요.' }
+    return { ...SAMPLE, note: '서버에 연결하지 못해 예시를 보여 줘요.' }
   }
   const days: Day[] = []
   let notClosed = 0
@@ -109,8 +112,8 @@ export async function loadFeed(signal?: AbortSignal): Promise<FeedState> {
     }
   }
   if (!days.length) {
-    const why = notClosed ? '아직 마감된 날이 없어' : 'BE에 재생할 날이 없어'
-    return { ...SAMPLE, note: `${why} 시연 데이터를 보여 줘요. 거래 흐름에서 하루를 끝까지 재생하면 확정 목록이 생겨요.` }
+    const why = notClosed ? '아직 마감된 날이 없어' : '서버에 재생할 날이 없어'
+    return { ...SAMPLE, note: `${why} 예시를 보여 줘요. 거래 흐름에서 하루를 끝까지 재생하면 확정 목록이 생겨요.` }
   }
   return { status: 'ready', source: 'api', days, note: null }
 }
@@ -144,7 +147,7 @@ export function refreshFeed() {
       publish(feed)
       if (feed.source === 'api') void loadRuleOutside(feed)
     },
-    () => publish({ ...SAMPLE, note: 'BE 응답을 읽지 못해 시연 데이터를 보여 줘요.' }),
+    () => publish({ ...SAMPLE, note: '서버 응답을 읽지 못해 예시를 보여 줘요.' }),
   )
 }
 

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { hhmm, usd } from '../../data/sample'
+import { SCORE_HELP, formatLabel } from '../../ui/plainText'
 import type { UnifiedCase } from '../../types'
 import styles from './AnomalyAlert.module.css'
 
@@ -52,8 +53,8 @@ export function AnomalyAlert({ entry, others, onDetail, onReview, onContinue, on
         <dl className={styles.facts}>
           <div><dt>시각</dt><dd>{hhmm(candidate.minute)}</dd></div>
           <div><dt>보낸 계좌 → 받은 계좌</dt><dd>{candidate.from} → {candidate.to}</dd></div>
-          <div><dt>위험 점수 · 순위</dt><dd>{entry.score.toFixed(2)} · {entry.rank_in_day}위</dd></div>
-          <div><dt>방식</dt><dd>{candidate.format}</dd></div>
+          <div><dt>순위 · 위험 점수</dt><dd title={SCORE_HELP}>{entry.rank_in_day}위 · {entry.score.toFixed(2)}</dd></div>
+          <div><dt>방식</dt><dd>{formatLabel(candidate.format)}</dd></div>
         </dl>
         {entry.headline && <p className={styles.headline}>{entry.headline}</p>}
         {others > 0 && <p className={styles.more}>같이 들어온 AI만 찾은 거래가 {others}건 더 있어요. 검토 대기열에서 볼 수 있어요.</p>}

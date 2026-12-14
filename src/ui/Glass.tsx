@@ -6,7 +6,7 @@ export function Glass({ title, detail, source, actions, tone = 'light', children
   /** 머리줄 오른쪽 끝에 두는 버튼 · 표시 */
   actions?: ReactNode
   tone?: 'light' | 'dark'
-  detail?: string
+  detail?: ReactNode
   source?: string
   children: ReactNode
 }) {

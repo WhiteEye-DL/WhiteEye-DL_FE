@@ -1,5 +1,6 @@
 import { LAW_KB_META, type FilteredAssistView } from '../../data/reviewReports'
 import { splitCitations } from '../live/liveReport'
+import { refLabels } from '../../ui/plainText'
 import type { ReviewAssistResponse } from '../../types'
 import { Glass } from '../../ui/Glass'
 import styles from './ReportPage.module.css'
@@ -16,11 +17,10 @@ export function AssistPanel({ response, filtered, showErrorDetails, onToggleErro
 }) {
   const assist = response.ai_assist
   const { domestic, foreign } = splitCitations(filtered?.visibleCitations ?? [], (id) => LAW_KB_META[id]?.kind)
-  const generator = assist ? `생성기: ${assist.generator.mode} / ${assist.generator.prompt_version}` : undefined
+  const generator = assist ? `만든 방식 ${assist.generator.mode} · 프롬프트 ${assist.generator.prompt_version}` : undefined
 
   return (
-    <Glass title="RAG 심사 의견 보조"
-      detail={sourceLabel ? [sourceLabel, generator].filter(Boolean).join(' · ') : generator}>
+    <Glass title="AI 분석 의견" detail={<span title={generator}>{sourceLabel ?? '시연용 예시'}</span>}>
       {sourceLabel && (
         <p className={styles.note} role="note" data-source={sourceLabel}>
           <span className={styles.tplBadge}>{sourceLabel}</span>
@@ -63,7 +63,7 @@ export function AssistPanel({ response, filtered, showErrorDetails, onToggleErro
           )}
           {filtered.usedTemplateFallback && (
             <p className={styles.fallback} role="note">
-              사실 문장이 전부 검증에 실패하여 <b>CaseFacts 기반 기본 템플릿 문장</b>으로 자동 대체했습니다.
+              사실 문장이 전부 검증에 실패하여 <b>거래 사실로 만든 기본 문장</b>으로 자동 대체했습니다.
             </p>
           )}
 
@@ -77,7 +77,7 @@ export function AssistPanel({ response, filtered, showErrorDetails, onToggleErro
                 {filtered.visibleFacts.map((f, i) => (
                   <li key={i}>
                     <p>{f.text}</p>
-                    <div className={styles.refs}>{f.refs.map((r) => <code key={r}>{r}</code>)}</div>
+                    <div className={styles.refs}>{refLabels(f.refs).map((r) => <code key={r}>{r}</code>)}</div>
                   </li>
                 ))}
               </ul>
@@ -90,7 +90,7 @@ export function AssistPanel({ response, filtered, showErrorDetails, onToggleErro
                   {filtered.visibleInferences.map((inf, i) => (
                     <li key={i}>
                       <p>{inf.text}</p>
-                      <div className={styles.refs}>{inf.basis_refs.map((r) => <code key={r}>{r}</code>)}</div>
+                      <div className={styles.refs}>{refLabels(inf.basis_refs).map((r) => <code key={r}>{r}</code>)}</div>
                     </li>
                   ))}
                 </ul>
@@ -103,7 +103,7 @@ export function AssistPanel({ response, filtered, showErrorDetails, onToggleErro
           <h3 className={styles.subhead}>관련 근거와 참고 출처</h3>
           <div className={styles.split}>
             <section className={styles.block}>
-              <h4>국내 법령 (지식베이스 조각)</h4>
+              <h4>국내 법령</h4>
               {domestic.length > 0 ? (
                 <ul className={styles.citations}>
                   {domestic.map((c) => {

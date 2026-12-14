@@ -12,6 +12,7 @@ import {
   reviewOpinionFor,
   type ValidationScenario,
 } from '../../data/reviewReports'
+import { usd } from '../../data/sample'
 import { findCaseIn, useCaseFacts, useFeed } from '../live/dayFeed'
 import { createInitialDraft, saveNextReportVersion, useReportHistory } from '../../store/reports'
 import { useReviewLog } from '../../store/reviews'
@@ -25,6 +26,9 @@ import { CaseFactsPanel } from './CaseFactsPanel'
 import { DecisionPanel } from './DecisionPanel'
 import { ReportDraftPanel } from './ReportDraftPanel'
 import styles from './ReportPage.module.css'
+
+/** 서버 목록에서 바로 고를 수 있게 보여 주는 상위 거래 수(나머지는 오늘 검토에서 연다) */
+const LIVE_CHOICES = 50
 
 const SCENARIO_OPTIONS: { key: ValidationScenario; label: string }[] = [
   { key: 'ready', label: '정상 검증' },
@@ -43,18 +47,25 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
   onBackToDesk: (dayKey: string, caseId: string) => void
 }) {
   const defaultCaseId = EXAMPLE_CASE_FACTS_TX100.case_id
-  const [selectedCaseId, setSelectedCaseId] = useState<string>(focusCaseId || defaultCaseId)
+  const [pickedCaseId, setSelectedCaseId] = useState<string | null>(focusCaseId)
 
   useEffect(() => {
     if (focusCaseId) setSelectedCaseId(focusCaseId)
   }, [focusCaseId])
 
   const feed = useFeed()
-  const caseEntry = useMemo(
-    () => (feed.source === 'api' ? findCaseIn(feed.days, selectedCaseId) : null)
-      ?? findUnifiedCase(selectedCaseId) ?? FEATURED_CASES[0],
+  // 서버 목록이 있으면 메뉴로 바로 들어와도 시연 거래가 아니라 실제 목록의 1위 거래를 연다
+  const choices = useMemo(() => {
+    if (feed.source !== 'api') return FEATURED_CASES
+    const [day] = feed.days
+    return day.cases.slice(0, LIVE_CHOICES).map((item) => ({ dayKey: day.key, dayLabel: day.label, item }))
+  }, [feed])
+  const selectedCaseId = pickedCaseId ?? (feed.source === 'api' ? choices[0]?.item.case_id : null) ?? defaultCaseId
+  const found = useMemo(
+    () => (feed.source === 'api' ? findCaseIn(feed.days, selectedCaseId) : null) ?? findUnifiedCase(selectedCaseId),
     [feed, selectedCaseId],
   )
+  const caseEntry = found ?? choices[0] ?? FEATURED_CASES[0]
   const fromApi = feed.source === 'api' && findCaseIn(feed.days, caseEntry.item.case_id) !== null
   const dayKey = caseEntry.dayKey
   const unifiedCase = caseEntry.item
@@ -142,7 +153,7 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
         by: opinionAuthorName.trim() || '담당자',
         source: fromApi ? 'api' : 'sample',
       })
-      setOpinionSavedMsg(fromApi ? '담당자 결정이 BE에 저장되었습니다.' : '담당자 결정이 저장되었습니다.')
+      setOpinionSavedMsg(fromApi ? '담당자 결정이 서버에 저장되었습니다.' : '담당자 결정이 저장되었습니다.')
       setStampKey((k) => k + 1)
     } catch (error) {
       setOpinionSavedMsg(`BE에 저장하지 못했어요: ${error instanceof Error ? error.message : '알 수 없는 오류'}`)
@@ -353,16 +364,16 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
     <section className={styles.page}>
       <div className={styles.toolbar}>
         <label className={styles.picker}>
-          <span>검토 케이스</span>
+          <span>검토할 거래</span>
           <select value={caseFacts.case_id} onChange={(e) => setSelectedCaseId(e.target.value)}>
-            {FEATURED_CASES.map((fc) => (
+            {choices.map((fc) => (
               <option key={fc.item.case_id} value={fc.item.case_id}>
-                [{fc.dayLabel}] #{fc.item.rank_in_day} {fc.item.name} ({fc.item.case_id})
+                {fc.dayLabel} · {fc.item.rank_in_day}위 · {fc.item.name} · {usd(fc.item.candidate.usd)}
               </option>
             ))}
-            {!FEATURED_CASES.some((fc) => fc.item.case_id === caseFacts.case_id) && (
+            {!choices.some((fc) => fc.item.case_id === caseFacts.case_id) && (
               <option value={caseFacts.case_id}>
-                [{caseEntry.dayLabel}] #{unifiedCase.rank_in_day} {unifiedCase.name} ({caseFacts.case_id})
+                {caseEntry.dayLabel} · {unifiedCase.rank_in_day}위 · {unifiedCase.name} · {usd(unifiedCase.candidate.usd)}
               </option>
             )}
           </select>
@@ -382,6 +393,9 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
         <button type="button" className={styles.button} onClick={() => onBackToDesk(dayKey, unifiedCase.id)}>
           ← 오늘 검토로 돌아가기
         </button>
+        {!found && pickedCaseId && feed.status !== 'loading' && (
+          <p className={styles.error} role="alert">요청한 거래({pickedCaseId})가 목록에 없어 다른 거래({unifiedCase.name})를 보여 주고 있어요.</p>
+        )}
       </div>
 
       <div className={styles.grid}>
@@ -414,7 +428,7 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
             viewingVersion={viewingVersion}
             canCreate={!savingReport && !!savedReview && (fromApi ? !liveReport.loading : !!assistResponse.ai_assist)}
             createHint={!savedReview
-              ? '왼쪽 「담당자 결정」을 저장하면 만들 수 있어요'
+              ? '「AI 권고와 담당자 결정」 칸에서 결정을 저장하면 만들 수 있어요'
               : !fromApi && !assistResponse.ai_assist ? '심사 의견 생성이 끝나면 만들 수 있어요' : undefined}
             saving={savingReport}
             error={reportError}

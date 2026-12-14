@@ -41,7 +41,7 @@ export function snapshotToDay(snapshot: Snapshot): Day {
 }
 
 function toAlert(row: Row, day: string, aiOnly: boolean): Alert {
-  return { id: row.tx_id, minute: replayMinute(row.timestamp, day), amount: row.amount_usd, score: row.score ?? 0, aiOnly }
+  return { id: row.tx_id, minute: replayMinute(row.timestamp, day), amount: Math.round(row.amount_usd * 100) / 100, score: row.score ?? 0, aiOnly }
 }
 
 /**
@@ -127,7 +127,7 @@ export function useLiveReplay(): { available: boolean; controls: FlowControls | 
       setNote(null)
       await action()
     } catch (error) {
-      setNote(`BE 재생 조작에 실패했어요: ${error instanceof Error ? error.message : '알 수 없는 오류'}`)
+      setNote(`재생 조작에 실패했어요: ${error instanceof Error ? error.message : '알 수 없는 오류'}`)
     }
   }, [])
   const setPlaying = useCallback((value: SetStateAction<boolean>) => {
@@ -160,7 +160,7 @@ export function useLiveReplay(): { available: boolean; controls: FlowControls | 
       source: 'api',
       days,
       processed: snapshot.processed,
-      note: note ?? (connected ? null : 'BE 실시간 연결이 끊겨 다시 잇는 중이에요.'),
+      note: note ?? (connected ? null : '서버 실시간 연결이 끊겨 다시 잇는 중이에요.'),
       day,
       minute,
       speed: snapshot.speed,

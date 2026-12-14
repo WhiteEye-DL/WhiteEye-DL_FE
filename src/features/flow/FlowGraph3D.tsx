@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { hhmm, usd } from '../../data/sample'
+import { formatLabel, shortAccounts } from '../../ui/plainText'
 import type { Txn } from '../../types'
 import styles from './FlowGraph3D.module.css'
 
@@ -42,6 +43,8 @@ export function FlowGraph3D({ candidate, transactions, hidden, hiddenNote = '이
     }))
     return { nodes, moves }
   }, [candidate, transactions, hidden])
+  // 원 안에는 짧은 번호만 쓰고, 전체 번호는 눌렀을 때와 거래 순서에 보인다
+  const labels = useMemo(() => shortAccounts(nodes.map((node) => node.id)), [nodes])
 
   function choose(next: Pick) {
     pickRef.current = next
@@ -250,7 +253,7 @@ export function FlowGraph3D({ candidate, transactions, hidden, hiddenNote = '이
         ctx.fillStyle = '#eef3f6'
         ctx.font = `700 ${Math.max(13, Math.round((n.main ? 14 : 13) * p.f))}px Pretendard, sans-serif`
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
-        ctx.fillText(n.id, p.x, p.y)
+        ctx.fillText(labels.get(n.id) ?? n.id, p.x, p.y)
         if (n.main) {
           ctx.fillStyle = '#93a0aa'
           ctx.font = '600 13px Pretendard, sans-serif'
@@ -262,7 +265,7 @@ export function FlowGraph3D({ candidate, transactions, hidden, hiddenNote = '이
     }
     raf = requestAnimationFrame(draw)
     return () => cancelAnimationFrame(raf)
-  }, [nodes, moves])
+  }, [nodes, moves, labels])
 
   function onPointerDown(event: React.PointerEvent<HTMLCanvasElement>) {
     view.current.drag = { x: event.clientX, y: event.clientY, sx: event.clientX, sy: event.clientY }
@@ -336,7 +339,7 @@ export function FlowGraph3D({ candidate, transactions, hidden, hiddenNote = '이
                   <dt>보낸 계좌</dt><dd>{picked.t.from}</dd>
                   <dt>받은 계좌</dt><dd>{picked.t.to}</dd>
                   <dt>금액</dt><dd>{usd(picked.t.usd)}</dd>
-                  <dt>방식</dt><dd>{picked.t.format}</dd>
+                  <dt>방식</dt><dd>{formatLabel(picked.t.format)}</dd>
                 </dl>
               </>
             )}

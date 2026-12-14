@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Brand } from '../../app/Brand'
 import HourChart from '../../components/HourChart'
-import { DAYS, SPEEDS, hhmm, processedUntil, usd } from '../../data/sample'
+import { CRITERIA, DAYS, SPEEDS, hhmm, processedUntil, usd } from '../../data/sample'
 import { useReviewLog } from '../../store/reviews'
 import { Glass } from '../../ui/Glass'
 import { FlowOverview } from './FlowOverview'
@@ -24,6 +24,7 @@ export function FlowPage({ onOpenReview, controls }: {
   const [alertModalOn, toggleAlertModal] = useAlertModalSetting()
   const [inboxOpen, setInboxOpen] = useState(false)
   const inboxOpener = useRef<HTMLElement | null>(null)
+  const inboxButton = useRef<HTMLButtonElement>(null)
   const [alarmSeen, setAlarmSeen] = useState<ReadonlySet<string>>(() => new Set())
   const reviews = useReviewLog()
   // BE 재생 중 마감 전에는 오늘 검토가 아직 확정 목록이 아니다(/queue 409) → 검토로 보내지 않는다
@@ -37,13 +38,15 @@ export function FlowPage({ onOpenReview, controls }: {
     id: entry.id,
     minute: entry.candidate.minute,
     amount: entry.candidate.usd,
-    text: entry.headline,
+    accounts: `${entry.candidate.from} →\u00a0${entry.candidate.to}`,
+    text: entry.criteria.map((id) => CRITERIA[id]).join(' · '),
     ruleIds: entry.rule_hits.map(({ rule_id }) => rule_id).join(', '),
   })), [day])
   const outsideEvents = useMemo(() => day.outOfListRules.map((entry) => ({
     id: entry.id,
     minute: entry.minute,
     amount: entry.txn.usd,
+    accounts: `${entry.txn.from} →\u00a0${entry.txn.to}`,
     text: entry.rule_hits.map(({ reason_text }) => reason_text).join(' · '),
     ruleIds: entry.rule_hits.map(({ rule_id }) => rule_id).join(', '),
   })), [day])
@@ -75,6 +78,18 @@ export function FlowPage({ onOpenReview, controls }: {
     const rules = new Map(day.cases.map((entry) => [entry.id, entry.rule_hits.map(({ rule_id }) => rule_id).join(', ')]))
     return log.map((alert) => ({ ...alert, ruleIds: rules.get(alert.id) ?? '', acknowledged: !alertIds.has(alert.id) }))
   }, [log, day, alertIds])
+  // 재생 중 잠정 목록(상위 50건)은 계속 바뀌어, 지금 목록만 세면 지난 시간 막대가 줄어든다.
+  // 이번 재생에서 한 번이라도 오른 거래를 센다. 목록 밖 규칙 경보는 최근 50건만 와서 서버 재생에서는 뺀다.
+  const live = controls.source === 'api'
+  const hourly = useMemo(() => {
+    const listed = new Map(day.cases.map((entry) => [entry.id, { minute: entry.candidate.minute, ai: entry.rule_hits.length === 0 }]))
+    if (live && !closed) log.forEach((alert) => { if (!listed.has(alert.id)) listed.set(alert.id, { minute: alert.minute, ai: alert.aiOnly }) })
+    const all = [...listed.values()]
+    return {
+      rule: [...all.filter((entry) => !entry.ai), ...(live ? [] : outsideEvents)].map((entry) => entry.minute),
+      ai: all.filter((entry) => entry.ai).map((entry) => entry.minute),
+    }
+  }, [day, log, live, closed, outsideEvents])
   const visibleCases = day.cases.filter((entry) => entry.candidate.minute <= minute)
   const kpis = {
     queue: visibleCases.length,
@@ -112,7 +127,8 @@ export function FlowPage({ onOpenReview, controls }: {
   function closeInbox() {
     setInboxOpen(false)
     // 닫으면 포커스를 경보함을 연 버튼으로 돌려준다
-    window.setTimeout(() => inboxOpener.current?.focus(), 0)
+    // (알림 칸은 시간이 지나 사라졌을 수 있으니 그때는 머리줄 버튼으로)
+    window.setTimeout(() => (inboxOpener.current?.isConnected ? inboxOpener.current : inboxButton.current)?.focus(), 0)
   }
   const unacknowledged = inbox.filter((alert) => !alert.acknowledged).length
 
@@ -140,7 +156,7 @@ export function FlowPage({ onOpenReview, controls }: {
   // 그 거래가 다시 목록에 들어오거나 마감되면 안내를 거둔다
   const missedNote = missedId && reviewLocked && !isListed(missedId)
     ? '이 거래는 지금은 잠정 상위 50건 밖이에요. 마감 뒤 확인해 주세요' : undefined
-  const toastsShown = !alarm && alerts.length > 0
+  const toastsShown = !alarm && !inboxOpen && alerts.length > 0
 
   return (
     <>
@@ -169,7 +185,7 @@ export function FlowPage({ onOpenReview, controls }: {
           </dl>
         </div>
         <div className={styles.actions}>
-          <button type="button" className={styles.inboxButton} aria-haspopup="dialog" aria-expanded={inboxOpen}
+          <button ref={inboxButton} type="button" className={styles.inboxButton} aria-haspopup="dialog" aria-expanded={inboxOpen}
             aria-label={`경보함 · 확인 안 한 경보 ${unacknowledged}건`} onClick={(event) => openInbox(event.currentTarget)}>
             <span className={styles.inboxIcon} aria-hidden="true" />
             경보함
@@ -189,8 +205,8 @@ export function FlowPage({ onOpenReview, controls }: {
       <div className={styles.content}>
         <div className={styles.toolbar}>
           <span className={styles.queueNote}>
-            과거 거래 재생 시연 · {controls.source === 'api' ? 'BE 재생' : '시연 데이터'} ·{' '}
-            {closed ? '상위 K(' + day.k + ') 확정' : controls.source === 'api' ? '잠정 목록(점수 상위 50건) · 목록 밖 규칙 경보는 최근 50건 기준 · 24시 마감' : '잠정 목록 · 24시 마감'}
+            과거 거래 재생 시연 · {controls.source === 'api' ? '서버 재생' : '시연 데이터'} ·{' '}
+            {closed ? '위험 점수 상위 ' + day.k + '건 확정' : controls.source === 'api' ? '잠정 목록(점수 상위 50건) · 목록 밖 규칙 경보는 최근 50건 기준 · 24시 마감' : '잠정 목록 · 24시 마감'}
             {controls.note && <b role="status"> · {controls.note}</b>}
             {missedNote && !toastsShown && <b role="status"> · {missedNote}</b>}
           </span>
@@ -207,14 +223,14 @@ export function FlowPage({ onOpenReview, controls }: {
               aria-describedby="alert-modal-help">
               멈춤 경고 {alertModalOn ? '켬' : '끔'}
             </button>
-            <span id="alert-modal-help" className={styles.srOnly}>기본은 재생을 멈추지 않고 오른쪽 아래 알림 칸에 경보를 쌓아요. 켜 두면 AI만 찾은 이상거래가 들어올 때 화면 가운데에 경고 창을 띄우고 재생을 멈춰요</span>
+            <span id="alert-modal-help" className={styles.srOnly}>기본은 재생을 멈추지 않고 왼쪽 아래 알림 칸에 경보를 쌓아요. 켜 두면 AI만 찾은 이상거래가 들어올 때 화면 가운데에 경고 창을 띄우고 재생을 멈춰요</span>
             {closed && <button className={styles.play} onClick={() => onOpenReview(day.key, null)}>오늘 검토 시작</button>}
           </div>
         </div>
         <FlowOverview replay={replay} reviewed={reviewed} alertIds={alertIds}
           onOpenCase={pick}
-          chart={<HourChart aiLabel="AI만 찾은 거래" ruleMinutes={[...caseEvents.filter((entry) => entry.ruleIds), ...outsideEvents].map((entry) => entry.minute)}
-            aiMinutes={caseEvents.filter((entry) => !entry.ruleIds).map((entry) => entry.minute)} now={minute} />}
+          chart={<HourChart aiLabel="AI만 찾은 거래" title={live ? '시간대별 검토 목록에 오른 거래' : undefined}
+            ruleMinutes={hourly.rule} aiMinutes={hourly.ai} now={minute} />}
           feed={(
             <Glass title="최근 경보" detail="최근 24건 · 목록 밖 규칙 경보 포함"
               actions={<button type="button" className={styles.feedMore} aria-haspopup="dialog"
@@ -229,9 +245,9 @@ export function FlowPage({ onOpenReview, controls }: {
                           <td>{hhmm(entry.minute)}</td>
                           <td className={styles.detailCell}>
                             <button type="button" className={styles.caseLink} onClick={() => pick(entry.id)}>
-                              {entry.text || '거래 열기'}
+                              {entry.accounts}
                             </button>
-                            {entry.ruleIds && <small className={styles.feedRules}>{entry.ruleIds}</small>}
+                            {(entry.ruleIds || entry.text) && <small className={styles.feedRules}>{[entry.ruleIds, entry.text].filter(Boolean).join(' · ')}</small>}
                           </td>
                           <td>{usd(entry.amount)}</td>
                         </tr>

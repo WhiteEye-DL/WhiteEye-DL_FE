@@ -310,5 +310,9 @@ export const hhmm = (minute: number) => {
   return `${String(h).padStart(2, '0')}:${String(mm).padStart(2, '0')}`
 }
 
-export const usd = (n: number) => `${n.toLocaleString('en-US')}달러`
-export const money = (n: number) => n.toLocaleString('en-US')
+/** 금액은 어느 화면에서나 센트까지만. 소수가 있으면 두 자리로 맞춘다. */
+export const money = (n: number) => {
+  const cents = Math.round(n * 100) / 100
+  return cents.toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(cents) ? 0 : 2, maximumFractionDigits: 2 })
+}
+export const usd = (n: number) => `${money(n)}달러`

@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import type { Row } from '../../api'
 import { hhmm, usd } from '../../data/sample'
+import { SCORE_HELP } from '../../ui/plainText'
 import type { OutOfListRuleAlert, UnifiedCase } from '../../types'
 import { Glass } from '../../ui/Glass'
 import { Radar } from './Radar'
@@ -40,6 +41,11 @@ export function FlowOverview({ replay, reviewed = noReviews, alertIds = noReview
   const aiOnly = visibleCases.filter((entry) => entry.rule_hits.length === 0)
   const waiting = visibleCases.filter((entry) => !reviewed.has(entry.case_id))
     .sort((a, b) => (b.score ?? -Infinity) - (a.score ?? -Infinity) || (a.rank ?? Infinity) - (b.rank ?? Infinity))
+
+  // 점수는 0 ~ 1이 아닌 상대 값이라, 막대는 지금 대기열의 가장 낮은 점수와 높은 점수 사이 위치로 그린다
+  const scores = waiting.flatMap((entry) => (entry.score === null ? [] : [entry.score]))
+  const high = Math.max(0, ...scores)
+  const low = Math.min(0, ...scores)
 
   return (
     <div className={styles.overview} data-playing={playing}
@@ -82,14 +88,14 @@ export function FlowOverview({ replay, reviewed = noReviews, alertIds = noReview
                   aria-label={entry.name + ' 거래 상세 보기'}>
                   <span className={styles.cardRank}>{index + 1}</span>
                   <span className={styles.cardAmount}>{usd(entry.candidate.usd)}</span>
-                  <strong>{entry.score?.toFixed(2) ?? '—'}</strong>
+                  <strong title={SCORE_HELP}><small>점수 </small>{entry.score?.toFixed(2) ?? '—'}</strong>
                   <span className={styles.cardMeta}>
                     {hhmm(entry.candidate.minute)}
                     {entry.rule_hits.length ? entry.rule_hits.map((rule) => (
                       <span key={rule.rule_id} title={rule.reason_text} className={styles.ruleBadge}>{rule.rule_id}</span>
                     )) : <span className={styles.aiBadge}>AI만</span>}
                   </span>
-                  <span className={styles.meter}><i style={{ width: Math.min(100, Math.max(0, (entry.score ?? 0) / 4 * 100)) + '%' }} /></span>
+                  <span className={styles.meter}><i style={{ width: Math.min(100, Math.max(0, ((entry.score ?? low) - low) / (high - low || 1) * 100)) + '%' }} /></span>
                 </button>
               ))}
               {!waiting.length && <p className={styles.empty}>검토할 거래가 아직 없어요.</p>}

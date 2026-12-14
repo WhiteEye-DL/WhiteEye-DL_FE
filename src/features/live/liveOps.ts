@@ -179,7 +179,7 @@ export function useLiveOps(): LiveOps {
         const [{ snapshot, missing }, day] = await Promise.all([
           readPrometheusOps(AbortSignal.timeout(TIMEOUT_MS)), readBeDay(AbortSignal.timeout(TIMEOUT_MS)),
         ])
-        if (!day) missing.push('BE 재생 날짜 · 의견 수')
+        if (!day) missing.push('서버 재생 날짜 · 의견 수')
         const next: LiveOps = { source: 'prometheus', snapshot, day, note: missing.length ? `아직 값이 없는 지표: ${missing.join(' · ')}` : null }
         last = { state: next, at: new Date().toLocaleTimeString('ko-KR', { hour12: false }) }
         if (alive) setState(next)

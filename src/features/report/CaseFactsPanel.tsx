@@ -1,13 +1,14 @@
 import type { CaseFacts } from '../../types'
-import { CRITERIA } from '../../data/sample'
+import { CRITERIA, money } from '../../data/sample'
+import { SCORE_HELP, criterionMark, criterionValues, formatLabel, unknownReason } from '../../ui/plainText'
 import { Glass } from '../../ui/Glass'
 import styles from './ReportPage.module.css'
 
 /** 거래 사실 요약: CaseFacts · 직전 24시간 집계 · 심사 기준 ①~⑤ · 관련 거래 */
 const SOURCE_NOTE = {
-  api: 'BE 계산값',
-  loading: 'BE에서 읽는 중 · 지금은 화면 계산값',
-  error: 'BE에서 못 읽어 화면 계산값',
+  api: '서버 계산값',
+  loading: '서버에서 읽는 중 · 지금은 화면 계산값',
+  error: '서버에서 못 읽어 화면 계산값',
   sample: '시연 데이터',
 } as const
 
@@ -15,36 +16,36 @@ export function CaseFactsPanel({ facts, source = 'sample' }: { facts: CaseFacts;
   return (
     <Glass
       title="거래 사실 요약"
-      detail={`${facts.case_id} · 기준 버전 ${facts.criteria_version} · ${SOURCE_NOTE[source]}`}
+      detail={<span title={`${facts.case_id} · 기준 버전 ${facts.criteria_version}`}>{SOURCE_NOTE[source]}</span>}
     >
       <dl className={styles.facts}>
         <div>
-          <dt>거래 · 시각</dt>
-          <dd className={styles.strong}>TX{facts.target.tx_id} · {facts.tx_time.replace('T', ' ').slice(0, 16)}</dd>
+          <dt>거래 번호 · 시각</dt>
+          <dd className={styles.strong}>{facts.target.tx_id} · {facts.tx_time.replace('T', ' ').slice(0, 16)}</dd>
         </div>
         <div>
           <dt>계좌 흐름</dt>
           <dd className={styles.strong}>{facts.target.sender} → {facts.target.receiver}</dd>
         </div>
         <div>
-          <dt>거래 금액 (USD 환산)</dt>
+          <dt>거래 금액 (달러 환산)</dt>
           <dd className={styles.strong}>
-            {facts.target.amount_usd.toLocaleString('en-US')} USD ({facts.target.payment_format})
+            {money(facts.target.amount_usd)}달러 ({formatLabel(facts.target.payment_format)})
           </dd>
         </div>
         <div>
-          <dt>위험 점수 · 일별 순위</dt>
-          <dd className={styles.score}>{facts.score.toFixed(2)} <small>(#{facts.rank_in_day})</small></dd>
+          <dt>그날 순위 · 위험 점수</dt>
+          <dd className={styles.score} title={SCORE_HELP}>{facts.rank_in_day.toLocaleString('ko-KR')}위 <small>점수 {facts.score.toFixed(2)}</small></dd>
         </div>
         <div>
           <dt>데이터 기준 시각</dt>
           <dd>{facts.as_of.replace('T', ' ')}</dd>
         </div>
         <div>
-          <dt>직전 24시간 집계</dt>
+          <dt>보낸 계좌의 직전 24시간</dt>
           <dd>
-            입금 {(facts.aggregates.sender_in_24h_usd_sum ?? 0).toLocaleString('en-US')} / 출금{' '}
-            {(facts.aggregates.sender_out_24h_usd_sum ?? 0).toLocaleString('en-US')} USD
+            입금 {money(facts.aggregates.sender_in_24h_usd_sum ?? 0)}달러 / 출금{' '}
+            {money(facts.aggregates.sender_out_24h_usd_sum ?? 0)}달러
           </dd>
         </div>
       </dl>
@@ -57,8 +58,8 @@ export function CaseFactsPanel({ facts, source = 'sample' }: { facts: CaseFacts;
           return (
             <li key={cr.id} data-state={state}>
               <span className={styles.badge}>{badge}</span>
-              <span>{cr.id}. {CRITERIA[cr.id]}</span>
-              <small>{Object.entries(cr.values).map(([k, v]) => `${k}=${v}`).join(', ')}</small>
+              <span>{criterionMark(cr.id)} {CRITERIA[cr.id]}</span>
+              <small>{[cr.met === null ? unknownReason(cr, facts.view_bank) : '', criterionValues(cr.values)].filter(Boolean).join(' · ')}</small>
             </li>
           )
         })}
@@ -72,11 +73,11 @@ export function CaseFactsPanel({ facts, source = 'sample' }: { facts: CaseFacts;
               <li key={rel.tx.tx_id} data-after={rel.after_target || undefined}>
                 <span className={styles.time}>{rel.tx.timestamp.slice(11, 16)}</span>
                 <span className={styles.dir}>{rel.direction === 'in' ? '입금' : '출금'}</span>
-                <span>{rel.tx.sender} → {rel.tx.receiver} ({rel.tx.amount_usd.toLocaleString('en-US')} USD)</span>
+                <span>{rel.tx.sender} → {rel.tx.receiver} ({money(rel.tx.amount_usd)}달러)</span>
                 <span className={styles.note}>{rel.relation}</span>
                 {rel.after_target && (
-                  <span className={styles.afterTag} title="tx_time 이후 사후 거래 — 심사 기준 해당 근거로 사용하지 않음">
-                    after_target (기준 근거 제외)
+                  <span className={styles.afterTag} title="지금 보는 거래와 같은 분이거나 그 뒤의 거래라 심사 기준을 판단할 때 쓰지 않았어요">
+                    이 거래 뒤에 일어남 · 판단에 안 씀
                   </span>
                 )}
               </li>

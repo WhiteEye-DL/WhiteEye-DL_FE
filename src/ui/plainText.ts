@@ -1,0 +1,73 @@
+import type { CaseCriterionFact, Criterion } from '../types'
+
+/** 데이터에 있는 개발용 이름을 화면에 쓰는 쉬운 말로 바꾼다. 모르는 이름은 감추지 않고 그대로 보여 준다. */
+
+const MARKS = ['①', '②', '③', '④', '⑤']
+export const criterionMark = (id: Criterion) => MARKS[id - 1]
+
+const num = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 2 })
+
+const VALUE_TEXT: Record<string, (n: number) => string> = {
+  n_receivers: (n) => `받는 계좌 ${num(n)}곳`,
+  recv_usd_24h: (n) => `직전 24시간 받은 돈 ${num(n)}달러`,
+  amount_usd: (n) => `이번 송금 ${num(n)}달러`,
+  recv_ratio: (n) => `받은 돈이 이번 송금의 ${num(Math.round(n * 100))}%`,
+  chain_depth: (n) => `이어진 이동 ${num(n)}단계`,
+  n_prior_sends: (n) => `이전 송금 ${num(n)}건`,
+  prior_median_usd: (n) => `평소 송금(중앙값) ${num(n)}달러`,
+  usd_to_median_ratio: (n) => `평소의 ${num(Math.round(n * 10) / 10)}배`,
+  n_senders_to_receiver: (n) => `보낸 계좌 ${num(n)}곳`,
+}
+
+export function criterionValues(values: Record<string, number | null>): string {
+  return Object.entries(values)
+    .map(([key, value]) => (value === null ? null : VALUE_TEXT[key]?.(value) ?? `${key} ${num(value)}`))
+    .filter(Boolean).join(' · ')
+}
+
+/** 「판단 불가」의 이유. 은행 한 곳의 시야에서는 이력이 적어서가 아니라 다른 은행 계좌라서 못 보는 경우가 있다. */
+export function unknownReason(criterion: Pick<CaseCriterionFact, 'id'>, viewBank: string | null | undefined): string {
+  if (criterion.id === 5 && viewBank) return '받는 계좌가 다른 은행 계좌라 들어온 돈을 다 볼 수 없음'
+  if (criterion.id === 3 && viewBank) return '흐름이 다른 은행 계좌에서 끊겨 더 볼 수 없음'
+  if (criterion.id === 4) return '비교할 이전 송금이 부족함'
+  return '데이터가 부족함'
+}
+
+const FORMATS: Record<string, string> = {
+  Cheque: '수표', Cash: '현금', ACH: '계좌 이체(ACH)', Wire: '전신 송금', 'Credit Card': '신용카드',
+  Reinvestment: '재투자', Bitcoin: '비트코인',
+}
+export const formatLabel = (format: string) => FORMATS[format] ?? format
+
+const TX_FIELDS: Record<string, string> = {
+  timestamp: '거래 시각', sender: '보낸 계좌', receiver: '받은 계좌', amount_paid: '보낸 금액', amount_received: '받은 금액',
+  amount_usd: '달러 환산 금액', payment_currency: '통화', receiving_currency: '받은 통화', payment_format: '지급 방식',
+}
+
+/** 문장의 근거 위치(tx:… · agg:… · crit:…)를 읽을 수 있는 이름으로. 같은 이름은 한 번만 보여 준다. */
+export function refLabels(refs: readonly string[]): string[] {
+  return [...new Set(refs.map((ref) => {
+    const crit = /^crit:([1-5])(?:\.|$)/.exec(ref)
+    if (crit) return `심사 기준 ${MARKS[Number(crit[1]) - 1]}`
+    const tx = /^tx:([^.]+)\.(\w+)$/.exec(ref)
+    if (tx) return TX_FIELDS[tx[2]] ?? ref
+    const agg = /^agg:(sender|receiver)_(in|out)_24h_(count|usd_sum)$/.exec(ref)
+    if (agg) return `${agg[1] === 'sender' ? '보낸' : '받은'} 계좌의 24시간 ${agg[2] === 'in' ? '입금' : '출금'} ${agg[3] === 'count' ? '건수' : '합계'}`
+    return ref
+  }))]
+}
+
+/** 작성자 이름 뒤의 프롬프트 버전 표기를 화면에서만 뺀다(비교 · 저장 값은 그대로). */
+export const authorLabel = (author: string) => author.replace(/^(AI 초안 생성기) \(.*\)$/, '$1')
+
+/** 관계망 그림용 짧은 계좌 이름. 끝 4자리만 보이고, 겹치는 계좌가 있으면 구분될 때까지 늘린다. */
+export function shortAccounts(ids: readonly string[]): Map<string, string> {
+  const tail = (id: string, n: number) => (id.length <= n + 2 ? id : '…' + id.slice(-n))
+  return new Map(ids.map((id) => {
+    let n = 4
+    while (n < id.length && ids.some((other) => other !== id && tail(other, n) === tail(id, n))) n += 1
+    return [id, tail(id, n)]
+  }))
+}
+
+export const SCORE_HELP = '위험 점수는 모델이 매긴 상대 값이에요. 높을수록 먼저 보고, 0보다 작을 수도 있어요. 확률이나 확정 판정이 아니에요.'

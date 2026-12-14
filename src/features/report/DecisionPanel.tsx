@@ -34,9 +34,8 @@ export function DecisionPanel({
           {recommendation ? (
             <>
               <p className={styles.recValue}>{aiRecommendationLabel(recommendation)}</p>
-              <code>{recommendation}</code>
               <p className={styles.muted}>
-                AI 권고일 뿐 담당자 결정이 아닙니다. 아래 담당자 의견 칸에 자동으로 채워지지 않습니다.
+                AI 권고일 뿐 담당자 결정이 아닙니다. 담당자 결정 칸에 자동으로 채워지지 않습니다.
               </p>
             </>
           ) : (
@@ -45,7 +44,7 @@ export function DecisionPanel({
         </section>
 
         <form className={styles.block} data-tone="hi" onSubmit={onSubmit}>
-          <span className={styles.label}>담당자 결정 (BE <code>opinion</code>)</span>
+          <span className={styles.label}>담당자 결정</span>
           <label className={styles.field}>
             <span>의견 작성자</span>
             <input type="text" value={author} onChange={(e) => onAuthor(e.target.value)} placeholder="의견 작성자 이름" />
