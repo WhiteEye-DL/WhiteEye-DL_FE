@@ -302,7 +302,7 @@
     height: 6px;
     border-radius: 50%;
     background: var(--we-risk);
-    box-shadow: 0 0 8px var(--we-risk);
+    box-shadow: 0 0 8px var(--we-risk-beam);
   }
 
   .row .rank.out {
@@ -1101,13 +1101,13 @@
    한 화면에 여러 색을 쓰되 칸마다 뜻이 같은 색만 쓴다 */
 .whiteeye-dark .desk {
   /* 규칙 — 호박 */
-  .rule-badge { border-color: #e0a84f80; background: var(--we-warn-soft); color: var(--we-warn-ink); }
-  .rule-badge.out { border-color: #e0a84f4d; background: transparent; color: #d9b98a; }
+  .rule-badge { border-color: var(--we-warn-line); background: var(--we-warn-soft); color: var(--we-warn-ink); }
+  .rule-badge.out { border-color: var(--we-warn-line-soft); background: transparent; color: var(--we-warn-ink-soft); }
   .rule-hit-box { border-left: 3px solid var(--we-warn); }
   .rule-hit-box .rh-label { color: var(--we-warn-ink); }
   .cap b { color: var(--we-warn-ink); }
   .cap b:last-of-type { color: var(--we-ok-ink); }
-  .crit .hit .mark { color: var(--we-warn-ink); background: var(--we-warn-soft); box-shadow: inset 0 0 0 1px #e0a84f66; }
+  .crit .hit .mark { color: var(--we-warn-ink); background: var(--we-warn-soft); box-shadow: inset 0 0 0 1px var(--we-warn-ring); }
   .crit .hit { color: var(--we-ink); }
 
   /* 관계망 — 보라 */
@@ -1118,7 +1118,7 @@
   .pline b.ok { color: var(--we-ok-ink); }
   .pbar span { background: linear-gradient(90deg, var(--we-ok), var(--we-ok-ink)); }
   .prog.fin .pline { color: var(--we-ok-ink); }
-  .prog.fin .pbar span { background: var(--we-ok); box-shadow: 0 0 10px #5cbf8c66; }
+  .prog.fin .pbar span { background: var(--we-ok); box-shadow: 0 0 10px var(--we-ok-glow); }
 
   /* 담당자 결정 — 우선 보고는 빨강, 추가 조사는 호박, 제외는 회색 */
   .mini.investigate { color: var(--we-warn); }

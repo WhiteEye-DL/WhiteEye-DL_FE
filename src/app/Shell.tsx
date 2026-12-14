@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Brand } from './Brand'
 import { screenHref, screens } from './useHashRoute'
 import type { Screen } from './useHashRoute'
+import { setTheme, useTheme } from '../ui/theme'
 import '../ui/dark-tokens.css'
 import styles from './Shell.module.css'
 
@@ -29,6 +30,8 @@ const icons = {
   results: 'M4 5h16v14H4zM4 10h16M4 14.5h16M10 5v14',
   compare: 'M3 5h7v14H3zM14 5h7v14h-7M14 9h7m-7 5h4',
   ops: 'M4 19V9m6 10V5m6 14v-7m6 7H2',
+  light: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4',
+  dark: 'M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10Z',
   compliance: 'M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z',
 }
 
@@ -46,6 +49,9 @@ function Icon({ name }: { name: keyof typeof icons }) {
 }
 
 export function Shell({ screen, reviewDay, children }: { screen: Screen; reviewDay: string; children: ReactNode }) {
+  const theme = useTheme()
+  const next = theme === 'light' ? 'dark' : 'light'
+
   function screenLink(target: Screen) {
     return (
       <a className={styles.link} key={target} href={screenHref(target, null, target === 'today' ? reviewDay : undefined)}
@@ -56,7 +62,7 @@ export function Shell({ screen, reviewDay, children }: { screen: Screen; reviewD
   }
 
   return (
-    <div className={'whiteeye-dark ' + styles.shell}>
+    <div className={'whiteeye-dark ' + styles.shell} data-theme={theme}>
       <div className={styles.grid} aria-hidden="true" />
       <div className={styles.scan} aria-hidden="true" />
       <img className={styles.crow} src={import.meta.env.BASE_URL + 'whiteeye-brand-logo.svg'} alt="" aria-hidden="true" />
@@ -69,6 +75,11 @@ export function Shell({ screen, reviewDay, children }: { screen: Screen; reviewD
             </a>
           )}
         </nav>
+        {/* 모든 화면에 있는 자리. 누르면 바뀔 화면을 이름으로 보인다 */}
+        <button type="button" className={`${styles.link} ${styles.theme}`} onClick={() => setTheme(next)}
+          aria-label={next === 'light' ? '밝은 화면으로 바꾸기' : '어두운 화면으로 바꾸기'}>
+          <Icon name={next} /><span>{next === 'light' ? '밝은 화면' : '어두운 화면'}</span>
+        </button>
       </aside>
       <main className={styles.main} aria-label={labels[screen]}>
         {screen === 'ops' || screen === 'flow' ? children : (

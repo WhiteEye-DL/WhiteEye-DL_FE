@@ -62,8 +62,8 @@ export function Radar({ cases, alerts, reviewed, alertIds, minute, playing, onPi
               <svg className={styles.dial} viewBox="-200 -200 400 400" aria-hidden="true">
                 <defs>
                   <linearGradient id={beamId} x1="0" y1="0" x2="1" y2="0">
-                    <stop offset="0" stopColor="#8fe3ff" stopOpacity="0" />
-                    <stop offset="1" stopColor="#8fe3ff" stopOpacity=".32" />
+                    <stop offset="0" style={{ stopColor: 'var(--we-sweep)' }} stopOpacity="0" />
+                    <stop offset="1" style={{ stopColor: 'var(--we-sweep)' }} stopOpacity=".32" />
                   </linearGradient>
                 </defs>
                 {[48, 87, 126, RIM].map((r) => <circle key={r} className={r === 48 ? styles.ringTop : styles.ring} r={r} />)}
@@ -74,7 +74,7 @@ export function Radar({ cases, alerts, reviewed, alertIds, minute, playing, onPi
                 {playing && (
                   <g className={styles.beam} aria-hidden="true">
                     <path d={sector(28)} fill={'url(#' + beamId + ')'} />
-                    <path d={'M0 0H' + RIM} stroke="#bff0ff" strokeOpacity=".8" />
+                    <path d={'M0 0H' + RIM} style={{ stroke: 'var(--we-sweep-edge)' }} strokeOpacity=".8" />
                   </g>
                 )}
                 {minute < DAY && (

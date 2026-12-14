@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { hhmm, usd } from '../../data/sample'
 import { formatLabel, shortAccounts } from '../../ui/plainText'
+import { useTheme } from '../../ui/theme'
 import type { Txn } from '../../types'
+import { flowPalettes } from './flowPalette'
 import styles from './FlowGraph3D.module.css'
 
 type Node = { id: string; x: number; y: number; z: number; main: boolean; hidden: boolean }
@@ -21,6 +23,7 @@ export function FlowGraph3D({ candidate, transactions, hidden, hiddenNote = '이
   hidden?: ReadonlySet<string>
   hiddenNote?: string
 }) {
+  const palette = flowPalettes[useTheme()]
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [pick, setPick] = useState<Pick>(null)
   const pickRef = useRef<Pick>(null)
@@ -77,10 +80,22 @@ export function FlowGraph3D({ candidate, transactions, hidden, hiddenNote = '이
     })
     const lift = (k: number) => -.42 - (k % 3) * .14
     const width = (amount: number) => 1 + Math.max(0, Math.min(3, Math.log10(Math.max(amount, 1)) - 2)) * .55
-    const depth = (f: number) => .4 + .6 * Math.max(0, Math.min(1, (f - .72) / .5))
+    const depth = (f: number) => palette.farthest + (1 - palette.farthest) * Math.max(0, Math.min(1, (f - .72) / .5))
     const at = (c: Point[], t: number) => {
       const [A, C, B] = c, u = 1 - t
       return { x: u * u * A.x + 2 * u * t * C.x + t * t * B.x, y: u * u * A.y + 2 * u * t * C.y + t * t * B.y }
+    }
+
+    /** 글자를 쓴다. 밝은 화면에서는 흰 테를 먼저 둘러 뒤로 지나가는 선과 섞이지 않게 한다 */
+    function write(text: string, x: number, y: number) {
+      if (!ctx) return
+      if (palette.node.halo) {
+        ctx.strokeStyle = palette.node.halo
+        ctx.lineWidth = 4
+        ctx.lineJoin = 'round'
+        ctx.strokeText(text, x, y)
+      }
+      ctx.fillText(text, x, y)
     }
 
     function draw(time: number) {
@@ -92,16 +107,16 @@ export function FlowGraph3D({ candidate, transactions, hidden, hiddenNote = '이
       if (!v.drag && !reduced) v.rotY += .0035
       const current = pickRef.current
 
-      for (const star of stars) {
+      if (palette.star) for (const star of stars) {
         const p = project(star, w, h)
         if (p.z < -2.5) continue
-        ctx.fillStyle = `rgba(143, 227, 255, ${.12 + .25 * depth(p.f)})`
+        ctx.fillStyle = `rgba(${palette.star}, ${.12 + .25 * depth(p.f)})`
         ctx.fillRect(p.x, p.y, 1.4, 1.4)
       }
 
       // 바닥 — 동심원과 방사선이 가운데서 바깥으로 옅어진다
       for (let r = .4; r <= 2; r += .4) {
-        ctx.strokeStyle = `rgba(63, 184, 220, ${.32 - r * .12})`
+        ctx.strokeStyle = `rgba(${palette.floor.rgb}, ${palette.floor.ring - r * palette.floor.fade})`
         ctx.lineWidth = 1
         ctx.beginPath()
         for (let a = 0; a <= Math.PI * 2 + .01; a += .08) {
@@ -115,7 +130,7 @@ export function FlowGraph3D({ candidate, transactions, hidden, hiddenNote = '이
         const p0 = project({ x: Math.cos(a) * .4, y: 1.15, z: Math.sin(a) * .4 }, w, h)
         const p1 = project({ x: Math.cos(a) * 2, y: 1.15, z: Math.sin(a) * 2 }, w, h)
         const g = ctx.createLinearGradient(p0.x, p0.y, p1.x, p1.y)
-        g.addColorStop(0, 'rgba(63, 184, 220, .22)'); g.addColorStop(1, 'rgba(63, 184, 220, 0)')
+        g.addColorStop(0, `rgba(${palette.floor.rgb}, ${palette.floor.spoke})`); g.addColorStop(1, `rgba(${palette.floor.rgb}, 0)`)
         ctx.strokeStyle = g
         ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke()
       }
@@ -128,10 +143,10 @@ export function FlowGraph3D({ candidate, transactions, hidden, hiddenNote = '이
         const floor = project({ x: n.x, y: 1.15, z: n.z }, w, h)
         ctx.globalAlpha = depth(P[i].f) * (n.hidden ? .25 : .7)
         ctx.setLineDash([2, 4])
-        ctx.strokeStyle = n.main ? '#dff7ff66' : '#3fb8dc55'
+        ctx.strokeStyle = n.main ? palette.drop.main : palette.drop.other
         ctx.beginPath(); ctx.moveTo(P[i].x, P[i].y); ctx.lineTo(floor.x, floor.y); ctx.stroke()
         ctx.setLineDash([])
-        ctx.fillStyle = n.main ? '#dff7ff55' : '#3fb8dc44'
+        ctx.fillStyle = n.main ? palette.drop.mainSpot : palette.drop.otherSpot
         ctx.beginPath(); ctx.ellipse(floor.x, floor.y, 9 * floor.f, 3 * floor.f, 0, 0, Math.PI * 2); ctx.fill()
       })
       ctx.globalAlpha = 1
@@ -147,22 +162,28 @@ export function FlowGraph3D({ candidate, transactions, hidden, hiddenNote = '이
         const c = curves[k], [A, C, B] = c, on = current?.kind === 'move' && current.index === k
         if (m.hidden) {
           // 안 보이는 거래 — 흐린 회색 점선만, 금액 굵기 · 화살촉 · 빛 알갱이 없음
-          ctx.globalAlpha = depth((A.f + B.f) / 2) * (on ? .9 : .45)
-          ctx.strokeStyle = on ? '#93a0aa' : '#5d6870'
+          ctx.globalAlpha = depth((A.f + B.f) / 2) * (on ? .9 : palette.unseen.lineAlpha)
+          ctx.strokeStyle = on ? palette.unseen.lineOn : palette.unseen.line
           ctx.lineWidth = 1.2
           ctx.setLineDash([4, 6])
           ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.quadraticCurveTo(C.x, C.y, B.x, B.y); ctx.stroke()
           ctx.setLineDash([])
           return
         }
-        const color = m.cand ? '255, 90, 78' : on ? '143, 227, 255' : '63, 184, 220'
+        const line = m.cand ? palette.line.target : on ? palette.line.on : palette.line.normal, color = line.rgb
         ctx.globalAlpha = depth((A.f + B.f) / 2)
         const g = ctx.createLinearGradient(A.x, A.y, B.x, B.y)
-        g.addColorStop(0, `rgba(${color}, .25)`); g.addColorStop(1, `rgba(${color}, ${m.cand || on ? 1 : .8})`)
+        g.addColorStop(0, `rgba(${color}, ${line.from})`); g.addColorStop(1, `rgba(${color}, ${line.to})`)
+        const thick = width(m.t.usd) + (m.cand ? 1.4 : on ? 1 : 0)
+        if (palette.line.casing) {
+          ctx.strokeStyle = palette.line.casing
+          ctx.lineWidth = thick + 3
+          ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.quadraticCurveTo(C.x, C.y, B.x, B.y); ctx.stroke()
+        }
         ctx.strokeStyle = g
-        ctx.lineWidth = width(m.t.usd) + (m.cand ? 1.4 : on ? 1 : 0)
+        ctx.lineWidth = thick
         ctx.shadowColor = `rgb(${color})`
-        ctx.shadowBlur = m.cand ? 16 : on ? 12 : 5
+        ctx.shadowBlur = line.glow
         ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.quadraticCurveTo(C.x, C.y, B.x, B.y); ctx.stroke()
         // 화살촉 — 받는 계좌 바로 앞
         const tip = at(c, .82), back = at(c, .76)
@@ -179,7 +200,7 @@ export function FlowGraph3D({ candidate, transactions, hidden, hiddenNote = '이
           const t = head - j * .025
           if (t < 0) break
           const q = at(c, t)
-          ctx.fillStyle = m.cand ? `rgba(255, 190, 185, ${1 - j / 7})` : `rgba(200, 244, 255, ${1 - j / 7})`
+          ctx.fillStyle = `rgba(${line.dot}, ${1 - j / 7})`
           ctx.beginPath(); ctx.arc(q.x, q.y, (m.cand ? 3.6 : 2.4) * (1 - j / 10), 0, Math.PI * 2); ctx.fill()
         }
       })
@@ -190,74 +211,81 @@ export function FlowGraph3D({ candidate, transactions, hidden, hiddenNote = '이
       moves.forEach((m, k) => {
         const q = at(curves[k], .5), on = current?.kind === 'move' && current.index === k
         if (m.hidden) {
-          ctx.globalAlpha = on ? 1 : .6
-          ctx.fillStyle = '#0b1014e6'; ctx.strokeStyle = '#5d6870'; ctx.lineWidth = 1
+          ctx.globalAlpha = on ? 1 : palette.unseen.badgeAlpha
+          ctx.fillStyle = palette.unseen.badgeFill; ctx.strokeStyle = palette.unseen.line; ctx.lineWidth = 1
           ctx.setLineDash([2, 2])
           ctx.beginPath(); ctx.arc(q.x, q.y, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
           ctx.setLineDash([])
-          ctx.fillStyle = '#93a0aa'
+          ctx.fillStyle = palette.unseen.text
           ctx.font = '700 12px Pretendard, sans-serif'
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
           ctx.fillText('?', q.x, q.y + .5)
           ctx.globalAlpha = 1
           return
         }
-        ctx.fillStyle = m.cand ? '#ff5a4e' : on ? '#8fe3ff' : '#0b1014e6'
-        ctx.strokeStyle = m.cand ? '#ffb3ad' : on ? '#dff7ff' : '#3fb8dc'
+        const badge = m.cand ? palette.badge.target : on ? palette.badge.on : palette.badge.normal
+        ctx.fillStyle = badge.fill
+        ctx.strokeStyle = badge.stroke
         ctx.lineWidth = 1.2
         ctx.beginPath(); ctx.arc(q.x, q.y, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
-        ctx.fillStyle = m.cand ? '#fff' : on ? '#071015' : '#dff4ff'
+        ctx.fillStyle = badge.text
         ctx.font = '800 12px Pretendard, sans-serif'
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
         ctx.fillText(String(m.n), q.x, q.y + .5)
       })
 
-      // 계좌 = 빛나는 구, 먼 것부터 그린다
+      // 계좌 = 구(어두운 화면은 빛, 밝은 화면은 그림자로 띄운다), 먼 것부터 그린다
       nodes.map((n, i) => ({ n, i, p: P[i] })).sort((a, b) => b.p.z - a.p.z).forEach(({ n, i, p }) => {
         const r = (n.main ? 24 : 17) * p.f, sel = current?.kind === 'node' && current.index === i
         if (n.hidden) {
           // 모르는 계좌 — 빈 점선 원과 물음표
-          ctx.globalAlpha = depth(p.f) * (sel ? .95 : .55)
-          ctx.fillStyle = '#070b0e'
-          ctx.strokeStyle = sel ? '#93a0aa' : '#5d6870'
+          ctx.globalAlpha = depth(p.f) * (sel ? .95 : palette.unseen.nodeAlpha)
+          ctx.fillStyle = palette.unseen.nodeFill
+          ctx.strokeStyle = sel ? palette.unseen.lineOn : palette.unseen.line
           ctx.lineWidth = 1.2
           ctx.setLineDash([3, 3])
           ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
           ctx.setLineDash([])
-          ctx.fillStyle = '#93a0aa'
+          ctx.fillStyle = palette.unseen.text
           ctx.font = '700 14px Pretendard, sans-serif'
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
           ctx.fillText('?', p.x, p.y)
           ctx.globalAlpha = 1
           return
         }
+        if (palette.node.backing) {
+          ctx.globalAlpha = 1
+          ctx.fillStyle = palette.node.backing
+          ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill()
+        }
         ctx.globalAlpha = depth(p.f)
         const g = ctx.createRadialGradient(p.x - r * .35, p.y - r * .4, r * .1, p.x, p.y, r)
-        if (n.main) { g.addColorStop(0, '#3d7f93'); g.addColorStop(.6, '#12303a'); g.addColorStop(1, '#081217') }
-        else { g.addColorStop(0, sel ? '#2f6c7e' : '#1d4652'); g.addColorStop(1, '#081115') }
+        for (const [at, color] of n.main ? palette.node.main : sel ? palette.node.otherOn : palette.node.other) g.addColorStop(at, color)
         ctx.fillStyle = g
-        ctx.shadowColor = '#3fb8dc'; ctx.shadowBlur = n.main || sel ? 22 : 10
+        ctx.shadowColor = palette.node.shadow; ctx.shadowBlur = n.main || sel ? palette.node.shadowBlurMain : palette.node.shadowBlur
+        ctx.shadowOffsetY = palette.node.shadowY * dpr
         ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill()
         ctx.shadowBlur = 0
-        ctx.strokeStyle = sel ? '#8fe3ff' : n.main ? '#dff7ff' : '#3fb8dccc'
+        ctx.shadowOffsetY = 0
+        ctx.strokeStyle = sel ? palette.node.strokeOn : n.main ? palette.node.strokeMain : palette.node.strokeOther
         ctx.lineWidth = n.main || sel ? 2 : 1.2
         ctx.stroke()
         if (n.main) {
           // 기준 거래 두 계좌에는 도는 궤도 고리
-          ctx.strokeStyle = '#8fe3ff88'
+          ctx.strokeStyle = palette.node.orbit
           ctx.lineWidth = 1
           ctx.setLineDash([3, 5])
           ctx.beginPath(); ctx.ellipse(p.x, p.y, r * 1.55, r * .55, reduced ? -.3 : time / 2200 + i, 0, Math.PI * 2); ctx.stroke()
           ctx.setLineDash([])
         }
-        ctx.fillStyle = '#eef3f6'
+        ctx.fillStyle = palette.node.text
         ctx.font = `700 ${Math.max(13, Math.round((n.main ? 14 : 13) * p.f))}px Pretendard, sans-serif`
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
-        ctx.fillText(labels.get(n.id) ?? n.id, p.x, p.y)
+        write(labels.get(n.id) ?? n.id, p.x, p.y)
         if (n.main) {
-          ctx.fillStyle = '#93a0aa'
+          ctx.fillStyle = palette.node.caption
           ctx.font = '600 13px Pretendard, sans-serif'
-          ctx.fillText(i === 0 ? '보낸 계좌' : '받은 계좌', p.x, p.y + r + 14)
+          write(i === 0 ? '보낸 계좌' : '받은 계좌', p.x, p.y + r + 14)
         }
       })
       ctx.globalAlpha = 1
@@ -265,7 +293,7 @@ export function FlowGraph3D({ candidate, transactions, hidden, hiddenNote = '이
     }
     raf = requestAnimationFrame(draw)
     return () => cancelAnimationFrame(raf)
-  }, [nodes, moves, labels])
+  }, [nodes, moves, labels, palette])
 
   function onPointerDown(event: React.PointerEvent<HTMLCanvasElement>) {
     view.current.drag = { x: event.clientX, y: event.clientY, sx: event.clientX, sy: event.clientY }

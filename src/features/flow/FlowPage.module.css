@@ -8,7 +8,7 @@
   gap: 9px 16px;
   padding: 7px 24px 7px 16px;
   border-bottom: 1px solid var(--we-line);
-  background: linear-gradient(90deg, #0f1418f0, #0b0e11d9 60%);
+  background: var(--we-topbar-bg);
 }
 /* 머리줄 아래로 흐르는 청록 빛 선 */
 .topbar::after {
@@ -23,7 +23,7 @@
 .kpis div { display: grid; line-height: 1.25; }
 .kpis dt { color: var(--we-accent-label); font-size: 13px; }
 .kpis dd { margin: 0; font-size: 18px; font-weight: 800; color: var(--we-accent-hi); }
-.kpis dd[data-tone='risk'] { color: var(--we-risk); text-shadow: 0 0 12px #ff5a4e55; }
+.kpis dd[data-tone='risk'] { color: var(--we-risk); text-shadow: 0 0 12px rgb(var(--we-beam-risk) / calc(33.3% * var(--we-beam-k))); }
 .kpis select {
   padding: 0 4px 0 0;
   border: 0;
@@ -52,7 +52,7 @@
   font-size: 14px;
 }
 .date option { background: var(--we-surface); color: var(--we-ink); }
-.clock { font-size: 28px; font-weight: 800; line-height: 1; letter-spacing: .02em; text-shadow: 0 0 18px #8fe3ff66; }
+.clock { font-size: 28px; font-weight: 800; line-height: 1; letter-spacing: .02em; text-shadow: 0 0 18px rgb(var(--we-beam-hi) / calc(40% * var(--we-beam-k))); }
 
 .status {
   display: inline-flex;
@@ -66,7 +66,7 @@
   font-size: 14px;
 }
 .status::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--we-sub); }
-.status[data-playing='true']::before { background: var(--we-accent); box-shadow: 0 0 10px var(--we-accent); animation: blink 1.6s ease-in-out infinite; }
+.status[data-playing='true']::before { background: var(--we-accent); box-shadow: 0 0 10px var(--we-accent-beam); animation: blink 1.6s ease-in-out infinite; }
 @keyframes blink { 50% { opacity: .3; } }
 
 .play, .tools button {
@@ -82,7 +82,7 @@
 .play { min-width: 74px; }
 .play:disabled { opacity: .55; cursor: default; }
 .play:enabled:hover, .tools button:hover { background: var(--we-accent-soft); border-color: var(--we-accent); }
-.tools button[aria-checked='true'], .tools button[aria-pressed='true'] { background: var(--we-accent); border-color: var(--we-accent); color: #031016; box-shadow: 0 0 14px #3fb8dc66; }
+.tools button[aria-checked='true'], .tools button[aria-pressed='true'] { background: var(--we-accent); border-color: var(--we-accent); color: var(--we-on-accent); box-shadow: 0 0 14px rgb(var(--we-beam) / calc(40% * var(--we-beam-k))); }
 .play { border-color: var(--we-line-strong); }
 
 .content {
@@ -126,18 +126,18 @@
   padding: 7px 12px;
   border: 1px solid var(--we-line-strong);
   border-radius: 8px;
-  color: var(--we-accent-ink, #6fd3f0);
+  color: var(--we-accent-ink);
   background: var(--we-glass);
   font-size: 15px;
   font-weight: 700;
   cursor: pointer;
   transition: background .18s, border-color .18s, box-shadow .18s;
 }
-.inboxButton:hover, .inboxButton[aria-expanded='true'] { border-color: var(--we-accent); background: var(--we-accent-soft); box-shadow: 0 0 14px #3fb8dc40; }
+.inboxButton:hover, .inboxButton[aria-expanded='true'] { border-color: var(--we-accent); background: var(--we-accent-soft); box-shadow: 0 0 14px rgb(var(--we-beam) / calc(25.1% * var(--we-beam-k))); }
 .inboxIcon { width: 14px; height: 11px; border: 1.5px solid currentColor; border-radius: 2px; background: linear-gradient(currentColor, currentColor) center 55% / 8px 1.5px no-repeat; }
-.inboxButton b { min-width: 22px; padding: 0 6px; border-radius: 10px; color: #031016; background: var(--we-accent); font-size: 13px; text-align: center; animation: badge-pop .45s var(--we-ease); }
+.inboxButton b { min-width: 22px; padding: 0 6px; border-radius: 10px; color: var(--we-on-accent); background: var(--we-accent); font-size: 13px; text-align: center; animation: badge-pop .45s var(--we-ease); }
 .inboxButton b[data-empty='true'] { color: var(--we-sub); background: var(--we-glass-hi); animation: none; }
-@keyframes badge-pop { 0% { transform: scale(1); } 35% { transform: scale(1.35); box-shadow: 0 0 12px var(--we-accent); } 100% { transform: scale(1); } }
-.feedMore { padding: 3px 9px; border: 1px solid var(--we-line-strong); border-radius: 4px; color: var(--we-accent-ink, #6fd3f0); background: var(--we-glass); font-size: 13px; font-weight: 700; cursor: pointer; }
+@keyframes badge-pop { 0% { transform: scale(1); } 35% { transform: scale(1.35); box-shadow: 0 0 12px var(--we-accent-beam); } 100% { transform: scale(1); } }
+.feedMore { padding: 3px 9px; border: 1px solid var(--we-line-strong); border-radius: 4px; color: var(--we-accent-ink); background: var(--we-glass); font-size: 13px; font-weight: 700; cursor: pointer; }
 .feedMore:hover { border-color: var(--we-accent); background: var(--we-glass-hi); }
 @media (prefers-reduced-motion: reduce) { .inboxButton b { animation: none; } }

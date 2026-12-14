@@ -119,7 +119,7 @@
 .criteria li[data-state='unknown'] .badge { border-style: dashed; color: var(--we-label); }
 
 .related li { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font-size: 14px; color: var(--we-ink-soft); padding: 7px 0; border-bottom: 1px solid var(--we-line-soft); }
-.related li[data-after] { opacity: .6; }
+.related li[data-after] { opacity: var(--we-faded); }
 .time { color: var(--we-accent-hi); font-weight: 700; }
 .dir { color: var(--we-label); font-size: 13px; }
 .afterTag { font-size: 12px; color: var(--we-sub); border: 1px dashed var(--we-line-strong); border-radius: 3px; padding: 0 6px; }
@@ -128,7 +128,7 @@
 .stateBox { padding: 12px; border: 1px solid var(--we-line); border-radius: 4px; background: var(--we-glass); }
 .stateBox[data-tone='risk'] { border-color: var(--we-risk); background: var(--we-risk-soft); color: var(--we-risk-ink); }
 .stateBox p { margin: 0 0 8px; }
-.banner { padding: 10px 12px; border: 1px solid var(--we-risk); border-radius: 4px; background: var(--we-risk-soft); color: var(--we-risk-ink); box-shadow: 0 0 16px #ff5a4e22; margin-bottom: 10px; }
+.banner { padding: 10px 12px; border: 1px solid var(--we-risk); border-radius: 4px; background: var(--we-risk-soft); color: var(--we-risk-ink); box-shadow: 0 0 16px rgb(var(--we-beam-risk) / calc(13.3% * var(--we-beam-k))); margin-bottom: 10px; }
 .bannerTop { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .banner .button { color: var(--we-risk-ink); border-color: var(--we-risk); }
 .errList { margin: 8px 0 0; padding-left: 18px; font-size: 13px; }
@@ -232,7 +232,7 @@
 .basisCriteria li { position: relative; padding-left: 16px; font-size: 15px; line-height: 1.6; }
 .basisCriteria li::before { content: ''; position: absolute; left: 2px; top: .7em; width: 6px; height: 6px; border-radius: 50%; background: var(--we-line-strong); }
 .basisCriteria li[data-state='met'] { font-weight: 650; }
-.basisCriteria li[data-state='met']::before { background: var(--we-accent); box-shadow: 0 0 6px var(--we-accent); }
+.basisCriteria li[data-state='met']::before { background: var(--we-accent); box-shadow: 0 0 6px var(--we-accent-beam); }
 .sections .plain li { font-size: 15px; line-height: 1.7; }
 
 /* 고지는 문서 끝 각주 */

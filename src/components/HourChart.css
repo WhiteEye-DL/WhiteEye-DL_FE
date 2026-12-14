@@ -45,7 +45,7 @@
   }
 
   .sw.rule {
-    background: #9aa3af;
+    background: var(--we-bar-mute);
   }
 
   .sw.ai {
@@ -75,7 +75,7 @@
   }
 
   .m-rule {
-    fill: #9aa3af;
+    fill: var(--we-bar-mute);
     transition: opacity 0.15s;
   }
 
