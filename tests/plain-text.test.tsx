@@ -23,7 +23,7 @@ describe('화면에 쓰는 쉬운 말', () => {
 
   it('근거 위치를 이름으로 바꾸고 같은 이름은 한 번만 쓴다', () => {
     expect(refLabels(['tx:1.sender', 'tx:2.sender', 'crit:1.n_receivers', 'agg:sender_in_24h_usd_sum']))
-      .toEqual(['보낸 계좌', '심사 기준 ①', '보낸 계좌의 24시간 입금 합계'])
+      .toEqual(['보낸 계좌', '검토 기준 ①', '보낸 계좌의 24시간 입금 합계'])
   })
 
   it('짧은 계좌 번호가 서로 겹치면 구분될 때까지 늘린다', () => {

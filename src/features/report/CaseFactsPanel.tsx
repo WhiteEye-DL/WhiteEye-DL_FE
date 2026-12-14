@@ -4,7 +4,7 @@ import { SCORE_HELP, criterionMark, criterionValues, formatLabel, unknownReason 
 import { Glass } from '../../ui/Glass'
 import styles from './ReportPage.module.css'
 
-/** 거래 사실 요약: CaseFacts · 직전 24시간 집계 · 심사 기준 ①~⑤ · 관련 거래 */
+/** 거래 사실 요약: CaseFacts · 직전 24시간 집계 · 검토 기준 ①~⑤ · 관련 거래 */
 const SOURCE_NOTE = {
   api: '서버 계산값',
   loading: '서버에서 읽는 중 · 지금은 화면 계산값',
@@ -60,7 +60,7 @@ export function CaseFactsPanel({ facts, source = 'sample' }: { facts: CaseFacts;
         </div>
       </dl>
 
-      <h3 className={styles.subhead}>심사 기준 ①~⑤</h3>
+      <h3 className={styles.subhead}>검토 기준 ①~⑤</h3>
       <ul className={styles.criteria}>
         {facts.criteria.map((cr) => {
           const state = cr.met === true ? 'met' : cr.met === null ? 'unknown' : 'unmet'
@@ -86,7 +86,7 @@ export function CaseFactsPanel({ facts, source = 'sample' }: { facts: CaseFacts;
                 <span>{rel.tx.sender} → {rel.tx.receiver} ({money(rel.tx.amount_usd)}달러)</span>
                 <span className={styles.note}>{rel.relation}</span>
                 {rel.after_target && (
-                  <span className={styles.afterTag} title="지금 보는 거래와 같은 분이거나 그 뒤의 거래라 심사 기준을 판단할 때 쓰지 않았어요">
+                  <span className={styles.afterTag} title="지금 보는 거래와 같은 분이거나 그 뒤의 거래라 검토 기준을 판단할 때 쓰지 않았어요">
                     이 거래 뒤에 일어남 · 판단에 안 씀
                   </span>
                 )}

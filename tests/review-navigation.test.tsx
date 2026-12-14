@@ -47,7 +47,7 @@ describe('거래 흐름에서 오늘 검토로 이동', () => {
 })
 
 describe('오늘 검토 의심 유형', () => {
-  it('확인된 심사 기준에 해당하는 거래만 보여 준다', () => {
+  it('확인된 검토 기준에 해당하는 거래만 보여 준다', () => {
     window.location.hash = '#/today?day=' + replayDay.key
     render(<App />)
     const list = screen.getByRole('listbox', { name: '거래 목록' })

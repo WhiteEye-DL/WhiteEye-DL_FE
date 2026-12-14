@@ -76,7 +76,7 @@ export function TransactionPreview({ entry, onClose, onOpenReview, reviewLockedN
             ) : <p><span className={styles.red}>모델 목록에 올랐지만 모의 규칙에는 걸리지 않은 거래</span>예요.{ruleScopeNote(viewBank) && <> {ruleScopeNote(viewBank)}</>}</p>}
           </div>
           <div className={styles.criteria}>
-            <h3>심사 기준</h3>
+            <h3>검토 기준</h3>
             <ul>
               {ALL_CRITERIA.map((criterion, index) => {
                 const hit = entry.criteria.includes(criterion)

@@ -38,7 +38,7 @@ describe('기본 화면에는 내부 식별자 대신 날짜 · 계좌를 먼저
     expect(dialog.textContent).not.toContain(entry.model_run_id)
   })
 
-  it('심사·보고 거래 사실은 날짜 · 시각과 계좌가 첫 두 줄이고, 케이스 ID는 보이지 않는다', () => {
+  it('검토·보고 거래 사실은 날짜 · 시각과 계좌가 첫 두 줄이고, 케이스 ID는 보이지 않는다', () => {
     const facts = EXAMPLE_CASE_FACTS_TX100
     const { container } = render(<CaseFactsPanel facts={facts} />)
     const terms = [...container.querySelectorAll('dt')].map((dt) => dt.textContent)

@@ -14,7 +14,7 @@ export interface Txn {
   format: string
 }
 
-/** 심사 기준 ①~⑤ — 분산 송금 · 입금 후 송금 · 연쇄 이동 · 금액 급증 · 여러 계좌에서 모임 */
+/** 검토 기준 ①~⑤ — 분산 송금 · 입금 후 송금 · 연쇄 이동 · 금액 급증 · 여러 계좌에서 모임 */
 export type Criterion = 1 | 2 | 3 | 4 | 5
 
 /** 규칙 적중 내역 (INTERFACE_SPEC §1: rule_hits_v<번호>.parquet) */
@@ -133,7 +133,7 @@ export interface CaseFacts {
   criteria_version: string
 }
 
-/* ── D-I4 / D-I6 / D-I7: 심사 의견 & 검증 결과 (review_opinion.example.json) ── */
+/* ── D-I4 / D-I6 / D-I7: 분석 의견 & 검증 결과 (review_opinion.example.json) ── */
 
 export interface OpinionFactSentence {
   text: string

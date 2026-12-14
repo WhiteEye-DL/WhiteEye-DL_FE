@@ -5,7 +5,7 @@ import type { ReviewAssistResponse } from '../../types'
 import { Glass } from '../../ui/Glass'
 import styles from './ReportPage.module.css'
 
-/** RAG 심사 의견 보조: 사실 · 추론 · 출처 분리, 검증 실패 문장 숨김 · 템플릿 대체 (D-I6 · D-I7) */
+/** RAG 분석 의견 보조: 사실 · 추론 · 출처 분리, 검증 실패 문장 숨김 · 템플릿 대체 (D-I6 · D-I7) */
 export function AssistPanel({ response, filtered, showErrorDetails, onToggleErrors, onRetry, sourceLabel }: {
   response: ReviewAssistResponse
   filtered: FilteredAssistView | null
@@ -29,13 +29,13 @@ export function AssistPanel({ response, filtered, showErrorDetails, onToggleErro
       )}
       {response.status === 'pending' && (
         <div className={styles.stateBox} role="status">
-          <p>심사 의견과 근거를 생성하고 검증하는 중입니다...</p>
+          <p>분석 의견과 근거를 생성하고 검증하는 중입니다...</p>
         </div>
       )}
 
       {response.status === 'failed' && (
         <div className={styles.stateBox} data-tone="risk" role="alert">
-          <p><b>생성 실패:</b> {response.validation.issues[0]?.message ?? '심사 의견을 불러오지 못했습니다.'}</p>
+          <p><b>생성 실패:</b> {response.validation.issues[0]?.message ?? '분석 의견을 불러오지 못했습니다.'}</p>
           <button type="button" className={styles.button} onClick={onRetry}>다시 시도</button>
         </div>
       )}

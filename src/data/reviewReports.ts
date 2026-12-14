@@ -220,7 +220,7 @@ export function caseFactsFor(dayKey: string, c: UnifiedCase): CaseFacts {
     return EXAMPLE_CASE_FACTS_TX100
   }
   const txTime = minuteToIso(dayKey, c.candidate.minute)
-  // 대상 거래 이전(e.minute < c.candidate.minute) 거래만 집계 및 심사 기준 근거에 포함 (같은 분 제외)
+  // 대상 거래 이전(e.minute < c.candidate.minute) 거래만 집계 및 검토 기준 근거에 포함 (같은 분 제외)
   const priorEvidence = c.evidence.filter((e) => e.minute < c.candidate.minute)
   const inSum = priorEvidence.filter((e) => e.to === c.candidate.from).reduce((s, e) => s + e.usd, 0)
   const outSum =
@@ -382,7 +382,7 @@ export function buildFallbackTemplateFacts(facts: CaseFacts): OpinionFactSentenc
       refs: ['agg:sender_in_24h_usd_sum', 'agg:sender_out_24h_usd_sum'],
     },
     {
-      text: `[기본 템플릿] 해당 심사 기준: ${metNames || '해당 기준 없음'} (기준 버전 ${facts.criteria_version}).`,
+      text: `[기본 템플릿] 해당 검토 기준: ${metNames || '해당 기준 없음'} (기준 버전 ${facts.criteria_version}).`,
       refs: facts.criteria.filter((c) => c.met === true).map((c) => `crit:${c.id}`),
     },
   ]
@@ -416,7 +416,7 @@ export function buildReviewAssistScenario(
           {
             code: 'GENERATION_UNAVAILABLE',
             where: 'generator',
-            message: '심사 의견 초안 생성에 일시적으로 실패했습니다. 다시 시도해 주세요.',
+            message: '분석 의견 초안 생성에 일시적으로 실패했습니다. 다시 시도해 주세요.',
             severity: 'error',
           },
         ],
@@ -675,7 +675,7 @@ export function findUnifiedCase(caseId: string): { dayKey: string; dayLabel: str
   return null
 }
 
-/** 심사·보고 화면에서 바로 고를 수 있는 주요 사례 목록 */
+/** 검토·보고 화면에서 바로 고를 수 있는 주요 사례 목록 */
 export const FEATURED_CASES: { dayKey: string; dayLabel: string; item: UnifiedCase }[] = (() => {
   const out: { dayKey: string; dayLabel: string; item: UnifiedCase }[] = []
   const d07 = DAYS.find((d) => d.key === '2022-09-07')

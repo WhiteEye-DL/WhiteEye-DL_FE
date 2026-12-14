@@ -39,7 +39,7 @@ const SCENARIO_OPTIONS: { key: ValidationScenario; label: string }[] = [
 ]
 
 /**
- * 심사 · 보고 화면. 옛 views/ReportReview를 패널 네 개로 나눠 옮겼다.
+ * 검토 · 보고 화면. 옛 views/ReportReview를 패널 네 개로 나눠 옮겼다.
  * 상태와 저장 규칙(data · store 호출)은 그대로 두고 화면만 새 테마로 바꿨다.
  */
 export function ReportPage({ focusCaseId, onBackToDesk }: {
@@ -267,7 +267,7 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
       return
     }
     if (!assistResponse.ai_assist || !filtered) {
-      setReportError('심사 의견 생성이 완료된 뒤 초안 v1을 발행할 수 있습니다.')
+      setReportError('분석 의견 생성이 완료된 뒤 초안 v1을 발행할 수 있습니다.')
       return
     }
     const v1 = buildReportDraftV1({
@@ -437,7 +437,7 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
             canCreate={!savingReport && !!savedReview && (fromApi ? !liveReport.loading : !!assistResponse.ai_assist)}
             createHint={!savedReview
               ? '「AI 권고와 담당자 결정」 칸에서 결정을 저장하면 만들 수 있어요'
-              : !fromApi && !assistResponse.ai_assist ? '심사 의견 생성이 끝나면 만들 수 있어요' : undefined}
+              : !fromApi && !assistResponse.ai_assist ? '분석 의견 생성이 끝나면 만들 수 있어요' : undefined}
             saving={savingReport}
             error={reportError}
             success={reportSuccess}
