@@ -6,7 +6,7 @@
   flex-wrap: wrap;
   min-height: 65px;
   gap: 9px 16px;
-  padding: 7px 24px 7px 16px;
+  padding: 7px 24px 7px 8px;
   border-bottom: 1px solid var(--we-line);
   background: var(--we-topbar-bg);
 }

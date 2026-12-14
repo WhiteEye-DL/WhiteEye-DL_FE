@@ -51,6 +51,7 @@ function Icon({ name }: { name: keyof typeof icons }) {
 export function Shell({ screen, reviewDay, children }: { screen: Screen; reviewDay: string; children: ReactNode }) {
   const theme = useTheme()
   const next = theme === 'light' ? 'dark' : 'light'
+  const nextLabel = next === 'light' ? '밝은 화면' : '어두운 화면'
 
   function screenLink(target: Screen) {
     return (
@@ -77,8 +78,8 @@ export function Shell({ screen, reviewDay, children }: { screen: Screen; reviewD
         </nav>
         {/* 모든 화면에 있는 자리. 누르면 바뀔 화면을 이름으로 보인다 */}
         <button type="button" className={`${styles.link} ${styles.theme}`} onClick={() => setTheme(next)}
-          aria-label={next === 'light' ? '밝은 화면으로 바꾸기' : '어두운 화면으로 바꾸기'}>
-          <Icon name={next} /><span>{next === 'light' ? '밝은 화면' : '어두운 화면'}</span>
+          aria-label={nextLabel + '으로 바꾸기'} title={nextLabel + '으로 바꾸기'}>
+          <Icon name={next} /><span>{nextLabel}</span>
         </button>
       </aside>
       <main className={styles.main} aria-label={labels[screen]}>

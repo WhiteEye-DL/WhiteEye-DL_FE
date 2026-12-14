@@ -2,7 +2,9 @@
   --rail-width: 80px;
   height: 100%;
   display: grid;
+  /* 첫 줄은 머리줄(로고가 왼쪽 맨 위), 그 아래 왼쪽이 메뉴 · 오른쪽이 본문 */
   grid-template-columns: var(--rail-width) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
   isolation: isolate;
   position: relative;
   overflow: hidden;
@@ -34,6 +36,9 @@
 .sidebar, .main { z-index: 1; }
 
 .sidebar {
+  grid-column: 1;
+  grid-row: 2;
+  min-height: 0;
   position: relative;
   z-index: 3;
   display: flex;
@@ -114,14 +119,26 @@
   box-shadow: var(--we-glow);
 }
 
-.main { position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; min-height: 0; }
+/* 본문 영역은 셸 전체를 덮고 셸의 칸을 그대로 쓴다. 경보함 · 알림처럼 떠 있는 창은 칸에 넣지 않는다 */
+.main {
+  position: relative;
+  grid-column: 1 / -1;
+  grid-row: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-template-rows: subgrid;
+  min-width: 0;
+  min-height: 0;
+}
+.main > :first-child { grid-column: 1 / -1; grid-row: 1; }
+.main > :nth-child(2) { grid-column: 2; grid-row: 2; min-width: 0; }
 
 .header {
   display: flex;
   flex-wrap: wrap;
   gap: 10px 16px;
   align-items: center;
-  padding: 8px 24px 8px 16px;
+  padding: 8px 24px 8px 8px;
   border-bottom: 1px solid var(--we-line);
   position: relative;
   background: var(--we-topbar-bg);
@@ -185,9 +202,12 @@
 }
 
 @media (max-width: 800px) {
-  .shell { --rail-width: 0px; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .shell { --rail-width: 0px; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); }
+  .main > :nth-child(2) { grid-column: 1; grid-row: 3; }
+  /* 경보함이 화면 전체를 덮을 때 메뉴 줄이 그 위로 올라오지 않게 */
+  .shell:has(.main [role='dialog']) .sidebar { z-index: 0; }
   /* 메뉴 줄만 옆으로 밀리고 밝기 전환은 오른쪽 끝에 늘 보인다 */
-  .sidebar { flex-direction: row; align-items: center; padding: 4px 8px; overflow: hidden; }
+  .sidebar { flex-direction: row; align-items: center; padding: 4px 8px; overflow: hidden; border-right: 0; border-bottom: 1px solid var(--we-line); }
   .nav { display: flex; min-width: 0; overflow: auto hidden; }
   .nav .link { flex: none; }
   .theme { flex: none; width: auto; border-left-color: var(--we-line); border-radius: 0 6px 6px 0; }
@@ -198,4 +218,9 @@
 @media (prefers-reduced-motion: reduce) {
   .scan { display: none; }
   .link { transition: none; }
+}
+
+/* 휴대폰: 메뉴가 더 보이게 밝기 전환은 아이콘만(이름은 aria-label · title로 남는다) */
+@media (max-width: 520px) {
+  .theme span { display: none; }
 }
