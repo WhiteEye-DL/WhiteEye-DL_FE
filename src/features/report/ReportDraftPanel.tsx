@@ -1,6 +1,6 @@
 import type { FormEvent } from 'react'
 import { REPORT_DISCLAIMER } from '../../data/reviewReports'
-import { money } from '../../data/sample'
+import { amountIn, money } from '../../data/sample'
 import { authorLabel, criterionMark, formatLabel } from '../../ui/plainText'
 import type { ReportDraft, ReportVersionStatus } from '../../types'
 import { Glass } from '../../ui/Glass'
@@ -211,8 +211,8 @@ function ReportSections({ draft }: { draft: ReportDraft }) {
       <section>
         <h4>4. 거래 내용</h4>
         <p>
-          거래 {s['4_transaction'].tx_id}: {money(s['4_transaction'].amount_paid)}{' '}
-          {s['4_transaction'].payment_currency} → {money(s['4_transaction'].amount_received)}{' '}
+          거래 {s['4_transaction'].tx_id}: {amountIn(s['4_transaction'].amount_paid, s['4_transaction'].payment_currency)}{' '}
+          {s['4_transaction'].payment_currency} → {amountIn(s['4_transaction'].amount_received, s['4_transaction'].receiving_currency)}{' '}
           {s['4_transaction'].receiving_currency} (환산 <b>{money(s['4_transaction'].amount_usd)}달러</b>)
         </p>
         <small>{s['4_transaction'].aggregates_summary}</small>

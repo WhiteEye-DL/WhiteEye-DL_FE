@@ -173,8 +173,18 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
     [day.outOfListRules, selectedId, tab],
   )
 
+  const openedFor = useRef<string | null>(null)
   useLayoutEffect(() => {
     const d = days.find((x) => x.key === dayKey) ?? days[0]
+    // 목록만 새로 읽은 것이면(목록 밖 경보가 늦게 도착 등) 고른 거래와 쓰던 사유를 그대로 둔다
+    const opening = `${dayKey}|${focusCase ?? ''}`
+    const refreshed = openedFor.current === opening
+    openedFor.current = opening
+    const stillListed = (tab === 'out_of_list' ? d.outOfListRules : d.cases).some((entry) => entry.id === selectedId)
+    if (refreshed && stillListed) {
+      setMissingFocus(null)
+      return
+    }
     setCriterion(null)
     setMissingFocus(null)
     if (focusCase) {
@@ -229,6 +239,7 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
   const listEl = useRef<HTMLDivElement>(null)
   // BE에 저장된 의견은 화면이 뜬 뒤에 도착하므로, 도착하면 입력 칸도 그 의견으로 다시 채운다
   const storedForActive = activeReviewKey ? reviews[activeReviewKey] : undefined
+  const storedAt = storedForActive?.savedAt
 
   useLayoutEffect(() => {
     const old = prevSel.current
@@ -238,7 +249,7 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
     setOpinion(saved?.opinion ?? null)
     setReason(saved?.reason ?? '')
     if (selectedId) listEl.current?.querySelector(`[data-id="${selectedId}"]`)?.scrollIntoView({ block: 'nearest' })
-  }, [selectedId, selectedCase, activeReviewKey, storedForActive])
+  }, [selectedId, activeReviewKey, storedAt])
 
   function move(step: number) {
     const ids = activeIdsRef.current
