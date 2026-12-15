@@ -38,7 +38,7 @@ BE가 떠 있으면 화면은 BE API와 WebSocket으로 동작해요. BE가 없�
 
 [BE API 계약](https://github.com/WhiteEye-DL/WhiteEye-DL_BE/blob/main/docs/API.md) · [응답 예시](https://github.com/WhiteEye-DL/WhiteEye-DL_BE/tree/main/docs/mock)
 
-로컬 개발 서버는 기본적으로 `http://127.0.0.1:8000`으로 `/api`와 `/ws`를 전달해요. 로컬 프록시 대상은 `.env.local`의 `WHITEEYE_API_TARGET`으로 바꿀 수 있어요. 프런트엔드와 BE를 분리 배포하면 `VITE_API_BASE_URL`에는 `https://be.example.com/api`처럼 REST의 경로 접두어를, `VITE_WS_URL`에는 `wss://be.example.com/ws/replay`처럼 WebSocket 전체 주소를 설정하세요. 비워 두면 같은 출처를 사용해요. 설정 예시는 `.env.example`에 있어요. 준법감시 메뉴를 활성화하려면 `VITE_GRAFANA_URL`에 대시보드 주소(예: `http://localhost:3000/d/whiteeye-compliance`)를 넣으세요. 테스트는 `npm test`로 실행해요.
+로컬 개발 서버는 기본적으로 `http://127.0.0.1:8000`으로 `/api`와 `/ws`를 전달해요. 로컬 프록시 대상은 `.env.local`의 `WHITEEYE_API_TARGET`으로 바꿀 수 있어요. 프런트엔드와 BE를 분리 배포하면 `VITE_API_BASE_URL`에는 `https://be.example.com/api`처럼 REST의 경로 접두어를, `VITE_WS_URL`에는 `wss://be.example.com/ws/replay`처럼 WebSocket 전체 주소를 설정하세요. 비워 두면 같은 출처를 사용해요. 설정 예시는 `.env.example`에 있어요. 준법감시 메뉴를 활성화하려면 `VITE_GRAFANA_URL`에 대시보드 주소(예: `http://localhost:3000/d/whiteeye-compliance`)를 넣으세요. 테스트는 `npm test`로 실행해요. PR과 main 푸시마다 GitHub Actions(`.github/workflows/ci.yml`)가 테스트와 타입 검사 · 빌드를 돌려요.
 
 ## 🎨 화면 톤
 
