@@ -5,6 +5,13 @@ import {
 import type { BeReport, BeReviewAssist, ReportEditInput } from '../../api'
 import { CRITERIA } from '../../data/sample'
 import { criterionValues, formatLabel, reviewTerms } from '../../ui/plainText'
+
+/** BE 생성 서술은 끝에 「담당자 의견: 결정 — 사유」를 붙인다. 사유는 담당자가 쓴 글이라 그 앞까지만 용어를 바꾼다. */
+const REVIEWER_LINE = '담당자 의견: '
+function generatedTerms(narrative: string): string {
+  const at = narrative.lastIndexOf(REVIEWER_LINE)
+  return at < 0 ? reviewTerms(narrative) : reviewTerms(narrative.slice(0, at)) + narrative.slice(at)
+}
 import type { FilteredAssistView } from '../../data/reviewReports'
 import type { ReportDraft, ReviewAssistResponse, ReviewOpinion, ValidationIssue } from '../../types'
 
@@ -171,8 +178,8 @@ export function toReportDraft(be: BeReport): LiveReportDraft {
           ? { opinion: opinion.opinion, label: labels[opinion.opinion], reason: opinion.reason, by: opinion.by ?? '작성자 미기재', saved_at: opinion.created_at }
           : null,
         narrative: basis.reviewer_narrative.trim()
-          ? `${reviewTerms(basis.narrative)}\n\n담당자 서술: ${basis.reviewer_narrative}`
-          : reviewTerms(basis.narrative),
+          ? `${generatedTerms(basis.narrative)}\n\n담당자 서술: ${basis.reviewer_narrative}`
+          : generatedTerms(basis.narrative),
       },
       '6_analysis_notes': {
         related_summary: s['6_analysis_notes'].related.map((r) =>
