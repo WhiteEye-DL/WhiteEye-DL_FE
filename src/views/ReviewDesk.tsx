@@ -715,7 +715,8 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
                 {/* 추적용 내부 ID — 마우스를 올리지 않아도(휴대폰 · 키보드) 펼쳐서 볼 수 있게 */}
                 <details className="case-more">
                   <summary>상세 정보</summary>
-                  <p>케이스 ID {selectedCase.case_id} · 모델 ID {selectedCase.model_run_id}</p>
+                  <p>기록 번호 <b>{selectedCase.case_id}</b> <span>문의 · 감사 때 이 건을 찾는 번호</span></p>
+                  <p>점수를 낸 모델 <b>{selectedCase.model_run_id}</b> <span>이 순위를 매긴 모델의 버전 이름</span></p>
                 </details>
 
                 {selectedCase.rule_hits.length > 0 && (

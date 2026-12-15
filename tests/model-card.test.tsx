@@ -20,7 +20,7 @@ describe('모델 카드', () => {
     render(<ModelCard modelRunId="m1" />)
     expect(await screen.findByText('lgbm')).toBeTruthy()
     expect(screen.queryByText('다른 모델')).toBeNull()
-    expect(value('모델 ID')).toBe('m1')
+    expect(value('모델 버전 이름')).toBe('m1')
     expect(value('검증 지표')).toBe('AP 0.342 · R@500_daily 0.324')
   })
 

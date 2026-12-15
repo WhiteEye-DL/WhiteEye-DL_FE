@@ -63,7 +63,8 @@ export function CaseFactsPanel({ facts, source = 'sample' }: { facts: CaseFacts;
       {/* 추적용 내부 ID — 마우스를 올리지 않아도(휴대폰 · 키보드) 펼쳐서 볼 수 있게 */}
       <details className={styles.caseMore}>
         <summary>상세 정보</summary>
-        <p>케이스 ID {facts.case_id} · 검토 기준 버전 {facts.criteria_version}</p>
+        <p>기록 번호 <b>{facts.case_id}</b> <span>문의 · 감사 때 이 건을 찾는 번호</span></p>
+        <p>검토 기준 버전 <b>{facts.criteria_version}</b> <span>①~⑤를 판정한 규칙의 버전</span></p>
       </details>
 
       <h3 className={styles.subhead}>검토 기준 ①~⑤</h3>
