@@ -31,6 +31,7 @@
 }
 .picker select { max-width: min(100%, 560px); }
 /* 초안 단추가 잠긴 이유 — 머리줄에서 제목과 단추 사이에 끼지 않게 본문 첫 줄로 */
+.createAction { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 .lockNote { margin: 0 0 6px; color: var(--we-sub); font-size: 13px; }
 .page textarea { width: 100%; resize: vertical; line-height: 1.55; }
 .field :is(input, select, textarea):focus, .picker select:focus, .page textarea:focus { border-color: var(--we-accent); }
