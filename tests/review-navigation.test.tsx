@@ -35,7 +35,7 @@ describe('거래 흐름에서 오늘 검토로 이동', () => {
 
     const recent = screen.getByRole('table', { name: '최근 경보' })
     const row = within(recent).getAllByRole('row').find((entry) =>
-      within(entry).queryByText(usd(alert.txn.usd), { exact: true }) && entry.textContent?.includes(reason),
+      within(entry).queryByText(money(alert.txn.usd), { exact: true }) && entry.textContent?.includes(reason),
     )!
     fireEvent.click(within(row).getByRole('button'))
 

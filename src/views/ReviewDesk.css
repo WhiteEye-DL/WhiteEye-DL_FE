@@ -621,7 +621,7 @@
 
   .case-more {
     margin: 6px 0 0;
-    font-size: 14px;
+    font-size: 13px;
     color: var(--we-sub);
   }
 
@@ -685,7 +685,7 @@
 
   .crit small {
     margin-left: 6px;
-    font-size: 14px;
+    font-size: 13px;
     color: var(--wash);
   }
 
@@ -1084,7 +1084,7 @@
   margin: -4px 0 10px;
   padding: 6px 10px;
   border-left: 2px solid var(--we-line);
-  font-size: 14px;
+  font-size: 13px;
   color: var(--ink-2);
 }
 
@@ -1101,7 +1101,7 @@
 
 .desk .save-error {
   margin: 6px 0 0;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--seal);
 }
 

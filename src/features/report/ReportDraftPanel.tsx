@@ -50,16 +50,14 @@ export function ReportDraftPanel({
   const nextVersion = (latestDraft?.version ?? 1) + 1
   const actions = versions.length === 0
     ? (
-      <span className={styles.createAction}>
-        {!canCreate && createHint && <small id="report-create-hint" className={styles.note}>{createHint}</small>}
-        <button type="button" className={styles.primary} onClick={onCreate} disabled={!canCreate}
-          aria-describedby={!canCreate && createHint ? 'report-create-hint' : undefined}>보고서 초안 v1 생성</button>
-      </span>
+      <button type="button" className={styles.primary} onClick={onCreate} disabled={!canCreate}
+        aria-describedby={!canCreate && createHint ? 'report-create-hint' : undefined}>보고서 초안 v1 생성</button>
     )
     : <span className={styles.pill}>총 {versions.length}개 버전 · 현재 v{activeDraft?.version}</span>
 
   return (
     <Glass title="모의 의심거래 보고서" source="시행령 제7조 제1항 기재 순서 준용 · 버전별 보존 (덮어쓰기 없음)" actions={actions}>
+      {versions.length === 0 && !canCreate && createHint && <p id="report-create-hint" className={styles.lockNote}>{createHint}</p>}
       {live?.loading && <p className={styles.muted} role="status">BE에서 보고서를 읽는 중이에요.</p>}
       {live?.error && <p className={styles.error} role="alert">보고서를 읽지 못했어요: {live.error}</p>}
       {error && <p className={styles.error} role="alert">{error}</p>}
@@ -79,9 +77,8 @@ export function ReportDraftPanel({
             </div>
             <div>
               <span className={styles.label}>문서 상태 · 기준 시각</span>
-              <strong>
-                {versions.length === 0 ? '미리보기 (아직 만들지 않음)' : STATUS_LABEL[activeDraft.status]} · {activeDraft.as_of.slice(0, 10)}
-              </strong>
+              <strong>{versions.length === 0 ? '미리보기 (아직 만들지 않음)' : STATUS_LABEL[activeDraft.status]}</strong>
+              <span className={styles.asOf}>{activeDraft.as_of.slice(0, 10)}</span>
             </div>
           </div>
 

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Brand } from '../../app/Brand'
 import HourChart from '../../components/HourChart'
-import { CRITERIA, DAYS, SPEEDS, hhmm, processedUntil, usd } from '../../data/sample'
+import { CRITERIA, DAYS, SPEEDS, hhmm, money, processedUntil, usd } from '../../data/sample'
 import { useReviewLog } from '../../store/reviews'
 import { Glass } from '../../ui/Glass'
 import { FlowOverview } from './FlowOverview'
@@ -246,7 +246,7 @@ export function FlowPage({ onOpenReview, controls }: {
               {recent.length > 0 ? (
                 <div className={styles.feedTable}>
                   <table className={styles.recent} aria-label="최근 경보">
-                    <thead><tr><th scope="col">시각</th><th scope="col">거래 내역</th><th scope="col">금액</th></tr></thead>
+                    <thead><tr><th scope="col">시각</th><th scope="col">거래 내역</th><th scope="col">금액(달러)</th></tr></thead>
                     <tbody>
                       {recent.map((entry) => (
                         <tr key={entry.id}>
@@ -257,7 +257,7 @@ export function FlowPage({ onOpenReview, controls }: {
                             </button>
                             {(entry.ruleIds || entry.text) && <small className={styles.feedRules}>{[entry.ruleIds, entry.text].filter(Boolean).join(' · ')}</small>}
                           </td>
-                          <td>{usd(entry.amount)}</td>
+                          <td title={usd(entry.amount)}>{money(entry.amount)}</td>
                         </tr>
                       ))}
                     </tbody>

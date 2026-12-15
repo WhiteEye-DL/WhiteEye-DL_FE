@@ -122,10 +122,11 @@ export function OpsPage() {
                   <div className={styles.barSlot}>
                     <span className={styles.bar} style={{ height: bucket.count / limit * 100 + '%' }} />
                   </div>
-                  <span className={styles.bin}>{bucket.label}<span className={styles.srOnly}>초 구간 {bucket.count}틱</span></span>
+                  <span className={styles.bin}><span aria-hidden="true">{bucket.label.replace(/^≤/, '')}</span><span className={styles.srOnly}>{bucket.label}초 구간 {bucket.count}틱</span></span>
                 </li>
               ))}
             </ol>
+            <p className={styles.binNote}>숫자는 「그 초 이하」 구간 · &gt;60은 60초 넘게 걸린 틱</p>
           </Glass>
         </div>
           <LastIncident />
