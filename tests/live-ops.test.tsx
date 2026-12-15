@@ -73,13 +73,13 @@ describe('운영 상태 — Prometheus 연결', () => {
   it('값이 아직 없는 지표는 이름을 알려 준다', async () => {
     vi.stubGlobal('fetch', fakeProm({ [PROM_QUERIES.budget]: [], [PROM_QUERIES.kafkaLag]: [] }))
     const { missing } = await readPrometheusOps()
-    expect(missing).toEqual(['신선도 오류 예산(재생 30분 전)', 'Kafka lag(kafka-exporter)'])
+    expect(missing).toEqual(['신선도 오류 예산 — 재생을 30분쯤 돌려야 계산돼요', 'Kafka lag — 대기열 수집기(kafka-exporter)가 응답하지 않아요'])
   })
 
   it('화면: 연결되면 「Prometheus 실제 값」, 끊기면 시연 값과 이유를 보여 준다', async () => {
     vi.stubGlobal('fetch', fakeProm())
     render(<OpsPage />)
-    expect(await screen.findByText(/Prometheus 실제 값/)).toBeTruthy()
+    expect(await screen.findByText(/실제 측정값/)).toBeTruthy()
     expect(screen.getByText('scorer 처리 지연이 300초를 넘음')).toBeTruthy()
     cleanup()
     vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 502 })))
@@ -101,7 +101,7 @@ describe('운영 상태 — Prometheus 연결', () => {
     })
     expect(snapshot.reviewP95.at(-1)).toBeNull()
     expect(snapshot.throughput.at(-1) ?? null).toBeNull()
-    for (const name of ['신선도 오류 예산', '정합성', 'Kafka lag', '의견 저장 p95', '초당 거래', '틱 p95', '처리 지연 분포']) {
+    for (const name of ['신선도 오류 예산', '정합성', 'Kafka lag', '의견 저장 시간', '초당 거래', '점수 계산 시간', '처리 지연 분포']) {
       expect(missing.join(' · ')).toContain(name)
     }
   })
@@ -131,18 +131,18 @@ describe('운영 상태 — Prometheus 연결', () => {
       [PROM_QUERIES.reviewP95]: series(NaN, NaN), [PROM_QUERIES.scorerP95]: [],
     }))
     render(<OpsPage />)
-    await screen.findByText(/Prometheus 실제 값/)
+    await screen.findByText(/실제 측정값/)
     expect(card('신선도 오류 예산 남음 · SLO')).toContain('—')
     expect(card('신선도 오류 예산 남음 · SLO')).not.toContain('100')
     expect(card('정합성')).toContain('누락 — · 중복 — · 예상 밖 0')
     expect(card('정합성')).toMatch(/^정합성—/)
-    expect(card('의견 저장 p95')).toMatch(/^의견 저장 p95—/)
+    expect(card('의견 저장 시간')).toMatch(/^의견 저장 시간—/)
     const band = screen.getByRole('heading', { name: '파이프라인' }).closest('section')!.textContent!
     expect(band).toContain('거래 원본—')
     expect(band).toMatch(/기록audit—/)
     expect(band).not.toContain(DAYS[0].label)
     expect(band).not.toMatch(/0ms|0\.00초/)
-    expect(screen.getAllByRole('status')[0].textContent).toContain('서버 재생 날짜 · 의견 수')
+    expect(screen.getAllByRole('status')[0].textContent).toContain('재생 날짜 · 의견 수 — 서버에서 못 읽었어요')
   })
 
   it('화면: BE를 읽으면 실제 날짜와 의견 수를 보여 준다', async () => {

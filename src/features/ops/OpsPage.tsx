@@ -63,7 +63,7 @@ export function OpsPage() {
       <header className={styles.topbar}>
         <Brand />
         <h1>운영 상태</h1>
-        <p>{fromProm ? 'Prometheus 실제 값 · Grafana와 같은 식 · 5초마다 갱신' : '시연 데이터 · 5초마다 갱신'}</p>
+        <p>{fromProm ? '실제 측정값(Prometheus) · Grafana 대시보드와 같은 계산 · 5초마다 새로 읽어요' : '시연용 예시 값 · 5초마다 새로 읽어요'}</p>
         {live.note && <p className={styles.sourceNote} role="status" title={live.note} data-source={live.stale ? 'sample' : live.source}>{live.note}</p>}
         <div className={styles.actions}>
           <span className={styles.pill} data-active={activeCount > 0}>경보 {activeCount}건 진행 중</span>
@@ -93,10 +93,10 @@ export function OpsPage() {
             <dd className={styles.state}>transactions {show(lag)} · alerts {show(snapshot.alertLag)}</dd>
           </div>
           <div className={styles.kpi}>
-            <dt>의견 저장 p95</dt>
+            <dt title="최근 5분 동안 저장한 의견 중 95%가 이 시간 안에 끝났어요(p95)">의견 저장 시간</dt>
             <dd className={styles.value}>{p95 === null ? '—' : (p95 * 1000).toFixed(0)}{p95 !== null && <small>ms</small>}</dd>
             <Sparkline values={snapshot.reviewP95} max={Math.max(REVIEW_TARGET_SECONDS, ...known(snapshot.reviewP95))} warning={p95 !== null && p95 > REVIEW_TARGET_SECONDS} />
-            <dd className={styles.state}>목표 {REVIEW_TARGET_SECONDS * 1000}ms 이하</dd>
+            <dd className={styles.state}>저장 95%가 이 안에 끝남 · 목표 {REVIEW_TARGET_SECONDS * 1000}ms 이하</dd>
           </div>
         </dl>
         <PipelineBand

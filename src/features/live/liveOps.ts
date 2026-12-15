@@ -120,7 +120,7 @@ export async function readPrometheusOps(signal?: AbortSignal): Promise<{ snapsho
   const lagOf = (topic: string) => num(kafkaLag.find((s) => s.metric.topic === topic || s.metric.topic?.endsWith('.' + topic))?.value[1])
   const gaps: string[] = []
   const budgetValue = first(budget)
-  if (budgetValue === null) gaps.push('신선도 오류 예산(재생 30분 전)')
+  if (budgetValue === null) gaps.push('신선도 오류 예산 — 재생을 30분쯤 돌려야 계산돼요')
   // 마감 불일치는 하루를 마감해야 생기는 값이라 없어도 정상 — 미래 근거가 없으면(api 수집 끊김) 모르는 것으로 둔다
   const leak = first(futureLeak)
   const reconcile = {
@@ -128,13 +128,13 @@ export async function readPrometheusOps(signal?: AbortSignal): Promise<{ snapsho
     duplicate: first(duplicate),
     unexpected: leak === null ? null : leak + (first(closeMismatch) ?? 0),
   }
-  if (Object.values(reconcile).includes(null)) gaps.push('정합성(audit · api)')
-  if (!kafkaLag.length) gaps.push('Kafka lag(kafka-exporter)')
-  if ((reviewP95.at(-1) ?? null) === null) gaps.push('의견 저장 p95(최근 저장 기록 없음)')
-  if ((throughput.at(-1) ?? null) === null) gaps.push('초당 거래')
+  if (Object.values(reconcile).includes(null)) gaps.push('정합성 — 기록(audit) · API 쪽 값을 아직 못 읽었어요')
+  if (!kafkaLag.length) gaps.push('Kafka lag — 대기열 수집기(kafka-exporter)가 응답하지 않아요')
+  if ((reviewP95.at(-1) ?? null) === null) gaps.push('의견 저장 시간 — 최근에 저장한 의견이 없어요')
+  if ((throughput.at(-1) ?? null) === null) gaps.push('초당 거래 — 재생 중에만 나와요')
   const tickP95 = first(scorerP95)
-  if (tickP95 === null) gaps.push('틱 p95(scorer)')
-  if (!delay.length) gaps.push('처리 지연 분포')
+  if (tickP95 === null) gaps.push('점수 계산 시간 — 점수 계산(scorer)이 아직 처리한 거래가 없어요')
+  if (!delay.length) gaps.push('처리 지연 분포 — 재생을 시작하면 쌓여요')
   return {
     missing: gaps,
     snapshot: {
@@ -179,8 +179,8 @@ export function useLiveOps(): LiveOps {
         const [{ snapshot, missing }, day] = await Promise.all([
           readPrometheusOps(AbortSignal.timeout(TIMEOUT_MS)), readBeDay(AbortSignal.timeout(TIMEOUT_MS)),
         ])
-        if (!day) missing.push('서버 재생 날짜 · 의견 수')
-        const next: LiveOps = { source: 'prometheus', snapshot, day, note: missing.length ? `아직 값이 없는 지표: ${missing.join(' · ')}` : null }
+        if (!day) missing.push('재생 날짜 · 의견 수 — 서버에서 못 읽었어요')
+        const next: LiveOps = { source: 'prometheus', snapshot, day, note: missing.length ? `「—」로 비어 있는 칸 — ${missing.join(' / ')}` : null }
         last = { state: next, at: new Date().toLocaleTimeString('ko-KR', { hour12: false }) }
         if (alive) setState(next)
       } catch (error) {
