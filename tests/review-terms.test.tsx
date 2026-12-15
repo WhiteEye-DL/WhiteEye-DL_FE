@@ -84,3 +84,28 @@ describe('BE가 보낸 문장', () => {
     expect(draft.edit_reason).toBe('심사 기준 설명 보탬')
   })
 })
+
+describe('FE #50 사후 확인 (대천 리뷰)', () => {
+  it('보고서 미리보기에서 같은 문장이 「심사 기준」 · 「검토 기준」으로 두 번 나오지 않는다', async () => {
+    const { buildReportDraftV1, filterValidatedAssist, EXAMPLE_CASE_FACTS_TX100, EXAMPLE_REVIEW_OPINION_TX100 } = await import('../src/data/reviewReports')
+    const raw = '같은 분 거래는 심사 기준에서 뺐음'
+    const facts = { ...EXAMPLE_CASE_FACTS_TX100, unknowns: [raw] }
+    // 실제 BE 분석 의견은 toAssistView를 거쳐 이미 「검토 기준」으로 바뀐 채 들어온다
+    const assist = { ...EXAMPLE_REVIEW_OPINION_TX100, missing_info: [reviewTerms(raw)] }
+    const validation = { ok: true, issues: [] }
+    const draft = buildReportDraftV1({
+      facts, assist, validation,
+      filtered: filterValidatedAssist(facts, assist, validation),
+      review: { caseId: facts.case_id, opinion: 'investigate', reason: '확인', by: '작성자A', savedAt: '2022-09-08T01:00:00' },
+    })
+    expect(draft.sections['6_analysis_notes'].missing_info).toEqual(['같은 분 거래는 검토 기준에서 뺐음'])
+  })
+
+  it('생성 서술 끝에 붙은 담당자 사유는 원문 그대로 둔다', () => {
+    const withReason = structuredClone(report)
+    withReason.sections['5_suspicion_basis'].narrative = '해당 심사 기준: 분산 송금. 담당자 의견: 추가 조사 — 심사 기준 ①을 직접 확인함'
+    withReason.sections['5_suspicion_basis'].reviewer_narrative = ''
+    expect(toReportDraft(withReason).sections['5_suspicion_basis'].narrative)
+      .toBe('해당 검토 기준: 분산 송금. 담당자 의견: 추가 조사 — 심사 기준 ①을 직접 확인함')
+  })
+})
