@@ -409,7 +409,7 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
       {!needsPick && <div className={styles.grid}>
         <div className={styles.side}>
           <CaseFactsPanel facts={caseFacts} source={live.facts ? 'api' : fromApi ? (live.error ? 'error' : 'loading') : 'sample'} />
-          <AssistPanel response={assistResponse} filtered={filtered} showErrorDetails={showErrorDetails}
+          <AssistPanel response={assistResponse} filtered={filtered} facts={caseFacts} showErrorDetails={showErrorDetails}
             onToggleErrors={() => setShowErrorDetails((v) => !v)}
             onRetry={() => (fromApi ? void liveAssist.retry() : setScenario('ready'))}
             sourceLabel={fromApi ? assistSourceLabel(liveAssist.be?.mode) : null} />

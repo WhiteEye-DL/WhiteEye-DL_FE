@@ -1,14 +1,43 @@
+import { useEffect, useState } from 'react'
 import { LAW_KB_META, type FilteredAssistView } from '../../data/reviewReports'
 import { splitCitations } from '../live/liveReport'
-import { lawLabel, plainAccounts, refLabels } from '../../ui/plainText'
-import type { ReviewAssistResponse } from '../../types'
+import { lawLabel, plainAccounts, refEvidence } from '../../ui/plainText'
+import type { CaseFacts, ReviewAssistResponse } from '../../types'
 import { Glass } from '../../ui/Glass'
 import styles from './ReportPage.module.css'
 
+type LawText = { law: string; article: string; title: string; effective?: string; text: string }
+
+/** 조문 원문은 크기가 커서(약 250KB) 「상세 정보」를 처음 펼칠 때 따로 읽는다 */
+function useLawTexts(open: boolean): Record<string, LawText> | null {
+  const [items, setItems] = useState<Record<string, LawText> | null>(null)
+  useEffect(() => {
+    if (!open || items) return
+    let live = true
+    void import('../../data/lawTexts.json').then((m) => { if (live) setItems(m.default.items as Record<string, LawText>) })
+    return () => { live = false }
+  }, [open, items])
+  return items
+}
+
+/** 문장 아래 근거: 「근거」 뒤에 값이 붙은 짧은 말을 이어 쓴다(입력 칸처럼 보이지 않게) */
+function Evidence({ refs, facts }: { refs: readonly string[]; facts: CaseFacts | null }) {
+  const items = refEvidence(refs, facts)
+  if (items.length === 0) return null
+  return (
+    <p className={styles.evidence} data-evidence>
+      <span className={styles.evidenceLead}>근거</span>
+      {items.map((r) => <span key={r} className={styles.evidenceItem}>{r}</span>)}
+    </p>
+  )
+}
+
 /** RAG 분석 의견 보조: 사실 · 추론 · 출처 분리, 검증 실패 문장 숨김 · 템플릿 대체 (D-I6 · D-I7) */
-export function AssistPanel({ response, filtered, showErrorDetails, onToggleErrors, onRetry, sourceLabel }: {
+export function AssistPanel({ response, filtered, facts = null, showErrorDetails, onToggleErrors, onRetry, sourceLabel }: {
   response: ReviewAssistResponse
   filtered: FilteredAssistView | null
+  /** 근거에 값을 붙일 거래 사실. 없으면 이름만 */
+  facts?: CaseFacts | null
   showErrorDetails: boolean
   onToggleErrors: () => void
   onRetry: () => void
@@ -17,8 +46,9 @@ export function AssistPanel({ response, filtered, showErrorDetails, onToggleErro
 }) {
   const assist = response.ai_assist
   const { domestic, foreign } = splitCitations(filtered?.visibleCitations ?? [], (id) => LAW_KB_META[id]?.kind)
-  const citationIds = [...domestic, ...foreign].map((c) => c.doc_id)
   const generator = assist ? `만든 방식 ${assist.generator.mode} · 프롬프트 ${assist.generator.prompt_version}` : undefined
+  const [detailsOpen, setDetailsOpen] = useState(false)
+  const lawTexts = useLawTexts(detailsOpen)
 
   return (
     <Glass title="AI 분석 의견" detail={<span title={generator}>{sourceLabel ?? '시연용 예시'}</span>}>
@@ -78,7 +108,7 @@ export function AssistPanel({ response, filtered, showErrorDetails, onToggleErro
                 {filtered.visibleFacts.map((f, i) => (
                   <li key={i}>
                     <p>{plainAccounts(f.text)}</p>
-                    <div className={styles.refs}>{refLabels(f.refs).map((r) => <code key={r}>{r}</code>)}</div>
+                    <Evidence refs={f.refs} facts={facts} />
                   </li>
                 ))}
               </ul>
@@ -91,7 +121,7 @@ export function AssistPanel({ response, filtered, showErrorDetails, onToggleErro
                   {filtered.visibleInferences.map((inf, i) => (
                     <li key={i}>
                       <p>{plainAccounts(inf.text)}</p>
-                      <div className={styles.refs}>{refLabels(inf.basis_refs).map((r) => <code key={r}>{r}</code>)}</div>
+                      <Evidence refs={inf.basis_refs} facts={facts} />
                     </li>
                   ))}
                 </ul>
@@ -124,10 +154,21 @@ export function AssistPanel({ response, filtered, showErrorDetails, onToggleErro
               ) : (
                 <p className={styles.muted}>표시할 국내 법령 인용이 없습니다.</p>
               )}
-              {citationIds.length > 0 && (
-                <details className={styles.idDetails}>
-                  <summary>상세 정보</summary>
-                  <p>인용 출처 ID: {citationIds.join(' · ')}</p>
+              {domestic.length > 0 && (
+                <details className={styles.idDetails} onToggle={(e) => setDetailsOpen(e.currentTarget.open)}>
+                  <summary onClick={() => setDetailsOpen(true)}>상세 정보</summary>
+                  {domestic.map((c) => {
+                    const law = lawTexts?.[c.doc_id]
+                    return (
+                      <div key={c.doc_id} className={styles.lawSource}>
+                        <p className={styles.lawSourceHead}>{law ? `${law.law} ${law.article}(${law.title})` : lawLabel(c.doc_id)}{c.article ? ` — 인용 ${c.article}` : ''}</p>
+                        {law ? <pre className={styles.lawText}>{law.text}</pre>
+                          : <p className={styles.muted}>{lawTexts ? '이 조문의 원문은 지식베이스에 없어요.' : '원문을 읽는 중이에요.'}</p>}
+                        <p className={styles.kbMeta}>출처 ID {c.doc_id}{law?.effective ? ` · 시행 ${law.effective}` : ''}</p>
+                      </div>
+                    )
+                  })}
+                  {foreign.length > 0 && <p className={styles.kbMeta}>해외 참고 출처 ID: {foreign.map((c) => c.doc_id).join(' · ')}</p>}
                 </details>
               )}
             </section>
@@ -144,7 +185,12 @@ export function AssistPanel({ response, filtered, showErrorDetails, onToggleErro
                           <strong className={styles.lawName}>{kb?.law_name ?? lawLabel(c.doc_id)}</strong>
                           <span className={styles.note}>{c.purpose}</span>
                         </div>
-                        {kb && <p className={styles.kbMeta}>요약 · 참고 링크</p>}
+                        {kb?.summary && <p className={styles.kbMeta}>{kb.summary}</p>}
+                        {kb?.url && (
+                          <p className={styles.kbMeta}>
+                            {kb.title} · <a href={kb.url} target="_blank" rel="noopener noreferrer">원문 보기(영문)</a>
+                          </p>
+                        )}
                       </li>
                     )
                   })}

@@ -1,5 +1,5 @@
 import lawLabels from '../data/lawLabels.json'
-import type { CaseCriterionFact, Criterion } from '../types'
+import type { CaseCriterionFact, CaseFacts, Criterion } from '../types'
 
 /** 데이터에 있는 개발용 이름을 화면에 쓰는 쉬운 말로 바꾼다. 모르는 이름은 감추지 않고 그대로 보여 준다. */
 
@@ -43,20 +43,56 @@ export const formatLabel = (format: string) => FORMATS[format] ?? format
 const TX_FIELDS: Record<string, string> = {
   timestamp: '거래 시각', sender: '보낸 계좌', receiver: '받은 계좌', amount_paid: '보낸 금액', amount_received: '받은 금액',
   amount_usd: '달러 환산 금액', payment_currency: '통화', receiving_currency: '받은 통화', payment_format: '지급 방식',
+  tx_id: '거래 번호',
 }
 
-/** 문장의 근거 위치(tx:… · agg:… · crit:…)를 읽을 수 있는 이름으로. 같은 이름은 한 번만 보여 준다. */
-export function refLabels(refs: readonly string[]): string[] {
+/**
+ * 문장의 근거 위치(tx:… · agg:… · crit:…)를 값이 붙은 짧은 말로(예 「거래 시각 13:05」). 같은 것은 한 번만.
+ * 거래 사실(facts)에서 값을 못 찾으면 이름만 보인다. 모르는 위치는 감추지 않고 그대로.
+ */
+export function refEvidence(refs: readonly string[], facts: Pick<CaseFacts, 'target' | 'related' | 'aggregates' | 'criteria'> | null): string[] {
+  const txs = facts ? [facts.target, ...facts.related.map((r) => r.tx)] : []
   return [...new Set(refs.map((ref) => {
-    const crit = /^crit:([1-5])(?:\.|$)/.exec(ref)
-    if (crit) return `검토 기준 ${MARKS[Number(crit[1]) - 1]}`
+    const crit = /^crit:([1-5])(?:\.(\w+))?$/.exec(ref)
+    if (crit) {
+      const label = `검토 기준 ${MARKS[Number(crit[1]) - 1]}`
+      const value = crit[2] && facts?.criteria.find((c) => c.id === Number(crit[1]))?.values[crit[2]]
+      return typeof value === 'number' && crit[2] ? [label, criterionValues({ [crit[2]]: value })].join(' ') : label
+    }
     const tx = /^tx:([^.]+)\.(\w+)$/.exec(ref)
-    if (tx) return TX_FIELDS[tx[2]] ?? ref
+    if (tx) {
+      const label = TX_FIELDS[tx[2]]
+      if (!label) return ref
+      const row = txs.find((t) => t.tx_id === tx[1]) as Record<string, string | number> | undefined
+      const value = row ? txValue(tx[2], row) : null
+      return value ? `${label} ${value}` : label
+    }
     const agg = /^agg:(sender|receiver)_(in|out)_24h_(count|usd_sum)$/.exec(ref)
-    if (agg) return `${agg[1] === 'sender' ? '보낸' : '받은'} 계좌의 24시간 ${agg[2] === 'in' ? '입금' : '출금'} ${agg[3] === 'count' ? '건수' : '합계'}`
+    if (agg) {
+      const head = `${agg[1] === 'sender' ? '보낸' : '받은'} 계좌 24시간 ${agg[2] === 'in' ? '입금' : '출금'}`
+      const value = facts?.aggregates[ref.slice(4)]
+      if (agg[3] === 'count') return typeof value === 'number' ? `${head} ${num(value)}건` : `${head} 건수`
+      return typeof value === 'number' ? `${head}액 ${num(value)}달러` : `${head}액`
+    }
     return ref
   }))]
 }
+
+function txValue(field: string, tx: Record<string, string | number>): string | null {
+  const v = tx[field]
+  if (v === undefined || v === null || v === '') return null
+  if (field === 'timestamp') return String(v).slice(11, 16) || null
+  if (field === 'amount_paid') return `${num(Number(v))} ${tx.payment_currency}`
+  if (field === 'amount_received') return `${num(Number(v))} ${tx.receiving_currency}`
+  if (field === 'amount_usd') return `${num(Number(v))}달러`
+  if (field === 'sender' || field === 'receiver') return plainAccounts(String(v))
+  if (field === 'payment_format') return formatLabel(String(v))
+  if (field === 'tx_id') return String(v)
+  return String(v)
+}
+
+/** 근거 위치를 이름만으로(값 없이). 거래 사실이 없을 때 */
+export const refLabels = (refs: readonly string[]) => refEvidence(refs, null)
 
 /** BE가 만든 문장의 「심사」를 화면 용어로 바꾼다. 보여 줄 때만 쓰고, 담당자가 쓴 글과 법령 원문에는 쓰지 않는다. */
 export const reviewTerms = (text: string) => text.replaceAll('심사 기준', '검토 기준').replaceAll('심사 의견', '분석 의견')

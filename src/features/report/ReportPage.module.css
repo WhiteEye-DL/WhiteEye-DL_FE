@@ -148,6 +148,12 @@
 .block .subhead { margin-top: 0; }
 .sentences li p { margin: 0 0 4px; font-size: 14.5px; line-height: 1.6; color: var(--we-ink-soft); }
 .refs { display: flex; flex-wrap: wrap; gap: 4px; }
+.evidence { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 0; margin: 4px 0 0; font-size: 12.5px; color: var(--we-sub); }
+.evidenceLead { margin-right: 6px; padding: 0 5px; border-radius: 3px; font-size: 11.5px; font-weight: 700; color: var(--we-accent-label); background: var(--we-accent-soft); }
+.evidenceItem + .evidenceItem::before { content: '·'; margin: 0 6px; color: var(--we-line); }
+.lawSource { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--we-line-soft); }
+.lawSourceHead { margin: 0 0 4px; color: var(--we-ink); font-weight: 700; font-size: 13px; }
+.lawText { margin: 0; max-height: 220px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 13px; line-height: 1.6; color: var(--we-ink-soft); }
 .citations li { padding-bottom: 6px; border-bottom: 1px solid var(--we-line-soft); }
 .citTop { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
 .lawName { color: var(--we-ink); font-weight: 700; font-size: 14px; }
@@ -266,5 +272,5 @@
   .picker { flex: 1 1 100%; }
   .picker select { flex: 1; }
   .roles { grid-template-columns: minmax(0, 1fr); }
-  .related li, .refs { overflow-wrap: anywhere; }
+  .related li, .refs, .evidence { overflow-wrap: anywhere; }
 }
