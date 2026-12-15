@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import BrushFlow from '../components/BrushFlow'
 import { CRITERIA, OPINIONS, hhmm, historyOf, money, usd } from '../data/sample'
+import { CriterionTip } from '../ui/CriterionTip'
 import { NO_CLUSTER, useCaseFacts, useEvidence, useFeed, viewLabel } from '../features/live/dayFeed'
 import { ModelCard } from '../features/live/ModelCard'
 import { latest, seen, useReviewLog } from '../store/reviews'
@@ -731,9 +732,11 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
                     const unknown = !hit && fact?.met === null
                     return (
                       <li key={cr} className={hit ? 'hit' : 'miss'} data-unknown={unknown || undefined}>
-                        <span className="mark">{hit ? '해당' : unknown ? '판단 불가' : pending ? (factsError ? '확인 못 함' : '확인 중') : '아님'}</span>
-                        {criterionMark(cr)} {CRITERIA[cr]}
-                        {unknown && <small>{unknownReason({ id: cr }, caseFacts?.view_bank)}</small>}
+                        <CriterionTip id={cr} className="crit-cell">
+                          <span className="mark">{hit ? '해당' : unknown ? '판단 불가' : pending ? (factsError ? '확인 못 함' : '확인 중') : '아님'}</span>
+                          <span className="crit-name">{criterionMark(cr)} {CRITERIA[cr]}</span>
+                          {unknown && <small>{unknownReason({ id: cr }, caseFacts?.view_bank)}</small>}
+                        </CriterionTip>
                       </li>
                     )
                   })}

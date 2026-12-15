@@ -21,7 +21,7 @@
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .kpis { display: flex; flex-wrap: wrap; gap: 6px 24px; margin: 0; padding-left: 4px; }
 .kpis div { display: grid; line-height: 1.25; }
-.kpis dt { color: var(--we-accent-label); font-size: 14px; }
+.kpis dt { color: var(--we-accent-label); font-size: 13px; }
 .kpis dd { margin: 0; font-size: 18px; font-weight: 800; color: var(--we-accent-hi); }
 .kpis dd[data-tone='risk'] { color: var(--we-risk); text-shadow: 0 0 12px rgb(var(--we-beam-risk) / calc(33.3% * var(--we-beam-k))); }
 .kpis select {
@@ -101,13 +101,18 @@
 .speeds button { padding: 5px 8px; font-size: 14px; }
 /* 최근 경보만 위에서부터 보여 주고, 오래된 줄은 아래로 흐려지며 잘린다(전체 목록은 오늘 검토에서) */
 .feedTable { max-height: max(260px, calc(100dvh - 350px)); overflow: hidden; mask-image: linear-gradient(to bottom, #000 82%, transparent); }
-.feedRules { display: block; color: var(--we-sub); font-size: 14px; }
-.recent { width: 100%; border-collapse: collapse; text-align: left; font-size: 15px; }
-.recent :is(th, td) { padding: 10px 10px; border-bottom: 1px solid var(--we-line-soft); }
-.recent th, .recent td:first-child { color: var(--we-sub); font-size: 14px; }
+.feedRules { display: block; margin-top: 3px; color: var(--we-sub); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 한 거래 = 두 줄(계좌 흐름 / 사유). 칸 너비를 고정해 계좌가 잘게 꺾이지 않게, 넘치면 말줄임 */
+.recent { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: left; font-size: 15px; }
+.recent :is(th, td) { padding: 10px 8px; border-bottom: 1px solid var(--we-line-soft); vertical-align: top; }
+.recent th { padding-block: 8px; color: var(--we-accent-label); font-size: 13px; font-weight: 650; }
+.recent th:first-child { width: 60px; }
+.recent th:last-child { width: 7.2em; }
+.recent td:first-child { color: var(--we-sub); font-size: 14px; white-space: nowrap; }
 .recent :is(th, td):last-child { text-align: right; white-space: nowrap; }
-.detailCell { overflow-wrap: anywhere; }
-.caseLink { padding: 0; border: 0; background: transparent; color: var(--we-ink-soft); text-align: left; cursor: pointer; }
+.recent td:last-child { color: var(--we-ink); font-weight: 650; }
+.detailCell { min-width: 0; }
+.caseLink { display: block; max-width: 100%; padding: 0; border: 0; background: transparent; color: var(--we-ink-soft); text-align: left; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .caseLink:hover { color: var(--we-hi); text-decoration: underline; }
 .empty { color: var(--we-sub); font-size: 15px; margin: 0; }
 
@@ -135,9 +140,9 @@
 }
 .inboxButton:hover, .inboxButton[aria-expanded='true'] { border-color: var(--we-accent); background: var(--we-accent-soft); box-shadow: 0 0 14px rgb(var(--we-beam) / calc(25.1% * var(--we-beam-k))); }
 .inboxIcon { width: 14px; height: 11px; border: 1.5px solid currentColor; border-radius: 2px; background: linear-gradient(currentColor, currentColor) center 55% / 8px 1.5px no-repeat; }
-.inboxButton b { min-width: 22px; padding: 0 6px; border-radius: 10px; color: var(--we-on-accent); background: var(--we-accent); font-size: 14px; text-align: center; animation: badge-pop .45s var(--we-ease); }
+.inboxButton b { min-width: 22px; padding: 0 6px; border-radius: 10px; color: var(--we-on-accent); background: var(--we-accent); font-size: 13px; text-align: center; animation: badge-pop .45s var(--we-ease); }
 .inboxButton b[data-empty='true'] { color: var(--we-sub); background: var(--we-glass-hi); animation: none; }
 @keyframes badge-pop { 0% { transform: scale(1); } 35% { transform: scale(1.35); box-shadow: 0 0 12px var(--we-accent-beam); } 100% { transform: scale(1); } }
-.feedMore { padding: 3px 9px; border: 1px solid var(--we-line-strong); border-radius: 4px; color: var(--we-accent-ink); background: var(--we-glass); font-size: 14px; font-weight: 700; cursor: pointer; }
+.feedMore { padding: 3px 9px; border: 1px solid var(--we-line-strong); border-radius: 4px; color: var(--we-accent-ink); background: var(--we-glass); font-size: 13px; font-weight: 700; cursor: pointer; }
 .feedMore:hover { border-color: var(--we-accent); background: var(--we-glass-hi); }
 @media (prefers-reduced-motion: reduce) { .inboxButton b { animation: none; } }

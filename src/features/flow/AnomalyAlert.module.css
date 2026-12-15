@@ -48,17 +48,17 @@
   animation: beat 1s ease-in-out infinite;
 }
 @keyframes beat { 50% { transform: scale(1.08); box-shadow: 0 0 26px rgb(var(--we-beam-risk) / calc(80% * var(--we-beam-k))), inset 0 0 12px rgb(var(--we-beam-risk) / calc(53.3% * var(--we-beam-k))); } }
-.kicker { margin: 0; color: var(--we-risk-ink); font-size: 14px; font-weight: 700; }
+.kicker { margin: 0; color: var(--we-risk-ink); font-size: 13px; font-weight: 700; }
 .head h2 { margin: 2px 0 0; font-size: 21px; }
 .close { align-self: start; width: 34px; height: 34px; border: 1px solid var(--we-risk-line); border-radius: 4px; background: var(--we-alarm-close-bg); color: var(--we-ink-soft); font-size: 18px; cursor: pointer; }
 .close:hover { color: var(--we-ink); border-color: var(--we-risk); }
 .desc { margin: 0; color: var(--we-label); font-size: 14px; line-height: 1.55; }
 .money { font-size: 40px; font-weight: 800; letter-spacing: -.03em; line-height: 1; color: var(--we-hi); text-shadow: 0 0 22px rgb(var(--we-beam-risk) / calc(40% * var(--we-beam-k))); }
 .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 9px 16px; margin: 0; }
-.facts dt { color: var(--we-sub); font-size: 14px; }
+.facts dt { color: var(--we-sub); font-size: 13px; }
 .facts dd { margin: 0; font-size: 16px; font-weight: 700; }
 .headline { margin: 0; padding: 9px 11px; border-left: 2px solid var(--we-risk); background: var(--we-risk-soft); color: var(--we-ink-soft); font-size: 14px; }
-.more { margin: 0; color: var(--we-risk-ink); font-size: 14px; }
+.more { margin: 0; color: var(--we-risk-ink); font-size: 13px; }
 .actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .actions button {
   min-height: 44px;
@@ -74,7 +74,7 @@
 .actions button:hover { border-color: var(--we-risk); background: var(--we-risk-soft); }
 .actions .primary { border-color: var(--we-risk); background: var(--we-risk); color: #fff; box-shadow: 0 0 16px rgb(var(--we-beam-risk) / calc(40% * var(--we-beam-k))); }
 .actions .primary:hover { background: var(--we-risk-hover); }
-.hint { margin: 0; color: var(--we-sub); font-size: 14px; }
+.hint { margin: 0; color: var(--we-sub); font-size: 13px; }
 
 @media (max-width: 520px) { .actions { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) {

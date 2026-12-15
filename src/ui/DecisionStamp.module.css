@@ -49,7 +49,7 @@
 
 .text { display: grid; gap: 1px; text-align: left; }
 .text b { font-size: 14px; font-weight: 800; letter-spacing: .02em; color: var(--tone-ink); }
-.text small { font-size: 14px; color: var(--we-sub); }
+.text small { font-size: 13px; color: var(--we-sub); }
 
 .stamp[data-size='sm'] { gap: 7px; padding: 4px 9px 4px 5px; }
 .stamp[data-size='sm'] .mark { width: 26px; height: 26px; font-size: 15px; }

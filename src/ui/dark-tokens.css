@@ -108,6 +108,7 @@
   --we-stage-bg: radial-gradient(ellipse 70% 60% at 50% 55%, #3fb8dc14, transparent 70%);
   --we-pop-bg: #070b0ef2;
   --we-pop-shadow: 0 0 24px #3fb8dc44;
+  --we-tip-shadow: 0 10px 28px #00000073;   /* 검토 기준 설명 풍선 */
   --we-pop-shadow-risk: 0 0 24px #ff5a4e44;
   --we-dial-bg: none;
   --we-dial-shadow: none;
@@ -235,6 +236,7 @@
   --we-pop-bg: #fffffff7;
   --we-pop-shadow: 0 8px 24px #10171c2e;
   --we-pop-shadow-risk: 0 8px 24px #10171c2e;
+  --we-tip-shadow: 0 8px 22px #10171c29;
   /* 레이더 판: 위험이 높은 가운데로 갈수록 진해진다 */
   --we-dial-bg: radial-gradient(circle, #cfe3ea 24%, #e3eff3 52%, #f3f8fa 78%, #fbfdfd 100%);
   --we-dial-shadow: inset 0 0 0 1px #0b7a9c40, inset 0 2px 8px #10171c1a, 0 8px 18px -8px #10171c33;

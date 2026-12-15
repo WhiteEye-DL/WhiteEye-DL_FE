@@ -69,10 +69,10 @@
 @keyframes ping { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(3); } }
 .point[data-kind='outside'], .legend [data-kind='outside']::before { color: var(--we-accent); }
 .point[data-kind='done']::after, .legend [data-kind='done']::before { background: transparent; border: 1px solid var(--we-ink-soft); }
-.legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px 13px; color: var(--we-ink-soft); font-size: 14px; }
+.legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px 13px; color: var(--we-ink-soft); font-size: 13px; }
 .legend span { display: inline-flex; gap: 5px; align-items: center; }
 .legend span::before { color: var(--we-hi); }
-.readout { min-height: 2.8em; margin: 8px 0 0; color: var(--we-sub); text-align: center; font-size: 14px; }
+.readout { min-height: 2.8em; margin: 8px 0 0; color: var(--we-sub); text-align: center; font-size: 13px; }
 @media (prefers-reduced-motion: reduce) {
   .beam { display: none; }
   .centerDash, .eye, .point[data-kind='ai']::before { animation: none; }

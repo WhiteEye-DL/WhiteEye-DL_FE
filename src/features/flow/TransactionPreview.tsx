@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { CRITERIA, hhmm, usd } from '../../data/sample'
+import { CriterionTip } from '../../ui/CriterionTip'
 import { SCORE_HELP, dayTime, formatLabel, ruleScopeNote } from '../../ui/plainText'
 import type { Criterion, UnifiedCase } from '../../types'
 import { FlowGraph3D } from './FlowGraph3D'
@@ -82,7 +83,7 @@ export function TransactionPreview({ entry, onClose, onOpenReview, reviewLockedN
                 const hit = entry.criteria.includes(criterion)
                 return (
                   <li key={criterion} data-hit={hit}>
-                    <span>{MARKS[index]} {CRITERIA[criterion]}</span>
+                    <CriterionTip id={criterion}>{MARKS[index]} {CRITERIA[criterion]}</CriterionTip>
                     <span className={styles.critBar}><i /></span>
                     <span>{hit ? '해당' : '—'}</span>
                   </li>

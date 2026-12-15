@@ -2,7 +2,7 @@
 .stage { position: relative; min-height: 300px; background: var(--we-stage-bg); }
 .canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
 .canvas:active { cursor: grabbing; }
-.help { position: absolute; left: 16px; bottom: 8px; color: var(--we-sub); font-size: 14px; pointer-events: none; }
+.help { position: absolute; left: 16px; bottom: 8px; color: var(--we-sub); font-size: 13px; pointer-events: none; }
 
 /* 선 · 계좌를 누르면 뜨는 작은 상자 */
 .pop {
@@ -25,7 +25,7 @@
 .pop[data-target='true'] { border-color: var(--we-risk); box-shadow: var(--we-pop-shadow-risk); }
 .pop h4 { margin: 0 0 4px; color: var(--we-accent-hi); font-size: 15px; }
 .pop[data-target='true'] h4 { color: var(--we-risk-ink); }
-.pop p { margin: 0 0 4px; color: var(--we-ink-soft); font-size: 14px; }
+.pop p { margin: 0 0 4px; color: var(--we-ink-soft); font-size: 13px; }
 .pop dl { display: grid; grid-template-columns: auto 1fr; gap: 1px 12px; margin: 0; }
 .pop dt { color: var(--we-sub); }
 .pop dd { margin: 0; font-weight: 700; }
@@ -33,7 +33,7 @@
 
 .steps { margin: 0 16px 16px; border: 1px solid var(--we-line); border-radius: 4px; background: var(--we-well); }
 .steps h3 { margin: 0; padding: 7px 10px; border-bottom: 1px solid var(--we-line); color: var(--we-ink-soft); font-size: 14px; }
-.steps h3 small { margin-left: 6px; color: var(--we-sub); font-size: 14px; font-weight: 500; }
+.steps h3 small { margin-left: 6px; color: var(--we-sub); font-size: 13px; font-weight: 500; }
 .steps ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: 150px; overflow: auto; margin: 0; padding: 0; list-style: none; }
 .steps button {
   display: grid;
@@ -46,13 +46,13 @@
   background: none;
   color: var(--we-ink-soft);
   text-align: left;
-  font-size: 14px;
+  font-size: 13px;
   cursor: pointer;
 }
 .steps button:hover, .steps button[aria-pressed='true'] { background: var(--we-accent-soft); color: var(--we-ink); }
 .steps button[data-target='true'] { color: var(--we-risk-ink-hi); font-weight: 700; }
 .steps strong { text-align: right; }
-.n { display: grid; place-items: center; width: 19px; height: 19px; border: 1px solid var(--we-line-strong); border-radius: 50%; font-size: 14px; line-height: 1; }
+.n { display: grid; place-items: center; width: 19px; height: 19px; border: 1px solid var(--we-line-strong); border-radius: 50%; font-size: 13px; line-height: 1; }
 .steps button[data-target='true'] .n { border-color: var(--we-risk); background: var(--we-risk); color: #fff; }
 
 @media (max-width: 720px) { .steps ol { grid-template-columns: minmax(0, 1fr); } }
