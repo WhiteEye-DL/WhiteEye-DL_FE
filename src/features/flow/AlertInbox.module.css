@@ -48,7 +48,7 @@
   border-bottom: 1px solid var(--we-line);
 }
 .head h2 { margin: 0; color: var(--ink); font-size: 19px; letter-spacing: .02em; }
-.head p { margin: 4px 0 0; color: var(--we-sub); font-size: 13px; }
+.head p { margin: 4px 0 0; color: var(--we-sub); font-size: 14px; }
 .head p b { color: var(--ink); }
 .close {
   flex: none;
@@ -71,7 +71,7 @@
   border-radius: 4px;
   color: var(--label);
   background: var(--we-surface);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -79,7 +79,7 @@
 .segment button[aria-checked='true'] { border-color: var(--we-accent); color: var(--ink); background: var(--we-surface-2); box-shadow: inset 0 -2px 0 var(--we-accent); }
 .segment button[data-tone='risk'][aria-checked='true'] { border-color: var(--we-risk); color: var(--we-risk-ink); box-shadow: inset 0 -2px 0 var(--we-risk); }
 
-.note { margin: 6px 16px 0; color: var(--label); font-size: 13px; }
+.note { margin: 6px 16px 0; color: var(--label); font-size: 14px; }
 
 .list, .empty { flex: 1; min-height: 0; }
 .list {
@@ -110,11 +110,11 @@
 .kind { display: flex; align-items: center; gap: 8px; }
 .kind b { color: var(--ink); font-size: 14px; }
 .row[data-tone='risk'] .kind b { color: var(--we-risk-ink); }
-.ack { padding: 1px 6px; border: 1px solid var(--we-line); border-radius: 3px; color: var(--we-sub); font-size: 12px; }
+.ack { padding: 1px 6px; border: 1px solid var(--we-line); border-radius: 3px; color: var(--we-sub); font-size: 13px; }
 
 .facts { display: grid; grid-template-columns: auto auto auto 1fr; gap: 4px 14px; margin: 0; }
 .facts div { display: grid; gap: 1px; min-width: 0; }
-.facts dt { color: var(--label); font-size: 12px; }
+.facts dt { color: var(--label); font-size: 13px; }
 .facts dd { margin: 0; color: var(--ink); font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
 
 .actions { display: flex; gap: 6px; }
@@ -124,7 +124,7 @@
   border-radius: 4px;
   color: var(--ink);
   background: var(--we-surface-2);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -141,7 +141,7 @@
   border-top: 1px solid var(--we-line);
   background: var(--we-rail);
 }
-.foot span { color: var(--we-sub); font-size: 12px; }
+.foot span { color: var(--we-sub); font-size: 13px; }
 
 /* 닫힐 때는 반대로 — 서랍이 오른쪽으로 빠지고 바깥이 밝아진다 */
 .layer[data-closing='true'] .drawer { animation: drawer-out .22s ease-in both; }

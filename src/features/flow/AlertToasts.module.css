@@ -32,9 +32,9 @@
   cursor: pointer;
 }
 .head strong { color: var(--we-accent-ink); font-size: 15px; }
-.open small { color: var(--we-accent-label); font-size: 12px; font-weight: 600; }
+.open small { color: var(--we-accent-label); font-size: 13px; font-weight: 600; }
 .open:hover strong { text-decoration: underline; text-underline-offset: 3px; }
-.head span { color: var(--we-sub); font-size: 13px; }
+.head span { color: var(--we-sub); font-size: 14px; }
 .head span[data-tone='risk'] { color: var(--we-risk-ink); }
 .head .notice { color: var(--we-ink); font-weight: 600; }
 .close {
@@ -70,7 +70,7 @@
 .line { display: grid; gap: 2px; margin: 0; }
 .line b { color: var(--we-ink); font-size: 14px; }
 .card[data-tone='risk'] .line b { color: var(--we-risk-ink); }
-.line span { color: var(--we-ink-soft); font-size: 13px; }
+.line span { color: var(--we-ink-soft); font-size: 14px; }
 
 .actions { display: flex; gap: 6px; }
 .actions button {
@@ -79,7 +79,7 @@
   border-radius: 4px;
   color: var(--we-ink);
   background: var(--we-glass);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   cursor: pointer;
 }
