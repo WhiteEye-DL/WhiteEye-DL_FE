@@ -1,0 +1,84 @@
+// 재혁 12/15 건의: 근거 칩이 빈 칸처럼 보임 · 칩 이름이 김 · 법령 상세 정보에 원문 · 해외 자료 요약 · 링크
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
+import { AssistPanel } from '../src/features/report/AssistPanel'
+import { EXAMPLE_CASE_FACTS_TX100, type FilteredAssistView } from '../src/data/reviewReports'
+import type { CaseFacts, ReviewAssistResponse } from '../src/types'
+import { refEvidence } from '../src/ui/plainText'
+
+afterEach(cleanup)
+
+const facts: CaseFacts = {
+  ...EXAMPLE_CASE_FACTS_TX100,
+  aggregates: { sender_in_24h_count: 3, sender_in_24h_usd_sum: 4000, receiver_out_24h_count: 0 },
+  criteria: [{ id: 1, met: true, values: { n_receivers: 5 }, evidence_tx_ids: [] }],
+}
+
+describe('refEvidence — 근거에 값을 붙여 쉬운 말로', () => {
+  it('거래 · 집계 · 기준 근거를 값과 함께 짧게 보인다', () => {
+    expect(refEvidence([
+      'tx:100.timestamp', 'tx:100.amount_paid', 'tx:100.sender', 'tx:100.payment_format',
+      'agg:sender_in_24h_count', 'agg:sender_in_24h_usd_sum', 'agg:receiver_out_24h_count', 'crit:1.n_receivers',
+    ], facts)).toEqual([
+      '거래 시각 13:05', '보낸 금액 12,500 US Dollar', '보낸 계좌 8000A1(11번 은행)', '지급 방식 계좌 이체(ACH)',
+      '보낸 계좌 24시간 입금 3건', '보낸 계좌 24시간 입금액 4,000달러', '받은 계좌 24시간 출금 0건', '검토 기준 ① 받는 계좌 5곳',
+    ])
+  })
+
+  it('값을 못 찾으면 이름만, 같은 것은 한 번만', () => {
+    expect(refEvidence(['tx:999.amount_paid', 'tx:999.amount_paid', 'agg:sender_out_24h_usd_sum', 'crit:4.n_prior_sends'], facts))
+      .toEqual(['보낸 금액', '보낸 계좌 24시간 출금액', '검토 기준 ④'])
+    expect(refEvidence(['unknown:x'], null)).toEqual(['unknown:x'])
+  })
+})
+
+const response = {
+  status: 'ready',
+  ai_assist: { generator: { mode: 'stored', prompt_version: 'p1' } },
+  validation: { ok: true, issues: [] },
+  generated_at: '2022-09-08T00:00:00', as_of: '2022-09-08T00:00:00',
+} as unknown as ReviewAssistResponse
+
+const filtered: FilteredAssistView = {
+  visibleFacts: [{ text: '13:05에 12,500 US Dollar를 보냈다.', refs: ['tx:100.timestamp', 'tx:100.amount_paid'] }],
+  usedTemplateFallback: false, hiddenErrors: [], warnings: [],
+  visibleInferences: [{ text: '분산 송금 유형과 비슷하다.', basis_refs: ['crit:1.n_receivers'] }],
+  visibleCriteria: [],
+  visibleCitations: [
+    { doc_id: 'FTRA_Rep-제4조-1', article: '제4조 제1항', purpose: '의심거래 판단 기준' },
+    { doc_id: 'FFIEC_APPX_F', purpose: '해외 의심 징후 예시' },
+  ],
+  visibleMissingInfo: [], visibleAdditionalChecks: [],
+}
+
+const panel = () => render(
+  <AssistPanel response={response} filtered={filtered} facts={facts} showErrorDetails={false}
+    onToggleErrors={() => undefined} onRetry={() => undefined} sourceLabel="저장본" />,
+)
+
+describe('AI 분석 의견 패널', () => {
+  it('문장 아래 근거는 「근거」 뒤에 값과 함께 보이고 입력 칸 모양(code)이 아니다', () => {
+    const { container } = panel()
+    const refs = container.querySelectorAll('[data-evidence]')
+    expect(refs).toHaveLength(2)
+    expect(refs[0].textContent).toBe('근거거래 시각 13:05보낸 금액 12,500 US Dollar')
+    expect(refs[1].textContent).toContain('검토 기준 ① 받는 계좌 5곳')
+    expect(container.querySelector('[data-evidence] code')).toBeNull()
+  })
+
+  it('상세 정보를 펼치면 인용한 조 · 항의 원문이 보인다(ID는 작게)', async () => {
+    panel()
+    fireEvent.click(screen.getByText('상세 정보'))
+    expect(await screen.findByText(/의심되는 거래 보고대상 금융거래등의 판단 등/, { selector: 'pre' })).toBeTruthy()
+    expect(screen.getByText(/FTRA_Rep-제4조-1/)).toBeTruthy()
+  })
+
+  it('해외 참고 자료는 직접 쓴 요약과 참고 링크를 보인다(자리 글자 없음)', () => {
+    panel()
+    expect(screen.queryByText('요약 · 참고 링크')).toBeNull()
+    expect(screen.getByText(/의심 징후/, { selector: 'p' })).toBeTruthy()
+    const link = screen.getByRole('link', { name: /원문 보기/ })
+    expect(link.getAttribute('href')).toBe('https://bsaaml.ffiec.gov/manual/Appendices/07')
+    expect(link.getAttribute('rel')).toContain('noopener')
+  })
+})

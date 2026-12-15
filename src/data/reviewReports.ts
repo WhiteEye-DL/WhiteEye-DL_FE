@@ -27,6 +27,8 @@ export const LAW_KB_META: Record<
     effective_date?: string
     title: string
     excerpt?: string
+    /** 해외 자료는 원문을 옮기지 않고 직접 쓴 요약 · 링크만 둔다(저작권) */
+    summary?: string
     url?: string
   }
 > = {
@@ -45,6 +47,7 @@ export const LAW_KB_META: Record<
     kind: 'foreign_ref',
     law_name: 'FFIEC BSA/AML Examination Manual — Appendix F',
     title: 'Money Laundering and Terrorist Financing "Red Flags"',
+    summary: '미국 은행 검사 지침의 부록으로, 자금세탁 · 테러자금조달이 의심되는 고객 행동과 거래 유형(보고 기준을 피하려는 쪼개기, 뚜렷한 이유 없는 잦은 송금 등)의 의심 징후 예시를 모아 둔 목록이에요. 국내 법적 근거가 아니라 유형을 설명할 때 참고로만 써요.',
     url: 'https://bsaaml.ffiec.gov/manual/Appendices/07',
   },
 }
