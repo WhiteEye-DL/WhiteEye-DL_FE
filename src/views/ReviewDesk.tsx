@@ -695,13 +695,18 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
             {selectedCase && (
               <>
                 <p className="why">
-                  <span title={`${selectedCase.case_id} · 모델 ${selectedCase.model_run_id}`}>거래 번호 <b>{selectedCase.tx_id}</b></span>
+                  <span>거래 번호 <b>{selectedCase.tx_id}</b></span>
                   {' · '}이날 목록 {totalTopK}건 중 <b>{selectedCase.rank_in_day}위</b>
                   {selectedCase.cluster !== NO_CLUSTER && (
                     <> · 관계망 <b className="cluster">{selectedCase.cluster}</b> (이날 {sameCluster}건)</>
                   )}
                   <span className="sum2">{selectedCase.headline}</span>
                 </p>
+                {/* 추적용 내부 ID — 마우스를 올리지 않아도(휴대폰 · 키보드) 펼쳐서 볼 수 있게 */}
+                <details className="case-more">
+                  <summary>상세 정보</summary>
+                  <p>케이스 ID {selectedCase.case_id} · 모델 ID {selectedCase.model_run_id}</p>
+                </details>
 
                 {selectedCase.rule_hits.length > 0 && (
                   <div className="rule-hit-box" role="note" aria-label="규칙 적중 내역">
