@@ -1,0 +1,39 @@
+/* 마우스를 올릴 수 있다는 표시 — 점선 밑줄 + 도움말 커서 */
+.anchor {
+  cursor: help;
+  border-radius: 4px;
+  text-decoration: underline dotted;
+  text-decoration-color: var(--we-line-strong);
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+.anchor:hover { text-decoration-color: var(--we-accent-ink); }
+.anchor:focus-visible { outline: 2px solid var(--we-accent-ink); outline-offset: 2px; }
+
+.bubble {
+  position: fixed;
+  z-index: 1000;
+  display: grid;
+  gap: 4px;
+  max-width: 300px;
+  padding: 10px 12px;
+  border: 1px solid var(--we-line-strong);
+  border-radius: 8px;
+  background: var(--we-surface);
+  color: var(--we-ink-soft);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.5;
+  text-align: left;
+  white-space: normal;
+  word-break: keep-all;
+  pointer-events: none;
+  box-shadow: var(--we-tip-shadow);
+  animation: tip-in .14s ease-out both;
+}
+.bubble strong { color: var(--we-accent-ink); font-size: 14px; font-weight: 750; }
+@keyframes tip-in { from { opacity: 0; transform: translateY(3px); } }
+.bubble[data-below] { animation-name: tip-in-below; }
+@keyframes tip-in-below { from { opacity: 0; transform: translateY(-3px); } }
+
+@media (prefers-reduced-motion: reduce) { .bubble { animation: none; } }

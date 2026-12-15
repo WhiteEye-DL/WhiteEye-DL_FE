@@ -1,5 +1,6 @@
 import type { CaseFacts } from '../../types'
 import { CRITERIA, money } from '../../data/sample'
+import { CriterionTip } from '../../ui/CriterionTip'
 import { SCORE_HELP, criterionMark, criterionValues, formatLabel, plainAccounts, unknownReason } from '../../ui/plainText'
 import { Glass } from '../../ui/Glass'
 import styles from './ReportPage.module.css'
@@ -74,7 +75,7 @@ export function CaseFactsPanel({ facts, source = 'sample' }: { facts: CaseFacts;
           return (
             <li key={cr.id} data-state={state}>
               <span className={styles.badge}>{badge}</span>
-              <span>{criterionMark(cr.id)} {CRITERIA[cr.id]}</span>
+              <CriterionTip id={cr.id}>{criterionMark(cr.id)} {CRITERIA[cr.id]}</CriterionTip>
               <small>{[cr.met === null ? unknownReason(cr, facts.view_bank) : '', criterionValues(cr.values)].filter(Boolean).join(' · ')}</small>
             </li>
           )

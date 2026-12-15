@@ -25,6 +25,15 @@ export const CRITERIA: Record<Criterion, string> = {
   5: '여러 계좌에서 모임',
 }
 
+/** 검토 기준 ①~⑤의 판정 조건 — BE `whiteeye_be/criteria.py`와 같은 정의(24시간 창은 같은 분 거래를 뺌) */
+export const CRITERIA_HELP: Record<Criterion, string> = {
+  1: '보낸 계좌가 24시간 안에 서로 다른 3곳 이상으로 돈을 보냈으면 해당',
+  2: '보낸 계좌가 24시간 안에 받은 돈이 이번 송금액의 절반 이상이면 해당 — 들어온 돈을 곧바로 내보낸 흐름',
+  3: '24시간 안에 돈이 계좌 3단계를 차례로 거쳐 보낸 계좌까지 왔으면 해당',
+  4: '이번 송금이 그 계좌의 이전 송금 중앙값의 5배 이상이면 해당. 이전 송금이 3건 미만이면 판단 불가',
+  5: '받는 계좌로 24시간 안에 서로 다른 3곳 이상이 돈을 보냈으면 해당(이번 보낸 계좌 포함)',
+}
+
 export const OPINIONS: { value: Opinion; label: string; key: string; mark: string }[] = [
   { value: 'priority_report', label: '우선 보고 검토', key: '1', mark: '報' },
   { value: 'investigate', label: '추가 조사', key: '2', mark: '調' },
