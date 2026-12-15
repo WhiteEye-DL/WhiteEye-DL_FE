@@ -1,38 +1,90 @@
-/* 인쇄용 보고서 — 화면에서는 숨기고, 인쇄할 때는 이것만 A4 종이에 */
+/*
+ * 인쇄용 보고서 — 화면에서는 숨기고, 인쇄할 때는 이것만 A4 종이에.
+ * 서식 문서 모양: 가는 선 표 + 음영 이름 칸, 절 번호는 검은 네모, 끝에 작성 · 검토 확인란.
+ * 색은 밝은 화면 토큰(흰 종이 · 진한 글자)만 쓴다.
+ */
 .root {
   display: none;
-  /* 종이 위에서는 반투명 상자 · 빛을 끈다 */
   --we-glass: transparent;
-  --we-glass-hi: transparent;
   --we-glow: none;
-  --we-inset: transparent;
+  position: relative;
   color: var(--we-ink);
   background: var(--we-surface);
-  font-size: 11pt;
-  line-height: 1.6;
+  font-size: 10pt;
+  line-height: 1.55;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
-.head { margin-bottom: 10pt; padding-bottom: 8pt; border-bottom: 2px solid var(--we-ink); }
-.head h1 { margin: 0; font-size: 18pt; letter-spacing: -.01em; }
-.head p { margin: 2pt 0 0; color: var(--we-sub); font-size: 9.5pt; }
+/* 모든 쪽 가운데에 옅게 「모의 보고서」 */
+.mark {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--we-line-soft);
+  font-size: 64pt;
+  font-weight: 800;
+  letter-spacing: .3em;
+  transform: rotate(-28deg);
+  opacity: .55;
+  pointer-events: none;
+  z-index: 0;
+}
+.root > :not(.mark) { position: relative; z-index: 1; }
 
-.meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6pt 14pt; margin: 0 0 12pt; padding-bottom: 10pt; border-bottom: 1px solid var(--we-line-strong); }
-.meta dt { color: var(--we-sub); font-size: 8.5pt; }
-.meta dd { margin: 0; font-weight: 650; overflow-wrap: anywhere; }
+.head { margin-bottom: 10pt; text-align: center; }
+.headTop { display: flex; justify-content: space-between; padding-bottom: 4pt; margin-bottom: 14pt; border-bottom: 1px solid var(--we-ink); color: var(--we-sub); font-size: 8pt; }
+.head h1 { margin: 0; font-size: 20pt; letter-spacing: .18em; text-indent: .18em; font-weight: 800; }
+.head > p { margin: 4pt 0 0; color: var(--we-sub); font-size: 8.5pt; }
 
-.disclaimer { margin: 12pt 0 0; padding: 8pt 10pt; border: 1px solid var(--we-line-strong); font-size: 9.5pt; }
-.foot { margin: 8pt 0 0; color: var(--we-sub); font-size: 8.5pt; text-align: center; }
+/* 표 공통 */
+.meta, .form, .criteria, .sign table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.meta :is(th, td), .form :is(th, td), .criteria :is(th, td), .sign :is(th, td) { padding: 5pt 7pt; border: .75pt solid var(--we-ink-soft); text-align: left; vertical-align: top; }
+.meta th, .form th, .criteria thead th, .sign th { background: var(--we-inset); color: var(--we-ink); font-weight: 700; }
+
+.meta { margin-bottom: 14pt; border-top: 1.5pt solid var(--we-ink); }
+.meta th { width: 17%; }
+.meta td { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.part { display: flex; align-items: center; gap: 6pt; margin: 14pt 0 5pt; font-size: 11.5pt; font-weight: 800; break-after: avoid; }
+.part span { display: inline-grid; place-items: center; width: 15pt; height: 15pt; background: var(--we-ink); color: var(--we-surface); font-size: 9pt; }
+
+.form { border-top: 1.5pt solid var(--we-ink); }
+.form th { width: 25%; }
+.form ul { margin: 0; padding-left: 12pt; }
+.form li + li { margin-top: 2pt; }
+.usd { display: block; margin-top: 2pt; }
+.reason { display: block; margin-top: 3pt; }
+.narrative { line-height: 1.75; }
+
+.criteria { margin-top: 6pt; font-size: 9.5pt; }
+.criteria thead th:nth-child(1) { width: 30%; }
+.criteria thead th:nth-child(2) { width: 13%; }
+.criteria tr[data-met='yes'] td { font-weight: 700; }
+.criteria tr[data-met='yes'] td:nth-child(2) { background: var(--we-accent-soft); }
+.criteria tr[data-met='no'] td, .criteria tr[data-met='unknown'] td { color: var(--we-sub); }
+
+.sign { margin: 18pt 0 0 auto; width: 62%; break-inside: avoid; }
+.sign th { text-align: center; font-size: 9pt; }
+.sign td { height: 34pt; text-align: center; vertical-align: middle; font-weight: 700; }
+
+.disclaimer { margin: 14pt 0 0; padding-top: 6pt; border-top: .75pt solid var(--we-line-strong); color: var(--we-sub); font-size: 8pt; }
+.disclaimer strong { margin-right: 4pt; color: var(--we-ink); }
 
 @media print {
-  @page { size: A4; margin: 16mm 14mm; }
+  @page {
+    size: A4;
+    margin: 16mm 15mm 18mm;
+    @bottom-center { content: counter(page) " / " counter(pages); font-size: 8pt; }
+  }
 
   /* 인쇄할 때는 앱 화면을 모두 숨기고 보고서만 */
   :global(body) > :not([data-print-root]) { display: none !important; }
   :global(html), :global(body) { height: auto !important; overflow: visible !important; background: none !important; }
 
   .root { display: block; }
-  /* 칸은 쪽을 넘어가도 되지만 제목만 홀로 아래에 남지 않게. 종이에는 칸 바탕색을 칠하지 않는다 */
-  .root section { background: none !important; }
-  .root h4, .head, .meta { break-after: avoid; }
-  .root li, .root p { break-inside: avoid; }
+  tr, li { break-inside: avoid; }
+  .meta, .head { break-after: avoid; }
 }

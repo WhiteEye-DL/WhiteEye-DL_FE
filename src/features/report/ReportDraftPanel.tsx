@@ -61,7 +61,7 @@ export function ReportDraftPanel({
         <span className={styles.pill}>총 {versions.length}개 버전 · 현재 v{activeDraft?.version}</span>
         {/* 지금 보고 있는 저장 버전을 인쇄 창으로 — 대상에서 「PDF로 저장」을 고르면 파일이 된다 */}
         <button type="button" className={styles.button} disabled={!activeDraft || printing}
-          title="인쇄 창이 열리면 대상(프린터)에서 「PDF로 저장」을 고르세요" onClick={() => setPrinting(true)}>
+          title="인쇄 창이 열리면 대상에서 「PDF로 저장」을 고르세요. 설정의 「머리글과 바닥글」을 끄면 날짜 · 주소 줄이 빠져요" onClick={() => setPrinting(true)}>
           PDF로 저장 (v{activeDraft?.version})
         </button>
       </span>

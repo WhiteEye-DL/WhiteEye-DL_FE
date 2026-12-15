@@ -49,7 +49,7 @@ function Evidence({ refs, facts }: { refs: readonly string[]; facts: CaseFacts |
         <ul className={styles.evidenceList}>
           {plain.map((r) => {
             const [label, value] = splitEvidence(r)
-            return <li key={r}>{label}{value && <> <b>{value}</b></>}</li>
+            return <li key={r}><span>{label}</span>{value && <> <b>{value}</b></>}</li>
           })}
         </ul>
       )}
@@ -132,7 +132,7 @@ export function AssistPanel({ response, filtered, facts = null, showErrorDetails
             </p>
           )}
 
-          <div className={styles.split}>
+          <div className={styles.stack}>
             <section className={styles.block} aria-label="사실 문장">
               <h3 className={styles.subhead}>
                 사실
@@ -166,7 +166,7 @@ export function AssistPanel({ response, filtered, facts = null, showErrorDetails
           </div>
 
           <h3 className={styles.subhead}>관련 근거와 참고 출처</h3>
-          <div className={styles.split}>
+          <div className={styles.stack}>
             <section className={styles.block}>
               <h4>국내 법령</h4>
               {domestic.length > 0 ? (
@@ -235,7 +235,7 @@ export function AssistPanel({ response, filtered, facts = null, showErrorDetails
             </section>
           </div>
 
-          <div className={styles.split}>
+          <div className={styles.stack}>
             <section className={styles.block}>
               <h4>확인하지 못한 정보</h4>
               <ul className={styles.plain}>{filtered.visibleMissingInfo.map((m, i) => <li key={i}>{m}</li>)}</ul>

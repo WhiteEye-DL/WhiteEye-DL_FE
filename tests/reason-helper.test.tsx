@@ -57,7 +57,7 @@ describe('담당자 결정 — 사유 입력 도움', () => {
     fireEvent.click(screen.getByText('사유 입력 도움'))
     fireEvent.click(screen.getByRole('checkbox', { name: /검토 기준 ①/ }))
     fireEvent.click(screen.getByRole('checkbox', { name: /대상 거래 금액/ }))
-    fireEvent.click(screen.getByRole('button', { name: '고른 근거로 문장 넣기' }))
+    fireEvent.click(screen.getByRole('button', { name: '고른 근거 2개로 문장 넣기' }))
     const box = screen.getByLabelText('담당자 판단 사유') as HTMLTextAreaElement
     expect(box.value).toBe('직접 쓴 메모\n검토 기준 ①(분산 송금)에 해당함(24시간 동안 돈을 보낸 곳 4곳). 대상 거래 금액은 12,500 US Dollar임.')
     expect(screen.getAllByRole('radio').every((r) => r.getAttribute('aria-checked') === 'false')).toBe(true)
@@ -68,7 +68,7 @@ describe('담당자 결정 — 사유 입력 도움', () => {
   it('아무것도 안 고르면 넣기 버튼이 잠기고, 거래 사실이 없으면 도움 칸이 없다', () => {
     render(<Harness />)
     fireEvent.click(screen.getByText('사유 입력 도움'))
-    expect((screen.getByRole('button', { name: '고른 근거로 문장 넣기' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: '근거를 고르면 문장을 넣을 수 있어요' }) as HTMLButtonElement).disabled).toBe(true)
     cleanup()
     render(<DecisionPanel recommendation={null} savedReview={undefined} author="" opinion={null} reason="" savedMessage={null}
       onAuthor={() => undefined} onOpinion={() => undefined} onReason={() => undefined} onSubmit={() => undefined} />)

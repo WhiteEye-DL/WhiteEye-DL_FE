@@ -32,7 +32,8 @@ it('저장한 보고서 버전을 인쇄 창으로 열고(PDF 저장), 창을 �
   const doc = document.querySelector('[data-print-root]')!
   expect(doc.textContent).toContain('모의 의심거래 보고서')
   expect(doc.textContent).toContain('v1 · 초안')
-  expect(doc.textContent).toContain('5. 의심 근거')
+  expect(doc.textContent).toContain('의심 근거 서술')
+  expect(doc.querySelector('[aria-label="작성 · 검토 확인"]')).not.toBeNull()
   // 브라우저가 제안하는 파일 이름 = 문서 제목
   expect(document.title).toBe(`모의의심거래보고서_거래${draft.tx_id}_v1_초안`)
 

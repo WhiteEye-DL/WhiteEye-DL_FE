@@ -48,7 +48,7 @@ export function FlowOverview({ replay, reviewed = noReviews, alertIds = noReview
   const low = Math.min(0, ...scores)
 
   return (
-    <div className={styles.overview} data-playing={playing}
+    <div className={styles.overview} data-playing={playing} data-fit
       style={{ '--stream-speed': Math.max(.35, 12 / speed) + 's' } as CSSProperties}>
       <div className={styles.dashboard} data-feed={!!feed}>
         {feed && <div className={styles.feed}>{feed}</div>}
