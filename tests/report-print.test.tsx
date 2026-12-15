@@ -6,6 +6,8 @@ import { buildReportDraftV1, caseFactsFor, EXAMPLE_REVIEW_OPINION_TX100, filterV
 import { DAYS } from '../src/data/sample'
 import { createInitialDraft } from '../src/store/reports'
 import { ReportPage } from '../src/features/report/ReportPage'
+import { ReportPrint } from '../src/features/report/ReportPrint'
+import { rankScoreText } from '../src/ui/plainText'
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.useRealTimers() })
 
@@ -46,4 +48,31 @@ it('아직 만들지 않은 미리보기에는 PDF 저장 단추가 없다', () 
   const day = DAYS[0]
   render(<ReportPage focusCaseId={day.cases[1].case_id} onBackToDesk={() => {}} />)
   expect(screen.queryByRole('button', { name: /PDF로 저장/ })).toBeNull()
+})
+
+it('순위 · 점수가 비어 온 보고서(BE)도 인쇄 문서가 멈추지 않고 「—」로 보인다', () => {
+  vi.useFakeTimers()
+  vi.spyOn(window, 'print').mockImplementation(() => {})
+  const day = DAYS[0]
+  const entry = day.cases[0]
+  const facts = caseFactsFor(day.key, entry)
+  const validation = { ok: true, issues: [] }
+  const assist = EXAMPLE_REVIEW_OPINION_TX100
+  const draft = buildReportDraftV1({
+    facts, assist, validation, filtered: filterValidatedAssist(facts, assist, validation),
+    review: { caseId: facts.case_id, opinion: 'investigate', reason: '검토 의견', by: '작성자A', savedAt: '2022-09-08T01:00:00' },
+  })
+  const basis = draft.sections['5_suspicion_basis']
+  basis.model_score = null
+  basis.rank_in_day = null
+  render(<ReportPrint draft={draft} onDone={() => {}} />)
+  act(() => { vi.runAllTimers() })
+  const doc = document.querySelector('[data-print-root]')!
+  expect(doc.textContent).toContain('그날 위험 순위— (위험 점수 —)')
+})
+
+it('rankScoreText는 숫자가 아니면 「—」', () => {
+  expect(rankScoreText(3, 0.123456)).toEqual({ rank: '3위', score: '점수 0.12' })
+  expect(rankScoreText(null, undefined, '위험 점수')).toEqual({ rank: '—', score: '위험 점수 —' })
+  expect(rankScoreText(Number.NaN, null)).toEqual({ rank: '—', score: '점수 —' })
 })

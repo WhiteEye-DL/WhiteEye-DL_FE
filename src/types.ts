@@ -206,8 +206,9 @@ export type ReportVersionStatus = 'draft' | 'revised' | 'reviewed'
 
 export interface ReportSuspicionBasis {
   criteria: { id: Criterion; name: string; met: boolean | null; summary: string }[]
-  model_score: number
-  rank_in_day: number
+  /** BE가 CaseFacts 값을 그대로 넣는다 — 목록 밖 거래 등으로 비어 올 수 있다 */
+  model_score: number | null
+  rank_in_day: number | null
   reviewer_opinion: {
     opinion: Opinion
     label: string

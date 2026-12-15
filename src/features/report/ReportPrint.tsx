@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import type { ReportDraft } from '../../types'
 import { amountIn, money } from '../../data/sample'
 import { LAW_KB_META, REPORT_DISCLAIMER } from '../../data/reviewReports'
-import { authorLabel, criterionMark, formatLabel, lawLabel, plainAccounts, plainGenerated } from '../../ui/plainText'
+import { authorLabel, criterionMark, formatLabel, lawLabel, plainAccounts, plainGenerated, rankScoreText } from '../../ui/plainText'
 import { STATUS_LABEL } from './ReportDraftPanel'
 import styles from './ReportPrint.module.css'
 
@@ -126,7 +126,7 @@ export function ReportPrint({ draft, onDone }: { draft: ReportDraft; onDone: () 
       <h2 className={styles.part}><span>5</span>의심 근거</h2>
       <table className={styles.form}>
         <tbody>
-          <tr><th scope="row">그날 위험 순위</th><td><b>{basis.rank_in_day}위</b> (위험 점수 {basis.model_score.toFixed(2)})</td></tr>
+          <tr><th scope="row">그날 위험 순위</th><td><b>{rankScoreText(basis.rank_in_day, basis.model_score).rank}</b> ({rankScoreText(basis.rank_in_day, basis.model_score, '위험 점수').score})</td></tr>
           <tr>
             <th scope="row">담당자 결정</th>
             <td>
