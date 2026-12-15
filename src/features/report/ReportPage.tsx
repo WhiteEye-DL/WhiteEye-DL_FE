@@ -422,6 +422,7 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
             savedMessage={opinionSavedMsg}
             saving={savingOpinion}
             stampKey={stampKey}
+            facts={caseFacts}
             onAuthor={setOpinionAuthorName}
             onOpinion={setOpinionInput}
             onReason={setReasonInput}

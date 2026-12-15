@@ -1,14 +1,15 @@
-import type { FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { aiRecommendationLabel } from '../../data/reviewReports'
 import { OPINIONS } from '../../data/sample'
-import type { AiRecommendation, Opinion, Review } from '../../types'
+import type { AiRecommendation, CaseFacts, Opinion, Review } from '../../types'
 import { DecisionStamp } from '../../ui/DecisionStamp'
 import { Glass } from '../../ui/Glass'
 import styles from './ReportPage.module.css'
+import { reasonDraft, reasonOptions } from './reasonDraft'
 
 /** AI 권고 vs 담당자 최종 결정 (D-I4): 이름 · 화면 · 저장 필드를 나누고, AI 권고로 미리 채우지 않는다 */
 export function DecisionPanel({
-  recommendation, savedReview, author, opinion, reason, savedMessage, saving = false, stampKey = 0,
+  recommendation, savedReview, author, opinion, reason, savedMessage, saving = false, stampKey = 0, facts = null,
   onAuthor, onOpinion, onReason, onSubmit,
 }: {
   recommendation: AiRecommendation | null
@@ -21,11 +22,29 @@ export function DecisionPanel({
   saving?: boolean
   /** 저장이 성공할 때마다 1씩 늘어 각인 모션을 다시 재생한다 */
   stampKey?: number
+  /** 사유 입력 도움에 쓸 거래 사실. 없으면 도움 칸을 안 보인다 */
+  facts?: CaseFacts | null
   onAuthor: (value: string) => void
   onOpinion: (value: Opinion) => void
   onReason: (value: string) => void
   onSubmit: (event: FormEvent) => void
 }) {
+  const options = useMemo(() => reasonOptions(facts), [facts])
+  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set())
+  useEffect(() => setPicked(new Set()), [facts?.case_id])
+  const toggle = (key: string) => setPicked((prev) => {
+    const next = new Set(prev)
+    if (next.has(key)) next.delete(key)
+    else next.add(key)
+    return next
+  })
+  const insert = () => {
+    const draft = reasonDraft(options.filter((o) => picked.has(o.key)))
+    if (!draft) return
+    onReason(reason.trim() ? `${reason}\n${draft}` : draft)
+    setPicked(new Set())
+  }
+
   return (
     <Glass title="AI 권고와 담당자 결정" detail="AI 권고는 결정 칸에 채워지지 않아요">
       <div className={styles.split}>
@@ -59,6 +78,23 @@ export function DecisionPanel({
           </div>
           <textarea rows={2} value={reason} onChange={(e) => onReason(e.target.value)}
             placeholder="담당자 판단 사유를 입력하세요 (필수)" aria-label="담당자 판단 사유" />
+          {options.length > 0 && (
+            <details className={styles.reasonHelp}>
+              <summary>사유 입력 도움</summary>
+              <p className={styles.muted}>고른 사실만 보고 어투 문장으로 사유 칸 끝에 넣어요. 결정은 직접 고르고, 넣은 문장은 고칠 수 있어요.</p>
+              <ul className={styles.reasonOptions}>
+                {options.map((o) => (
+                  <li key={o.key}>
+                    <label>
+                      <input type="checkbox" checked={picked.has(o.key)} onChange={() => toggle(o.key)} />
+                      <span>{o.label}</span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+              <button type="button" className={styles.button} disabled={picked.size === 0} onClick={insert}>고른 근거로 문장 넣기</button>
+            </details>
+          )}
           <div className={styles.foot}>
             <button type="submit" className={styles.primary} disabled={!opinion || !reason.trim() || saving}>
               {saving ? '저장 중…' : savedReview ? '담당자 결정 수정 저장' : '담당자 결정 저장'}
