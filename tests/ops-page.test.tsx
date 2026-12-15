@@ -17,9 +17,9 @@ describe('운영 상태', () => {
     expect(screen.getByText('경보 ' + active.length + '건 진행 중')).toBeTruthy()
     for (const alert of snapshot.alerts) {
       expect(screen.getByText(alert.title)).toBeTruthy()
-      expect(screen.getByText((text) => text.includes(alert.rule))).toBeTruthy()
+      expect(document.querySelector('button[title="경보 규칙 ' + alert.rule + '"]')).toBeTruthy()
     }
-    expect(screen.getAllByText('Kafka 소비 그룹 lag').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Kafka에 쌓인 메시지').length).toBeGreaterThan(0)
     expect(screen.getAllByText('의견 저장 시간').length).toBeGreaterThan(0)
     expect(screen.getByRole('heading', { name: '파이프라인' })).toBeTruthy()
     expect(screen.getByText('transactions')).toBeTruthy()
@@ -28,13 +28,19 @@ describe('운영 상태', () => {
   it('진행 중 경보는 runbook 대응 절차가 펼쳐져 있고, 다른 경보를 누르면 그 절차로 바뀐다', () => {
     render(<OpsPage />)
     const active = screen.getByRole('button', { expanded: true })
-    expect(active.textContent).toContain('WhiteEyeFreshnessBurnFast')
+    expect(active.getAttribute('title')).toContain('WhiteEyeFreshnessBurnFast')
+    expect(active.textContent).not.toContain('WhiteEyeFreshnessBurnFast')
     expect(screen.getByText('먼저 볼 것')).toBeTruthy()
-    expect(screen.getByRole('link', { name: /runbook 전체 보기/ }).getAttribute('href')).toContain('#whiteeyefreshnessburnfast')
+    expect(screen.getByRole('link', { name: /대응 절차 전체 보기/ }).getAttribute('href')).toContain('#whiteeyefreshnessburnfast')
 
     fireEvent.click(screen.getByRole('button', { name: /목록 밖 규칙 경보 미검토/ }))
-    expect(screen.getByRole('button', { expanded: true }).textContent).toContain('WhiteEyeRuleOutsideUnreviewed')
+    expect(screen.getByRole('button', { expanded: true }).getAttribute('title')).toContain('WhiteEyeRuleOutsideUnreviewed')
     expect(screen.getByText(/업무 알림이에요/)).toBeTruthy()
+    // 조치가 한 단계면 「1.」 번호 없이 문장으로
+    const panel = document.getElementById('runbook-WhiteEyeRuleOutsideUnreviewed')!
+    expect(panel.querySelector('ol')).toBeNull()
+    expect(panel.textContent).toContain('「목록 밖 규칙 경보」 탭')
+    expect(panel.textContent).not.toContain('보조 탭')
   })
 
   it('최근 장애 기록에 scorer 중단 실험의 복구 시간과 정합성 결과를 보여 준다', () => {
