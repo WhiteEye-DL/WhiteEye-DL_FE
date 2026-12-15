@@ -77,7 +77,8 @@ describe('오늘 검토 — 서버 거래', () => {
     await show('api')
     const [one, two, , , five] = [...host.querySelectorAll('.crit li')].map((li) => li.textContent)
     expect(one).toContain('해당')
-    expect(two).toContain('아님')
+    expect(two).toContain('미해당')
+    expect(two).not.toContain('아님')
     expect(five).toContain('판단 불가')
     expect(five).toContain('받는 계좌가 다른 은행 계좌')
     const history = host.querySelector('.hist')!.textContent!

@@ -20,7 +20,7 @@ describe('운영 상태', () => {
       expect(screen.getByText((text) => text.includes(alert.rule))).toBeTruthy()
     }
     expect(screen.getAllByText('Kafka 소비 그룹 lag').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('의견 저장 p95').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('의견 저장 시간').length).toBeGreaterThan(0)
     expect(screen.getByRole('heading', { name: '파이프라인' })).toBeTruthy()
     expect(screen.getByText('transactions')).toBeTruthy()
   })

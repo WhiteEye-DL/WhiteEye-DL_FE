@@ -742,7 +742,7 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
                     const unknown = !hit && fact?.met === null
                     return (
                       <li key={cr} className={hit ? 'hit' : 'miss'} data-unknown={unknown || undefined}>
-                        <span className="mark">{hit ? '해당' : unknown ? '판단 불가' : pending ? (factsError ? '확인 못 함' : '확인 중') : '아님'}</span>
+                        <span className="mark">{hit ? '해당' : unknown ? '판단 불가' : pending ? (factsError ? '확인 못 함' : '확인 중') : '미해당'}</span>
                         {criterionMark(cr)} {CRITERIA[cr]}
                         {unknown && <small>{unknownReason({ id: cr }, caseFacts?.view_bank)}</small>}
                       </li>
