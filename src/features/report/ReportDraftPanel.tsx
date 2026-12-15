@@ -1,7 +1,7 @@
 import { useCallback, useState, type FormEvent } from 'react'
 import { REPORT_DISCLAIMER } from '../../data/reviewReports'
 import { amountIn, money } from '../../data/sample'
-import { authorLabel, criterionMark, formatLabel, plainAccounts, plainGenerated } from '../../ui/plainText'
+import { authorLabel, criterionMark, formatLabel, plainAccounts, plainGenerated, rankScoreText } from '../../ui/plainText'
 import type { ReportDraft, ReportVersionStatus } from '../../types'
 import { Glass } from '../../ui/Glass'
 import { ReportPrint } from './ReportPrint'
@@ -232,7 +232,7 @@ export function ReportSections({ draft }: { draft: ReportDraft }) {
       <section data-tone="hi">
         <h4>5. 의심 근거</h4>
         <div className={styles.basisMeta}>
-          <span>그날 위험 순위: <b>{basis.rank_in_day}위</b> (점수 {basis.model_score.toFixed(2)})</span>
+          <span>그날 위험 순위: <b>{rankScoreText(basis.rank_in_day, basis.model_score).rank}</b> ({rankScoreText(basis.rank_in_day, basis.model_score).score})</span>
           <span>
             담당자 의견:{' '}
             {basis.reviewer_opinion

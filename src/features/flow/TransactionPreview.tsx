@@ -73,7 +73,7 @@ export function TransactionPreview({ entry, onClose, onOpenReview, reviewLockedN
             <h3>모의 규칙</h3>
             {entry.rule_hits.length ? (
               <ul>{entry.rule_hits.map((rule) => <li key={rule.rule_id}><strong>{rule.rule_id}</strong> {rule.reason_text}</li>)}</ul>
-            ) : <p><span className={styles.red}>모델 목록에 올랐지만 모의 규칙에는 걸리지 않은 거래</span>예요.{ruleScopeNote(viewBank) && <> {ruleScopeNote(viewBank)}</>}</p>}
+            ) : <p><span className={styles.red}>모델 목록에 올랐지만 모의 규칙에는 걸리지 않은 거래</span>예요.{ruleScopeNote(viewBank) && <><br />{ruleScopeNote(viewBank)}</>}</p>}
           </div>
           <div className={styles.criteria}>
             <h3>검토 기준</h3>
@@ -92,7 +92,7 @@ export function TransactionPreview({ entry, onClose, onOpenReview, reviewLockedN
           </div>
           <button type="button" className={styles.primary} disabled={!!reviewLockedNote} onClick={() => close(onOpenReview)}>오늘 검토에서 열기</button>
           {reviewLockedNote && <p className={styles.warn} role="note">{reviewLockedNote}.</p>}
-          <p className={styles.warn}>고객에게 알리지 마세요. 의심거래를 검토하거나 보고한 사실은 고객에게 알리면 안 돼요.</p>
+          <p className={styles.warn}><strong>고객에게 알리지 마세요.</strong><br />의심거래를 검토하거나 보고한 사실은 고객에게 알리면 안 돼요.</p>
         </section>
       </div>
     </dialog>

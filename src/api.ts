@@ -290,8 +290,8 @@ export interface BeReport {
     }
     '5_suspicion_basis': {
       criteria: BeReportCriterion[]
-      model_score: number
-      rank_in_day: number
+      model_score: number | null
+      rank_in_day: number | null
       model_run_id: string
       reviewer_opinion: { opinion: Opinion; reason: string; created_at: string; by?: string | null }
       narrative: string

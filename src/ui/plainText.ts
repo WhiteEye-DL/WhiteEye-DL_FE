@@ -137,3 +137,10 @@ export function plainGenerated(text: string): string {
   const at = text.lastIndexOf('담당자 의견: ')
   return at < 0 ? plainAccounts(text) : plainAccounts(text.slice(0, at)) + text.slice(at)
 }
+
+/** 보고서의 「그날 위험 순위 N위 (점수 0.12)」 — 순위 · 점수가 비어 오면 「—」로 둔다(인쇄가 멈추지 않게) */
+export function rankScoreText(rank: number | null | undefined, score: number | null | undefined, scoreLabel = '점수'): { rank: string; score: string } {
+  const r = typeof rank === 'number' && Number.isFinite(rank) ? `${rank}위` : '—'
+  const sc = typeof score === 'number' && Number.isFinite(score) ? score.toFixed(2) : '—'
+  return { rank: r, score: `${scoreLabel} ${sc}` }
+}
