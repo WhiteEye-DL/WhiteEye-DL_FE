@@ -75,6 +75,10 @@
 .brandName small { color: var(--we-sub); font-size: 13px; font-weight: 500; }
 
 .nav { display: grid; gap: 5px; }
+.navGroup { display: grid; gap: 5px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--we-line); }
+.navGroupLabel { text-align: center; color: var(--we-sub); font-size: 11px; font-weight: 650; letter-spacing: .02em; }
+.navGroup .link { opacity: .82; }
+.navGroup .link:hover, .navGroup .link[aria-current='page'] { opacity: 1; }
 
 /* 아이콘만으로는 어느 화면인지 알기 어려워 이름을 늘 같이 보인다 */
 .link {
@@ -210,6 +214,8 @@
   .sidebar { flex-direction: row; align-items: center; padding: 4px 8px; overflow: hidden; border-right: 0; border-bottom: 1px solid var(--we-line); }
   .nav { display: flex; min-width: 0; overflow: auto hidden; }
   .nav .link { flex: none; }
+  .navGroup { display: flex; align-items: center; margin: 0 0 0 6px; padding: 0 0 0 6px; border-top: 0; border-left: 1px solid var(--we-line); }
+  .navGroupLabel { display: none; }
   .theme { flex: none; width: auto; border-left-color: var(--we-line); border-radius: 0 6px 6px 0; }
   .link { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 7px 10px; font-size: 14px; }
   .header { padding-inline: 16px; }

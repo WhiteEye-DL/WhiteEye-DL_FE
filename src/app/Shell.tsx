@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Brand } from './Brand'
-import { screenHref, screens } from './useHashRoute'
+import { screenHref } from './useHashRoute'
 import type { Screen } from './useHashRoute'
 import { setTheme, useTheme } from '../ui/theme'
 import '../ui/dark-tokens.css'
@@ -34,6 +34,11 @@ const icons = {
   dark: 'M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10Z',
   compliance: 'M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z',
 }
+
+/** 담당자가 매일 쓰는 화면 */
+const workScreens: Screen[] = ['flow', 'today', 'report', 'ops']
+/** 모델 비교 · 시야 비교는 업무가 아니라 연구 설명용이라 아래 묶음으로(발표 자료에도 있음) */
+const researchScreens: Screen[] = ['results', 'compare']
 
 const labels: Record<Screen, string> = {
   flow: '거래 흐름',
@@ -69,12 +74,16 @@ export function Shell({ screen, reviewDay, children }: { screen: Screen; reviewD
       <img className={styles.crow} src={import.meta.env.BASE_URL + 'whiteeye-brand-logo.svg'} alt="" aria-hidden="true" />
       <aside className={styles.sidebar}>
         <nav id="workspace-nav" aria-label="업무 메뉴" className={styles.nav}>
-          {screens.map(screenLink)}
+          {workScreens.map(screenLink)}
           {grafanaUrl && (
             <a className={styles.link} href={grafanaUrl} target="_blank" rel="noreferrer">
               <Icon name="compliance" /><span>준법감시 ↗</span>
             </a>
           )}
+          <div role="group" aria-label="연구 참고" className={styles.navGroup}>
+            <span className={styles.navGroupLabel} aria-hidden="true">연구 참고</span>
+            {researchScreens.map(screenLink)}
+          </div>
         </nav>
         {/* 모든 화면에 있는 자리. 누르면 바뀔 화면을 이름으로 보인다 */}
         <button type="button" className={`${styles.link} ${styles.theme}`} onClick={() => setTheme(next)}
