@@ -1,4 +1,5 @@
 import type { AiRecommendation, CaseFacts, Criterion, Opinion, OpinionCitation, ReviewOpinion, ValidationResult } from './types'
+import { identityHeaders } from './app/identity'
 
 export type ReplaySpeed = 1 | 10 | 60
 
@@ -131,7 +132,9 @@ export function replaySocketUrl(): string {
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const base = import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/+$/, '') || '/api'
-  const response = await fetch(base + path, options)
+  const headers = new Headers(options?.headers)
+  for (const [name, value] of Object.entries(identityHeaders())) headers.set(name, value)
+  const response = await fetch(base + path, { ...options, headers })
   if (response.ok) return response.json() as Promise<T>
   const body: unknown = await response.json().catch(() => null)
   const detail = body && typeof body === 'object' && 'detail' in body ? body.detail : response.statusText
