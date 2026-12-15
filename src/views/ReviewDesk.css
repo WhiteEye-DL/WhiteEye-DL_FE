@@ -619,6 +619,28 @@
     color: var(--ink);
   }
 
+  .case-more {
+    margin: 6px 0 0;
+    font-size: 13px;
+    color: var(--we-sub);
+  }
+
+  .case-more summary {
+    width: fit-content;
+    max-width: 100%;
+    padding: 3px 0;
+    cursor: pointer;
+  }
+
+  .case-more summary:hover { color: var(--we-ink); }
+  .case-more summary:focus-visible { outline: 2px solid var(--we-accent); outline-offset: 2px; }
+
+  .case-more p {
+    margin: 4px 0 0;
+    color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+
   .sum2 {
     display: block;
     margin-top: 2px;

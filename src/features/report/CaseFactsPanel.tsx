@@ -22,7 +22,7 @@ export function CaseFactsPanel({ facts, source = 'sample' }: { facts: CaseFacts;
   return (
     <Glass
       title="거래 사실 요약"
-      detail={<span title={`${facts.case_id} · 기준 버전 ${facts.criteria_version}`}>{SOURCE_NOTE[source]}</span>}
+      detail={SOURCE_NOTE[source]}
     >
       <dl className={styles.facts}>
         <div>
@@ -59,6 +59,12 @@ export function CaseFactsPanel({ facts, source = 'sample' }: { facts: CaseFacts;
           </dd>
         </div>
       </dl>
+
+      {/* 추적용 내부 ID — 마우스를 올리지 않아도(휴대폰 · 키보드) 펼쳐서 볼 수 있게 */}
+      <details className={styles.caseMore}>
+        <summary>상세 정보</summary>
+        <p>케이스 ID {facts.case_id} · 검토 기준 버전 {facts.criteria_version}</p>
+      </details>
 
       <h3 className={styles.subhead}>검토 기준 ①~⑤</h3>
       <ul className={styles.criteria}>
