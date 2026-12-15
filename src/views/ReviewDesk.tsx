@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import BrushFlow from '../components/BrushFlow'
 import { CRITERIA, OPINIONS, hhmm, historyOf, money, usd } from '../data/sample'
-import { CriterionTip } from '../ui/CriterionTip'
 import { NO_CLUSTER, useCaseFacts, useEvidence, useFeed, viewLabel } from '../features/live/dayFeed'
 import { ModelCard } from '../features/live/ModelCard'
 import { latest, seen, useReviewLog } from '../store/reviews'
@@ -424,7 +423,13 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
               ? '서버에서 확정 목록을 읽는 중이에요'
               : feed.source === 'api'
                 ? `서버 확정 목록${view ? ` · ${view}` : ''}`
-                : `예시 목록이에요. 실제 재생 거래가 아니에요. ${feed.note ?? '서버에 연결하지 않았어요.'}`}
+                : (
+                  // 문장마다 줄을 바꿔 읽기 쉽게: 첫 줄은 굵게(무엇인지), 다음 줄들은 이유 · 할 일
+                  <>
+                    <strong>지금 보는 목록은 예시예요.</strong> 실제 재생한 거래가 아니라 화면 설명용이에요.
+                    {(feed.note ?? '서버에 연결하지 않았어요.').split(/(?<=\.)\s+/).map((line) => <span key={line} className="feed-line">{line}</span>)}
+                  </>
+                )}
           </p>
           {feed.source === 'api' && feed.status !== 'loading' && day.cases[0] && <ModelCard modelRunId={day.cases[0].model_run_id} />}
           {dropped && (
@@ -439,12 +444,13 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
             </p>
           )}
 
+          {/* 진행: 「남은 N건」을 먼저 크게, 검토한 수 · 규칙 집계는 그 아래 작게 */}
           <div className={cx('prog', !left && 'fin')}>
             <p className="pline">
               {left ? (
                 <>
-                  통합 목록 <b className="serif">{totalTopK}</b>건 중 <b className="serif ok">{done}</b>건 검토, 남은{' '}
-                  <b className="serif red">{left}</b>건
+                  <span className="pleft">남은 <b className="serif red">{left}</b>건</span>
+                  <span className="pdone">통합 목록 {totalTopK}건 중 <b className="serif ok">{done}</b>건 검토</span>
                 </>
               ) : (
                 `오늘 통합 목록 ${totalTopK}건을 모두 검토했습니다.`
@@ -453,38 +459,41 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
             <div className="pbar" role="progressbar" aria-valuenow={done} aria-valuemin={0} aria-valuemax={totalTopK}>
               <span style={{ width: totalTopK ? `${(done / totalTopK) * 100}%` : '0%' }} />
             </div>
+            <p className="cap">
+              목록 내 규칙 적중 <b>{ruleHitInTopK}</b>건 · 목록 밖 규칙 경보 <b>{(day.outOfListTotal ?? day.outOfListRules.length).toLocaleString('ko-KR')}</b>건 (검토{' '}
+              <b>{outRuleReviewedCount}</b>건)
+            </p>
           </div>
-
-          <p className="cap">
-            목록 내 규칙 적중 <b>{ruleHitInTopK}</b>건 · 목록 밖 규칙 경보 <b>{(day.outOfListTotal ?? day.outOfListRules.length).toLocaleString('ko-KR')}</b>건 (검토{' '}
-            <b>{outRuleReviewedCount}</b>건)
-          </p>
         </header>
 
         <div className="tools">
-          <div className="tabs" role="tablist" aria-label="통합 목록 필터">
-            {mainTabs.map((f) => (
-              <button
-                key={f.key}
-                role="tab"
-                aria-selected={tab === f.key}
-                className={cx(tab === f.key && 'on')}
-                onClick={() => switchTab(f.key)}
-              >
-                {f.label} <span>{f.n}</span>
-              </button>
-            ))}
-          </div>
+          {/* 통합 목록 탭과 보조 탭(목록 밖 규칙 경보)을 한 줄 · 같은 모양으로, 사이에 세로 구분선만 */}
+          <div className="tabrow">
+            <div className="tabs" role="tablist" aria-label="통합 목록 필터">
+              {mainTabs.map((f) => (
+                <button
+                  key={f.key}
+                  role="tab"
+                  aria-selected={tab === f.key}
+                  className={cx(tab === f.key && 'on')}
+                  onClick={() => switchTab(f.key)}
+                >
+                  {f.label} <span>{f.n}</span>
+                </button>
+              ))}
+            </div>
 
-          <div className="aux-tabs" role="tablist" aria-label="보조 목록">
-            <button
-              role="tab"
-              aria-selected={tab === 'out_of_list'}
-              className={cx('aux-btn', tab === 'out_of_list' && 'on')}
-              onClick={() => switchTab('out_of_list')}
-            >
-              보조 · 목록 밖 규칙 경보 <span>{(day.outOfListTotal ?? day.outOfListRules.length).toLocaleString('ko-KR')}</span>
-            </button>
+            <div className="aux-tabs" role="tablist" aria-label="보조 목록">
+              <button
+                role="tab"
+                aria-selected={tab === 'out_of_list'}
+                className={cx('aux-btn', tab === 'out_of_list' && 'on')}
+                title="보조 목록 — 모델 목록에는 없지만 모의 규칙에 걸린 거래"
+                onClick={() => switchTab('out_of_list')}
+              >
+                목록 밖 규칙 경보 <span>{(day.outOfListTotal ?? day.outOfListRules.length).toLocaleString('ko-KR')}</span>
+              </button>
+            </div>
           </div>
 
           <div className="find">
@@ -732,11 +741,9 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
                     const unknown = !hit && fact?.met === null
                     return (
                       <li key={cr} className={hit ? 'hit' : 'miss'} data-unknown={unknown || undefined}>
-                        <CriterionTip id={cr} className="crit-cell">
-                          <span className="mark">{hit ? '해당' : unknown ? '판단 불가' : pending ? (factsError ? '확인 못 함' : '확인 중') : '아님'}</span>
-                          <span className="crit-name">{criterionMark(cr)} {CRITERIA[cr]}</span>
-                          {unknown && <small>{unknownReason({ id: cr }, caseFacts?.view_bank)}</small>}
-                        </CriterionTip>
+                        <span className="mark">{hit ? '해당' : unknown ? '판단 불가' : pending ? (factsError ? '확인 못 함' : '확인 중') : '아님'}</span>
+                        {criterionMark(cr)} {CRITERIA[cr]}
+                        {unknown && <small>{unknownReason({ id: cr }, caseFacts?.view_bank)}</small>}
                       </li>
                     )
                   })}

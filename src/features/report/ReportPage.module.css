@@ -118,6 +118,12 @@
 .criteria, .related, .sentences, .citations, .plain, .versions, .basisCriteria { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .criteria li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; align-items: baseline; padding: 8px 10px; border-left: 2px solid var(--we-line); background: var(--we-glass); }
 .criteria li small { grid-column: 2; color: var(--we-sub); font-size: 12.5px; overflow-wrap: anywhere; }
+/* 기준마다 「기준」(판정 조건) · 「이 거래」(값) · 「판단 불가 이유」를 이름표 붙여 한 줄씩 */
+.critLines { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 10px; margin: 6px 0 0; padding-top: 6px; border-top: 1px solid var(--we-line-soft); font-size: 13px; line-height: 1.45; }
+.critLines > div { display: contents; }
+.critLines dt { color: var(--we-accent-label); font-weight: 650; white-space: nowrap; }
+.critLines dd { margin: 0; color: var(--we-label); }
+.critLines > div[data-value] dd { color: var(--we-ink); font-weight: 650; }
 .badge { font-size: 12.5px; font-weight: 700; padding: 1px 7px; border-radius: 3px; border: 1px solid var(--we-line); color: var(--we-sub); white-space: nowrap; }
 /* 「해당」은 위험 판정이 아니라 사실이라 흰 빛 */
 .criteria li[data-state='met'] { border-left-color: var(--we-hi); }
@@ -149,9 +155,15 @@
 .block .subhead { margin-top: 0; }
 .sentences li p { margin: 0 0 4px; font-size: 14.5px; line-height: 1.6; color: var(--we-ink-soft); }
 .refs { display: flex; flex-wrap: wrap; gap: 4px; }
-.evidence { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 0; margin: 4px 0 0; font-size: 12.5px; color: var(--we-sub); }
-.evidenceLead { margin-right: 6px; padding: 0 5px; border-radius: 3px; font-size: 11.5px; font-weight: 700; color: var(--we-accent-label); background: var(--we-accent-soft); }
-.evidenceItem + .evidenceItem::before { content: '·'; margin: 0 6px; color: var(--we-line); }
+.evidence { display: grid; gap: 5px; margin: 8px 0 0; padding: 8px 10px; border-radius: 6px; background: var(--we-inset); font-size: 13px; line-height: 1.45; color: var(--we-sub); }
+.evidenceLead { justify-self: start; padding: 1px 8px; border-radius: 4px; font-size: 12px; font-weight: 750; letter-spacing: .02em; color: var(--we-accent-ink); background: var(--we-accent-soft); }
+/* 사실 근거: 한 줄에 하나, 이름은 흐리게 · 값은 또렷하게 */
+.evidenceList { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.evidenceList b { color: var(--we-ink-soft); font-weight: 650; }
+/* 검토 기준 근거: 「검토 기준 ①」 칩만. 마우스를 올리면 이 거래 값 · 판정 조건 */
+.evidenceCrits { display: flex; flex-wrap: wrap; gap: 6px; }
+.critChip { padding: 2px 9px; border: 1px solid var(--we-line-strong); border-radius: 999px; color: var(--we-ink-soft); font-weight: 650; text-decoration: none; }
+.critChip:hover, .critChip:focus-visible { border-color: var(--we-accent-ink); color: var(--we-ink); }
 .lawSource { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--we-line-soft); }
 .lawSourceHead { margin: 0 0 4px; color: var(--we-ink); font-weight: 700; font-size: 13px; }
 .lawText { margin: 0; max-height: 220px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 13px; line-height: 1.6; color: var(--we-ink-soft); }

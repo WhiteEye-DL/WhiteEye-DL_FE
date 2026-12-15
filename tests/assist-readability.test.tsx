@@ -21,7 +21,7 @@ describe('refEvidence — 근거에 값을 붙여 쉬운 말로', () => {
       'agg:sender_in_24h_count', 'agg:sender_in_24h_usd_sum', 'agg:receiver_out_24h_count', 'crit:1.n_receivers',
     ], facts)).toEqual([
       '거래 시각 13:05', '보낸 금액 12,500 US Dollar', '보낸 계좌 8000A1(11번 은행)', '지급 방식 계좌 이체(ACH)',
-      '보낸 계좌 24시간 입금 3건', '보낸 계좌 24시간 입금액 4,000달러', '받은 계좌 24시간 출금 0건', '검토 기준 ① 받는 계좌 5곳',
+      '보낸 계좌 24시간 입금 3건', '보낸 계좌 24시간 입금액 4,000달러', '받은 계좌 24시간 출금 0건', '검토 기준 ① 24시간 동안 돈을 보낸 곳 5곳',
     ])
   })
 
@@ -57,12 +57,14 @@ const panel = () => render(
 )
 
 describe('AI 분석 의견 패널', () => {
-  it('문장 아래 근거는 「근거」 뒤에 값과 함께 보이고 입력 칸 모양(code)이 아니다', () => {
+  it('문장 아래 근거는 「근거」 아래 값과 함께 보이고 입력 칸 모양(code)이 아니다', () => {
     const { container } = panel()
     const refs = container.querySelectorAll('[data-evidence]')
     expect(refs).toHaveLength(2)
     expect(refs[0].textContent).toBe('근거거래 시각 13:05보낸 금액 12,500 US Dollar')
-    expect(refs[1].textContent).toContain('검토 기준 ① 받는 계좌 5곳')
+    // 검토 기준은 「검토 기준 ①」 칩만 보이고, 이 거래 값은 설명(aria-describedby)과 마우스 풍선에
+    expect(refs[1].querySelector('[aria-describedby]')?.textContent).toBe('검토 기준 ①')
+    expect(refs[1].textContent).toContain('이 거래: 24시간 동안 돈을 보낸 곳 5곳')
     expect(container.querySelector('[data-evidence] code')).toBeNull()
   })
 

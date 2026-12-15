@@ -22,7 +22,7 @@ const facts: CaseFacts = {
 describe('reasonOptions · reasonDraft', () => {
   it('해당한 기준 · 금액 · 24시간 입출금만 고를 거리로 내놓는다(해당 안 함 · 판단 불가는 빼고)', () => {
     expect(reasonOptions(facts).map((o) => o.label)).toEqual([
-      '검토 기준 ① 분산 송금 (받는 계좌 4곳)',
+      '검토 기준 ① 분산 송금 (24시간 동안 돈을 보낸 곳 4곳)',
       '대상 거래 금액 12,500 US Dollar',
       '보낸 계좌 24시간 입금 3건 · 11,500달러',
       '보낸 계좌 24시간 출금 2건 · 21,600달러',
@@ -32,7 +32,7 @@ describe('reasonOptions · reasonDraft', () => {
   it('고른 순서와 상관없이 목록 순서대로 보고 어투 문장을 만든다', () => {
     const [crit, amount, , out] = reasonOptions(facts)
     expect(reasonDraft([out, crit, amount])).toBe(
-      '검토 기준 ①(분산 송금)에 해당함(받는 계좌 4곳). 대상 거래 금액은 12,500 US Dollar임. ' +
+      '검토 기준 ①(분산 송금)에 해당함(24시간 동안 돈을 보낸 곳 4곳). 대상 거래 금액은 12,500 US Dollar임. ' +
       '보낸 계좌에서 직전 24시간 동안 2건 · 21,600달러가 출금됨.',
     )
     expect(reasonDraft([])).toBe('')
@@ -59,7 +59,7 @@ describe('담당자 결정 — 사유 입력 도움', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: /대상 거래 금액/ }))
     fireEvent.click(screen.getByRole('button', { name: '고른 근거로 문장 넣기' }))
     const box = screen.getByLabelText('담당자 판단 사유') as HTMLTextAreaElement
-    expect(box.value).toBe('직접 쓴 메모\n검토 기준 ①(분산 송금)에 해당함(받는 계좌 4곳). 대상 거래 금액은 12,500 US Dollar임.')
+    expect(box.value).toBe('직접 쓴 메모\n검토 기준 ①(분산 송금)에 해당함(24시간 동안 돈을 보낸 곳 4곳). 대상 거래 금액은 12,500 US Dollar임.')
     expect(screen.getAllByRole('radio').every((r) => r.getAttribute('aria-checked') === 'false')).toBe(true)
     fireEvent.change(box, { target: { value: '고친 사유' } })
     expect(box.value).toBe('고친 사유')
