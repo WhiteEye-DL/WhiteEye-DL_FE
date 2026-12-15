@@ -1,5 +1,5 @@
 import lawCitationSources from './lawCitationSources.json'
-import { criterionValues, unknownReason } from '../ui/plainText'
+import { criterionValues, reviewTerms, unknownReason } from '../ui/plainText'
 import { AI_RECOMMENDATIONS, CRITERIA, DAYS, OPINIONS, usd } from './sample'
 import type {
   CaseFacts,
@@ -655,7 +655,8 @@ export function buildReportDraftV1(params: {
             `거래 ${r.tx.tx_id} (${r.tx.timestamp.slice(11, 16)}) ${r.tx.sender} → ${r.tx.receiver} ${usd(r.tx.amount_usd)} · ${r.relation}${r.after_target ? ' (이 거래 뒤에 일어남 · 판단에 안 씀)' : ''}`,
         ),
         // 거래 사실의 unknowns와 분석 의견의 missing_info는 같은 문장을 함께 갖는 일이 많아 한 번씩만 둔다
-        missing_info: [...new Set([...facts.unknowns, ...filtered.visibleMissingInfo])],
+        // 거래 사실 문장도 화면 용어로 맞춘 뒤 합쳐야 「심사 기준」 · 「검토 기준」으로 두 번 나오지 않는다
+        missing_info: [...new Set([...facts.unknowns.map(reviewTerms), ...filtered.visibleMissingInfo])],
         additional_checks: filtered.visibleAdditionalChecks,
       },
     },

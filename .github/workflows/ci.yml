@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: 테스트
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          # 화면 Docker 이미지(Dockerfile)와 같은 Node 버전
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      # jsdom 환경이 무거워 작업자 수를 줄이지 않으면 시간 초과가 난다.
+      - run: npx vitest run --maxWorkers=3
+
+  build:
+    name: 타입 검사 · 빌드
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npm run build
