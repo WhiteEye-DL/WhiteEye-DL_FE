@@ -10,7 +10,13 @@ import styles from './CriterionTip.module.css'
  * 패널이 스크롤 칸이라 풍선이 잘리지 않게 셸(색 토큰이 걸린 .whiteeye-dark)에 고정 위치로 그리고,
  * 화면 가장자리에서는 안쪽으로 붙인다.
  */
-export function CriterionTip({ id, className, children }: { id: Criterion; className?: string; children: ReactNode }) {
+export function CriterionTip({ id, note, className, children }: {
+  id: Criterion
+  /** 이 거래의 값(예: 「받는 계좌 4곳」). 풍선 맨 아래에 붙인다 */
+  note?: string
+  className?: string
+  children: ReactNode
+}) {
   const tipId = useId()
   const anchor = useRef<HTMLSpanElement>(null)
   const bubble = useRef<HTMLSpanElement>(null)
@@ -53,12 +59,13 @@ export function CriterionTip({ id, className, children }: { id: Criterion; class
           style={pos ? { left: pos.left, top: pos.top } : { left: -9999, top: 0 }}>
           <strong>{criterionMark(id)} {CRITERIA[id]}</strong>
           <span>{CRITERIA_HELP[id]}</span>
+          {note && <em>이 거래: {note}</em>}
         </span>,
         host,
       )}
     </span>
     {/* 화면 읽기 프로그램은 풍선을 열지 않아도 이 설명을 읽는다(hidden이어도 aria-describedby로 읽힘) */}
-    <span id={tipId} hidden>{CRITERIA_HELP[id]}</span>
+    <span id={tipId} hidden>{CRITERIA_HELP[id]}{note ? ` 이 거래: ${note}` : ''}</span>
     </>
   )
 }

@@ -1,6 +1,5 @@
 import type { CaseFacts } from '../../types'
-import { CRITERIA, money } from '../../data/sample'
-import { CriterionTip } from '../../ui/CriterionTip'
+import { CRITERIA, CRITERIA_HELP, money } from '../../data/sample'
 import { SCORE_HELP, criterionMark, criterionValues, formatLabel, plainAccounts, unknownReason } from '../../ui/plainText'
 import { Glass } from '../../ui/Glass'
 import styles from './ReportPage.module.css'
@@ -64,7 +63,8 @@ export function CaseFactsPanel({ facts, source = 'sample' }: { facts: CaseFacts;
       {/* 추적용 내부 ID — 마우스를 올리지 않아도(휴대폰 · 키보드) 펼쳐서 볼 수 있게 */}
       <details className={styles.caseMore}>
         <summary>상세 정보</summary>
-        <p>케이스 ID {facts.case_id} · 검토 기준 버전 {facts.criteria_version}</p>
+        <p>기록 번호 <b>{facts.case_id}</b> <span>문의 · 감사 때 이 건을 찾는 번호</span></p>
+        <p>검토 기준 버전 <b>{facts.criteria_version}</b> <span>①~⑤를 판정한 규칙의 버전</span></p>
       </details>
 
       <h3 className={styles.subhead}>검토 기준 ①~⑤</h3>
@@ -75,8 +75,13 @@ export function CaseFactsPanel({ facts, source = 'sample' }: { facts: CaseFacts;
           return (
             <li key={cr.id} data-state={state}>
               <span className={styles.badge}>{badge}</span>
-              <CriterionTip id={cr.id}>{criterionMark(cr.id)} {CRITERIA[cr.id]}</CriterionTip>
-              <small>{[cr.met === null ? unknownReason(cr, facts.view_bank) : '', criterionValues(cr.values)].filter(Boolean).join(' · ')}</small>
+              <span>{criterionMark(cr.id)} {CRITERIA[cr.id]}</span>
+              {/* 기준 문턱과 이 거래 값을 나란히 — 「받는 계좌 4곳」만 있으면 무슨 숫자인지 알기 어렵다 */}
+              <dl className={styles.critLines}>
+                <div><dt>기준</dt><dd>{CRITERIA_HELP[cr.id]}</dd></div>
+                {criterionValues(cr.values) && <div data-value><dt>이 거래</dt><dd>{criterionValues(cr.values)}</dd></div>}
+                {cr.met === null && <div><dt>이유</dt><dd>{unknownReason(cr, facts.view_bank)}</dd></div>}
+              </dl>
             </li>
           )
         })}

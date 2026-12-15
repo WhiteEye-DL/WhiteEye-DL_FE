@@ -10,7 +10,7 @@ import ReviewDesk from '../src/views/ReviewDesk'
 
 describe('화면에 쓰는 쉬운 말', () => {
   it('개발용 값 이름을 바꾸고, 모르는 이름은 감추지 않는다', () => {
-    expect(criterionValues({ n_receivers: 2173 })).toBe('받는 계좌 2,173곳')
+    expect(criterionValues({ n_receivers: 2173 })).toBe('24시간 동안 돈을 보낸 곳 2,173곳')
     expect(criterionValues({ prior_median_usd: null, n_prior_sends: 1 })).toBe('이전 송금 1건')
     expect(criterionValues({ new_value: 3 })).toBe('new_value 3')
   })
@@ -89,6 +89,6 @@ describe('오늘 검토 — 서버 거래', () => {
   it('예시 목록은 날짜와 안내에 예시라고 쓴다', async () => {
     await show('sample')
     expect(host.querySelector('.date')!.textContent).toContain('(예시)')
-    expect(host.querySelector('.feed')!.textContent).toContain('실제 재생 거래가 아니에요')
+    expect(host.querySelector('.feed')!.textContent).toContain('실제 재생한 거래가 아니라')
   })
 })

@@ -37,7 +37,7 @@ export function ModelCard({ modelRunId }: { modelRunId: string }) {
           {state.kind === 'ready' && <small> 이 모델의 모델 카드가 없어요</small>}
         </summary>
         <div className={styles.body}>
-          <dl><dt>모델 ID</dt><dd>{modelRunId}</dd></dl>
+          <dl><dt>모델 버전 이름</dt><dd>{modelRunId}</dd></dl>
         </div>
       </details>
     )
@@ -53,7 +53,7 @@ export function ModelCard({ modelRunId }: { modelRunId: string }) {
       </summary>
       <div className={styles.body}>
       <dl>
-        <dt>모델 ID</dt><dd>{card.model_run_id}</dd>
+        <dt>모델 버전 이름</dt><dd>{card.model_run_id}</dd>
         <dt>조건</dt><dd>{SCENARIOS.find((item) => item.key === card.scenario)?.label ?? MISSING}</dd>
         <dt>관측 범위</dt><dd>{viewName(card)}</dd>
         <dt>학습 기간</dt><dd>{card.train_period ?? MISSING}</dd>

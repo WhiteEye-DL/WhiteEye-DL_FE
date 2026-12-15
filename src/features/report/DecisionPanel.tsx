@@ -47,7 +47,7 @@ export function DecisionPanel({
 
   return (
     <Glass title="AI 권고와 담당자 결정" detail="AI 권고는 결정 칸에 채워지지 않아요">
-      <div className={styles.split}>
+      <div className={styles.stack}>
         <section className={styles.block} data-tone="dim">
           <span className={styles.label}>AI 권고 · 참고용</span>
           {recommendation ? (
@@ -76,23 +76,25 @@ export function DecisionPanel({
               </button>
             ))}
           </div>
-          <textarea rows={2} value={reason} onChange={(e) => onReason(e.target.value)}
+          <textarea rows={3} value={reason} onChange={(e) => onReason(e.target.value)}
             placeholder="담당자 판단 사유를 입력하세요 (필수)" aria-label="담당자 판단 사유" />
           {options.length > 0 && (
             <details className={styles.reasonHelp}>
-              <summary>사유 입력 도움</summary>
+              <summary><span>사유 입력 도움</span> <small>근거를 골라 문장으로 넣기</small></summary>
               <p className={styles.muted}>고른 사실만 보고 어투 문장으로 사유 칸 끝에 넣어요. 결정은 직접 고르고, 넣은 문장은 고칠 수 있어요.</p>
               <ul className={styles.reasonOptions}>
                 {options.map((o) => (
                   <li key={o.key}>
                     <label>
                       <input type="checkbox" checked={picked.has(o.key)} onChange={() => toggle(o.key)} />
-                      <span>{o.label}</span>
+                      <span><b>{o.title}</b>{o.detail && <small>{o.detail}</small>}</span>
                     </label>
                   </li>
                 ))}
               </ul>
-              <button type="button" className={styles.button} disabled={picked.size === 0} onClick={insert}>고른 근거로 문장 넣기</button>
+              <button type="button" className={styles.button} disabled={picked.size === 0} onClick={insert}>
+                {picked.size ? `고른 근거 ${picked.size}개로 문장 넣기` : '근거를 고르면 문장을 넣을 수 있어요'}
+              </button>
             </details>
           )}
           <div className={styles.foot}>

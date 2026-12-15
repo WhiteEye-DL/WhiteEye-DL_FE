@@ -1,9 +1,10 @@
-import type { FormEvent } from 'react'
+import { useCallback, useState, type FormEvent } from 'react'
 import { REPORT_DISCLAIMER } from '../../data/reviewReports'
 import { amountIn, money } from '../../data/sample'
 import { authorLabel, criterionMark, formatLabel, plainAccounts, plainGenerated } from '../../ui/plainText'
 import type { ReportDraft, ReportVersionStatus } from '../../types'
 import { Glass } from '../../ui/Glass'
+import { ReportPrint } from './ReportPrint'
 import styles from './ReportPage.module.css'
 
 export const STATUS_LABEL: Record<ReportDraft['status'], string> = {
@@ -48,14 +49,27 @@ export function ReportDraftPanel({
   saving?: boolean
 }) {
   const nextVersion = (latestDraft?.version ?? 1) + 1
+  const [printing, setPrinting] = useState(false)
+  const donePrinting = useCallback(() => setPrinting(false), [])
   const actions = versions.length === 0
     ? (
       <button type="button" className={styles.primary} onClick={onCreate} disabled={!canCreate}
         aria-describedby={!canCreate && createHint ? 'report-create-hint' : undefined}>보고서 초안 v1 생성</button>
     )
-    : <span className={styles.pill}>총 {versions.length}개 버전 · 현재 v{activeDraft?.version}</span>
+    : (
+      <span className={styles.createAction}>
+        <span className={styles.pill}>총 {versions.length}개 버전 · 현재 v{activeDraft?.version}</span>
+        {/* 지금 보고 있는 저장 버전을 인쇄 창으로 — 대상에서 「PDF로 저장」을 고르면 파일이 된다 */}
+        <button type="button" className={styles.button} disabled={!activeDraft || printing}
+          title="인쇄 창이 열리면 대상에서 「PDF로 저장」을 고르세요. 설정의 「머리글과 바닥글」을 끄면 날짜 · 주소 줄이 빠져요" onClick={() => setPrinting(true)}>
+          PDF로 저장 (v{activeDraft?.version})
+        </button>
+      </span>
+    )
 
   return (
+    <>
+    {printing && activeDraft && versions.length > 0 && <ReportPrint draft={activeDraft} onDone={donePrinting} />}
     <Glass title="모의 의심거래 보고서" source="시행령 제7조 제1항 기재 순서 준용 · 버전별 보존 (덮어쓰기 없음)" actions={actions}>
       {versions.length === 0 && !canCreate && createHint && <p id="report-create-hint" className={styles.lockNote}>{createHint}</p>}
       {live?.loading && <p className={styles.muted} role="status">BE에서 보고서를 읽는 중이에요.</p>}
@@ -177,11 +191,12 @@ export function ReportDraftPanel({
         </>
       )}
     </Glass>
+    </>
   )
 }
 
 /** 시행령 제7조 제1항 6개 절 */
-function ReportSections({ draft }: { draft: ReportDraft }) {
+export function ReportSections({ draft }: { draft: ReportDraft }) {
   const s = draft.sections
   const basis = s['5_suspicion_basis']
   return (

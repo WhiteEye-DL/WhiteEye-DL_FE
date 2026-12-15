@@ -112,8 +112,8 @@ export async function loadFeed(signal?: AbortSignal): Promise<FeedState> {
     }
   }
   if (!days.length) {
-    const why = notClosed ? '아직 마감된 날이 없어' : '서버에 재생할 날이 없어'
-    return { ...SAMPLE, note: `${why} 예시를 보여 줘요. 거래 흐름에서 하루를 끝까지 재생하면 확정 목록이 생겨요.` }
+    const why = notClosed ? '아직 마감된 날이 없어서' : '서버에 재생할 날이 없어서'
+    return { ...SAMPLE, note: `${why} 예시를 보여 주고 있어요. 거래 흐름에서 하루를 24시까지 재생하면 그날 위험 점수 상위 거래로 만든 확정 목록으로 바뀌어요.` }
   }
   return { status: 'ready', source: 'api', days, note: null }
 }

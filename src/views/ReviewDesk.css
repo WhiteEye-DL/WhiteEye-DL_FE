@@ -24,60 +24,92 @@
     backdrop-filter: blur(18px);
   }
 
+  /* 목록 머리: 날짜 → 기준 설명 · 예시 안내 → 진행. 덩어리 사이 간격을 한 값(12px)으로 맞춘다 */
   .sum {
-    padding: 20px 22px 12px;
+    display: grid;
+    gap: 12px;
+    padding: 18px 22px 14px;
   }
 
+  .sum > * { margin: 0; }
+
+  /* 날짜: 한 덩어리 탭(칸마다 테두리 없음) */
   .date {
-    display: flex;
-    gap: 6px;
-    align-items: baseline;
+    display: inline-flex;
+    justify-self: start;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid var(--we-line);
+    border-radius: 8px;
+    background: var(--we-inset);
   }
 
   .date button {
-    padding: 5px 8px;
-    border: 1px solid var(--we-line);
+    padding: 5px 10px;
+    border: 0;
+    border-radius: 6px;
     background: none;
     font-size: 15px;
-    font-weight: 700;
+    font-weight: 650;
     color: var(--wash);
     cursor: pointer;
-    border-radius: 7px;
   }
 
+  .date button:hover { color: var(--ink); }
+
   .date button.on {
-    font-size: 15px;
-    font-weight: 700;
+    font-weight: 750;
     color: var(--ink);
     background: var(--we-glass-hi);
+    box-shadow: inset 0 0 0 1px var(--we-line-strong);
   }
 
   .basis {
-    margin: 8px 0 14px;
+    margin: -4px 0 0;
     font-size: 14px;
-    color: var(--ink-2);
+    color: var(--wash);
   }
 
   .prog {
-    margin-bottom: 12px;
+    display: grid;
+    gap: 7px;
+    padding: 12px 14px;
+    border: 1px solid var(--we-line-soft);
+    border-radius: 8px;
+    background: var(--we-inset);
   }
 
   .pline {
-    margin: 0 0 6px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2px 12px;
+    margin: 0;
     font-size: 16px;
   }
 
-  .pline b {
-    font-size: 22px;
+  .pleft { font-weight: 650; }
+
+  .pleft b {
+    font-size: 26px;
+    line-height: 1;
   }
+
+  .pdone {
+    font-size: 14px;
+    color: var(--wash);
+  }
+
+  .pdone b { font-size: 15px; }
 
   .pline b.red {
     color: var(--seal-deep);
   }
 
   .pbar {
-    height: 8px;
-    border-radius: 4px;
+    height: 6px;
+    border-radius: 3px;
     background: var(--we-line);
     overflow: hidden;
   }
@@ -125,8 +157,8 @@
   }
 
   .cap {
-    margin: 6px 0 0;
-    font-size: 14px;
+    margin: 0;
+    font-size: 13.5px;
     color: var(--wash);
   }
 
@@ -137,10 +169,15 @@
     color: var(--seal-deep);
   }
 
+  /* 목록 도구: 탭 → 보조 탭 → 찾기 → 거르기 · 정렬 */
   .tools {
+    display: grid;
+    gap: 10px;
     padding: 0 22px 14px;
     border-bottom: 1px solid var(--hair);
   }
+
+  .tools > * { margin: 0; }
 
   .tabs {
     display: flex;
@@ -169,61 +206,62 @@
     font-weight: 700;
   }
 
-  .aux-tabs {
-    margin-top: 4px;
-    padding-top: 6px;
-    border-top: 1px dashed var(--wash-2);
+  .tabrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 4px 14px;
+    border-bottom: 1px solid var(--we-line-soft);
   }
 
+  /* 보조 탭도 통합 목록 탭과 같은 밑줄 탭(폭이 좁으면 자연스럽게 다음 줄로) */
+  .aux-tabs { display: flex; }
+
   .aux-btn {
-    padding: 4px 10px;
-    border: 1px solid var(--wash-2);
-    border-radius: 4px;
-    background: var(--paper);
-    font-size: 14px;
+    padding: 6px 0;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    font-size: 16px;
     color: var(--ink-2);
     cursor: pointer;
   }
 
   .aux-btn span {
-    margin-left: 4px;
     color: var(--wash);
     font-variant-numeric: tabular-nums;
   }
 
   .aux-btn.on {
     border-color: var(--ink);
-    background: var(--ink);
-    color: var(--paper);
+    color: var(--ink);
     font-weight: 700;
-  }
-
-  .aux-btn.on span {
-    color: var(--paper-deep);
   }
 
   .opts {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px 18px;
-    margin-top: 12px;
-    font-size: 15px;
+    align-items: center;
+    gap: 8px 16px;
+    font-size: 14px;
     color: var(--ink-2);
   }
 
+  .opts label { display: inline-flex; align-items: center; gap: 6px; }
+
   .opts select {
-    margin-left: 4px;
-    padding: 2px 4px;
-    border: 1px solid var(--wash-2);
-    border-radius: 3px;
-    background: var(--paper);
+    height: 32px;
+    padding: 0 8px;
+    border: 1px solid var(--we-line);
+    border-radius: 6px;
+    background: var(--we-inset);
+    color: var(--ink);
     font: inherit;
   }
 
   .chk {
-    display: flex;
-    align-items: center;
-    gap: 4px;
+    gap: 6px;
+    cursor: pointer;
   }
 
   .rows {
@@ -635,6 +673,8 @@
   .case-more summary:hover { color: var(--we-ink); }
   .case-more summary:focus-visible { outline: 2px solid var(--we-accent); outline-offset: 2px; }
 
+  .case-more p b { font-weight: 600; color: var(--we-ink); }
+  .case-more p span { margin-left: 6px; color: var(--we-sub); }
   .case-more p {
     margin: 4px 0 0;
     color: var(--ink-2);
@@ -648,65 +688,45 @@
     font-size: 16px;
   }
 
-  /* 검토 기준 ①~⑤ — 다섯 칸 띠. 해당은 호박 칸으로 먼저 보이고, 아님은 가라앉고, 판단 불가는 점선.
-     칸에 마우스를 올리면(키보드는 Tab) 판정 조건 풍선이 뜬다 */
   .crit {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 6px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 10px;
     margin: 12px 0 0;
     padding: 0;
     list-style: none;
     font-size: 15px;
   }
 
-  .crit li { display: flex; min-width: 0; }
-
-  .crit .crit-cell {
-    flex: 1;
-    display: grid;
-    align-content: start;
-    gap: 5px;
-    min-width: 0;
-    padding: 8px 10px 9px;
-    border: 1px solid var(--we-line-soft);
-    border-radius: 6px;
-    background: var(--we-inset);
-    color: var(--wash);
-    text-decoration: none;
-    transition: border-color .15s, background-color .15s;
-  }
-
-  .crit .crit-cell:hover { border-color: var(--we-line-strong); }
-
   .crit .mark {
-    justify-self: start;
-    padding: 1px 7px;
-    border-radius: 4px;
+    margin-right: 6px;
+    font-size: 14px;
+    padding: 2px 5px;
+    border-radius: 5px;
     background: var(--we-glass-hi);
-    font-size: 13px;
-    font-weight: 650;
-    line-height: 1.5;
   }
 
-  .crit .crit-name { font-weight: 550; line-height: 1.35; }
+  .crit .hit {
+    font-weight: 700;
+  }
 
-  .crit .hit .crit-cell { color: var(--we-ink); font-weight: 700; }
+  .crit .hit .mark {
+    color: var(--seal-deep);
+  }
 
-  .crit .hit .crit-name { font-weight: 750; }
+  .crit .miss {
+    color: var(--wash);
+  }
 
-  .crit li[data-unknown] .crit-cell { border-style: dashed; border-color: var(--we-line-strong); }
-
-  .crit li[data-unknown] .mark { background: none; box-shadow: inset 0 0 0 1px var(--we-line-strong); }
+  .crit li[data-unknown] .mark {
+    border: 1px dashed var(--we-line-strong);
+    background: none;
+  }
 
   .crit small {
+    margin-left: 6px;
     font-size: 13px;
-    line-height: 1.4;
     color: var(--wash);
-  }
-
-  @media (max-width: 1100px) {
-    .crit { grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); }
   }
 
   .evidence {
@@ -1101,21 +1121,27 @@
 }
 
 .desk .feed {
-  margin: -4px 0 10px;
-  padding: 6px 10px;
-  border-left: 2px solid var(--we-line);
+  margin: 0;
+  padding: 7px 10px;
+  border-radius: 6px;
+  background: var(--we-inset);
   font-size: 13px;
+  line-height: 1.5;
   color: var(--ink-2);
 }
 
-/* 예시 목록을 실제 거래로 알지 않게 호박색으로 */
+/* 예시 목록을 실제 거래로 알지 않게 호박색으로(옆 굵은 선 대신 옅은 칸) */
+.desk .feed .feed-line { display: block; }
+
+.desk .feed strong { font-weight: 750; }
+
 .desk .feed[data-source='sample'] {
-  border-left-color: var(--we-warn);
+  background: var(--we-warn-soft);
   color: var(--we-warn-ink);
 }
 
 .desk .feed[data-source='api'] {
-  border-left-color: var(--we-accent);
+  background: var(--we-accent-soft);
   color: var(--ink);
 }
 
@@ -1131,7 +1157,7 @@
   .hist h2, .log h2, .tl caption { color: var(--we-accent-ink); }
   .pline b:not(.red), .tabs button span, .aux-btn span, .cap b, .why b { color: var(--we-accent-hi); }
   .row .tag, .seal .v { color: var(--we-accent-hi); }
-  .tabs button.on { border-color: var(--we-accent); }
+  .tabs button.on, .aux-btn.on { border-color: var(--we-accent); }
 }
 
 /* 낮은 화면(노트북 768px 등)에서 위 요약이 길어 목록이 한두 줄만 보이지 않게, 목록 칸이 최소 높이를 갖고 왼쪽 칸 전체가 스크롤된다 */
@@ -1151,9 +1177,8 @@
   .rule-hit-box .rh-label { color: var(--we-warn-ink); }
   .cap b { color: var(--we-warn-ink); }
   .cap b:last-of-type { color: var(--we-ok-ink); }
-  .crit .hit .crit-cell { border-color: var(--we-warn-ring); background: var(--we-warn-soft); }
-  .crit .hit .crit-cell:hover { border-color: var(--we-warn); }
   .crit .hit .mark { color: var(--we-warn-ink); background: var(--we-warn-soft); box-shadow: inset 0 0 0 1px var(--we-warn-ring); }
+  .crit .hit { color: var(--we-ink); }
 
   /* 관계망 — 보라 */
   .cluster { color: var(--we-graph-ink); }

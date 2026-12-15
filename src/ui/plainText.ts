@@ -9,15 +9,15 @@ export const criterionMark = (id: Criterion) => MARKS[id - 1]
 const num = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 2 })
 
 const VALUE_TEXT: Record<string, (n: number) => string> = {
-  n_receivers: (n) => `받는 계좌 ${num(n)}곳`,
+  n_receivers: (n) => `24시간 동안 돈을 보낸 곳 ${num(n)}곳`,
   recv_usd_24h: (n) => `직전 24시간 받은 돈 ${num(n)}달러`,
   amount_usd: (n) => `이번 송금 ${num(n)}달러`,
   recv_ratio: (n) => `받은 돈이 이번 송금의 ${num(Math.round(n * 100))}%`,
-  chain_depth: (n) => `이어진 이동 ${num(n)}단계`,
+  chain_depth: (n) => `거쳐 온 계좌 ${num(n)}단계`,
   n_prior_sends: (n) => `이전 송금 ${num(n)}건`,
   prior_median_usd: (n) => `평소 송금(중앙값) ${num(n)}달러`,
   usd_to_median_ratio: (n) => `평소의 ${num(Math.round(n * 10) / 10)}배`,
-  n_senders_to_receiver: (n) => `보낸 계좌 ${num(n)}곳`,
+  n_senders_to_receiver: (n) => `24시간 동안 받는 계좌로 돈을 보낸 곳 ${num(n)}곳`,
 }
 
 export function criterionValues(values: Record<string, number | null>): string {

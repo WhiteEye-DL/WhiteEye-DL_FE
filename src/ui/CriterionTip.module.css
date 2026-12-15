@@ -32,6 +32,7 @@
   animation: tip-in .14s ease-out both;
 }
 .bubble strong { color: var(--we-accent-ink); font-size: 14px; font-weight: 750; }
+.bubble em { margin-top: 2px; padding-top: 6px; border-top: 1px solid var(--we-line-soft); color: var(--we-ink); font-style: normal; font-weight: 650; }
 @keyframes tip-in { from { opacity: 0; transform: translateY(3px); } }
 .bubble[data-below] { animation-name: tip-in-below; }
 @keyframes tip-in-below { from { opacity: 0; transform: translateY(-3px); } }

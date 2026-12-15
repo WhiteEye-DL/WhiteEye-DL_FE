@@ -58,7 +58,7 @@ export function Radar({ cases, alerts, reviewed, alertIds, minute, playing, onPi
       <div className={styles.container}>
         <div className={styles.body}>
           <div className={styles.plot}>
-            <div className={styles.radar} aria-label="처리한 거래와 검토 목록의 흐름">
+            <div className={styles.radar} data-radar aria-label="처리한 거래와 검토 목록의 흐름">
               <svg className={styles.dial} viewBox="-200 -200 400 400" aria-hidden="true">
                 <defs>
                   <linearGradient id={beamId} x1="0" y1="0" x2="1" y2="0">

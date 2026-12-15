@@ -55,7 +55,7 @@ describe('기본 화면에는 내부 식별자 대신 날짜 · 계좌를 먼저
     const facts = EXAMPLE_CASE_FACTS_TX100
     const { container } = render(<CaseFactsPanel facts={facts} />)
     const details = screen.getByText('상세 정보').closest('details')
-    expect(details?.textContent).toContain(`케이스 ID ${facts.case_id}`)
+    expect(details?.textContent).toContain(`기록 번호 ${facts.case_id}`)
     expect(details?.textContent).toContain(`검토 기준 버전 ${facts.criteria_version}`)
     expect(container.querySelector(`[title*="${facts.case_id}"]`)).toBeNull()
   })
@@ -81,8 +81,8 @@ describe('기본 화면에는 내부 식별자 대신 날짜 · 계좌를 먼저
     expect(why.querySelector('[title]')).toBeNull()
     expect(visibleText(why)).not.toContain(caseId)
     const details = [...container.querySelectorAll('details')].find((d) => d.querySelector('summary')?.textContent === '상세 정보')
-    expect(details?.textContent).toContain(`케이스 ID ${caseId}`)
-    expect(details?.textContent).toContain('모델 ID lgbm-test-s42')
+    expect(details?.textContent).toContain(`기록 번호 ${caseId}`)
+    expect(details?.textContent).toContain('점수를 낸 모델 lgbm-test-s42')
   })
 
   it('모델 카드가 없어도 모델 ID는 「상세 정보」를 펼쳐야 보인다', async () => {

@@ -7,6 +7,9 @@ export interface ReasonOption {
   key: string
   order: number
   label: string
+  /** 고르는 칸에서 굵게 보일 이름과 그 아래 값 */
+  title: string
+  detail: string
   phrase: string
 }
 
@@ -35,6 +38,7 @@ export function reasonOptions(facts: CaseFacts | null | undefined): ReasonOption
     out.push({
       key: `crit-${c.id}`, order: c.id,
       label: `검토 기준 ${mark} ${name}${values ? ` (${values})` : ''}`,
+      title: `검토 기준 ${mark} ${name}`, detail: values ?? '',
       phrase: `검토 기준 ${mark}(${name})에 해당함${values ? `(${values})` : ''}`,
     })
   }
@@ -42,6 +46,7 @@ export function reasonOptions(facts: CaseFacts | null | undefined): ReasonOption
   out.push({
     key: 'amount', order: 10,
     label: `대상 거래 금액 ${num(t.amount_paid)} ${t.payment_currency}`,
+    title: '대상 거래 금액', detail: `${num(t.amount_paid)} ${t.payment_currency}`,
     phrase: `대상 거래 금액은 ${num(t.amount_paid)} ${t.payment_currency}임`,
   })
   const flows: [side: 'sender' | 'receiver', dir: 'in' | 'out'][] = [['sender', 'in'], ['sender', 'out'], ['receiver', 'in'], ['receiver', 'out']]
@@ -53,6 +58,7 @@ export function reasonOptions(facts: CaseFacts | null | undefined): ReasonOption
     out.push({
       key: `${side}-${dir}`, order: 20 + i,
       label: `${who} 24시간 ${io} ${f.amount}`,
+      title: `${who} 24시간 ${io}`, detail: f.amount,
       phrase: `${who}${dir === 'in' ? '로' : '에서'} 직전 24시간 동안 ${f.amount}${f.amount.endsWith('건') ? '이' : '가'} ${io}됨`,
     })
   })

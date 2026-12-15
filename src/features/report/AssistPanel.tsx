@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { LAW_KB_META, type FilteredAssistView } from '../../data/reviewReports'
 import { splitCitations } from '../live/liveReport'
 import { lawLabel, plainAccounts, refEvidence } from '../../ui/plainText'
-import type { CaseFacts, ReviewAssistResponse } from '../../types'
+import type { CaseFacts, Criterion, ReviewAssistResponse } from '../../types'
+import { CriterionTip } from '../../ui/CriterionTip'
 import { Glass } from '../../ui/Glass'
 import styles from './ReportPage.module.css'
 
@@ -20,15 +21,48 @@ function useLawTexts(open: boolean): Record<string, LawText> | null {
   return items
 }
 
-/** 문장 아래 근거: 「근거」 뒤에 값이 붙은 짧은 말을 이어 쓴다(입력 칸처럼 보이지 않게) */
+const MARK_CHARS = '①②③④⑤'
+function criterionOf(evidence: string): Criterion | null {
+  const m = /^검토 기준 ([①②③④⑤])/.exec(evidence)
+  return m ? (MARK_CHARS.indexOf(m[1]) + 1) as Criterion : null
+}
+
+/** 「보낸 계좌 8000A1(11번 은행)」 → 이름 「보낸 계좌」 + 값 「8000A1(11번 은행)」. 숫자로 시작하는 마지막 말부터 값 */
+function splitEvidence(item: string): [string, string] {
+  const at = item.search(/\s(?=\d)(?!.*\s\d)/)
+  return at < 0 ? [item, ''] : [item.slice(0, at), item.slice(at + 1)]
+}
+
+/** 문장 아래 근거: 사실은 한 줄에 하나씩(이름 · 값), 검토 기준은 「검토 기준 ①」 칩만 — 값과 판정 조건은 마우스를 올리면 */
 function Evidence({ refs, facts }: { refs: readonly string[]; facts: CaseFacts | null }) {
   const items = refEvidence(refs, facts)
   if (items.length === 0) return null
+  const crits = items.flatMap((r) => {
+    const id = criterionOf(r)
+    return id ? [{ r, id }] : []
+  })
+  const plain = items.filter((r) => !criterionOf(r))
   return (
-    <p className={styles.evidence} data-evidence>
+    <div className={styles.evidence} data-evidence>
       <span className={styles.evidenceLead}>근거</span>
-      {items.map((r) => <span key={r} className={styles.evidenceItem}>{r}</span>)}
-    </p>
+      {plain.length > 0 && (
+        <ul className={styles.evidenceList}>
+          {plain.map((r) => {
+            const [label, value] = splitEvidence(r)
+            return <li key={r}><span>{label}</span>{value && <> <b>{value}</b></>}</li>
+          })}
+        </ul>
+      )}
+      {crits.length > 0 && (
+        <span className={styles.evidenceCrits}>
+          {crits.map(({ r, id }) => (
+            <CriterionTip key={r} id={id} note={r.replace(/^검토 기준 [①②③④⑤]\s*/, '') || undefined} className={styles.critChip}>
+              검토 기준 {MARK_CHARS[id - 1]}
+            </CriterionTip>
+          ))}
+        </span>
+      )}
+    </div>
   )
 }
 
@@ -98,7 +132,7 @@ export function AssistPanel({ response, filtered, facts = null, showErrorDetails
             </p>
           )}
 
-          <div className={styles.split}>
+          <div className={styles.stack}>
             <section className={styles.block} aria-label="사실 문장">
               <h3 className={styles.subhead}>
                 사실
@@ -132,7 +166,7 @@ export function AssistPanel({ response, filtered, facts = null, showErrorDetails
           </div>
 
           <h3 className={styles.subhead}>관련 근거와 참고 출처</h3>
-          <div className={styles.split}>
+          <div className={styles.stack}>
             <section className={styles.block}>
               <h4>국내 법령</h4>
               {domestic.length > 0 ? (
@@ -201,7 +235,7 @@ export function AssistPanel({ response, filtered, facts = null, showErrorDetails
             </section>
           </div>
 
-          <div className={styles.split}>
+          <div className={styles.stack}>
             <section className={styles.block}>
               <h4>확인하지 못한 정보</h4>
               <ul className={styles.plain}>{filtered.visibleMissingInfo.map((m, i) => <li key={i}>{m}</li>)}</ul>
