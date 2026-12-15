@@ -131,4 +131,55 @@ describe('replay store', () => {
     expect(store.getSnapshot()).toEqual({ state: null, connected: false })
   })
 
+
+  describe('실시간 연결이 끊긴 동안 REST로 재생 상태를 채운다', () => {
+    const later = { ...snapshot, t: '2022-09-09T13:00:00', processed_until: '2022-09-09T13:00:00' }
+
+    it('연결 전 · 끊긴 동안에는 몇 초마다 읽어 넣고, 연결되면 멈춘다', async () => {
+      stop()
+      const poll = vi.fn(async () => later)
+      stop = store.connect(factory, { poll, everyMs: 3000 })
+      await vi.advanceTimersByTimeAsync(0)
+      expect(poll).toHaveBeenCalledTimes(1)                       // 바로 한 번
+      expect(store.getSnapshot()).toEqual({ state: later, connected: false })
+      await vi.advanceTimersByTimeAsync(3000)
+      expect(poll).toHaveBeenCalledTimes(2)
+      sockets.at(-1)!.open()
+      sockets.at(-1)!.message(snapshot)
+      await vi.advanceTimersByTimeAsync(9000)
+      expect(poll).toHaveBeenCalledTimes(2)                       // 연결된 동안은 안 읽음
+      expect(store.getSnapshot().state).toEqual(snapshot)
+      sockets.at(-1)!.disconnect()
+      await vi.advanceTimersByTimeAsync(3000)
+      expect(poll).toHaveBeenCalledTimes(3)                       // 다시 끊기면 이어서 읽음
+      expect(store.getSnapshot()).toEqual({ state: later, connected: false })
+    })
+
+    it('읽는 사이 연결되면 늦게 온 REST 응답으로 덮지 않고, 실패는 무시한다', async () => {
+      stop()
+      let resolve!: (s: Snapshot) => void
+      const poll = vi.fn()
+        .mockImplementationOnce(() => new Promise<Snapshot>((r) => { resolve = r }))
+        .mockImplementation(async () => { throw new Error('502') })
+      stop = store.connect(factory, { poll, everyMs: 3000 })
+      sockets.at(-1)!.open()
+      sockets.at(-1)!.message(snapshot)
+      resolve(later)
+      await vi.advanceTimersByTimeAsync(0)
+      expect(store.getSnapshot().state).toEqual(snapshot)
+      sockets.at(-1)!.disconnect()
+      await vi.advanceTimersByTimeAsync(3000)
+      expect(store.getSnapshot()).toEqual({ state: snapshot, connected: false })   // 실패하면 이전 그대로
+    })
+
+    it('멈추면 더 읽지 않는다', async () => {
+      stop()
+      const poll = vi.fn(async () => later)
+      stop = store.connect(factory, { poll, everyMs: 3000 })
+      await vi.advanceTimersByTimeAsync(0)
+      stop()
+      await vi.advanceTimersByTimeAsync(10000)
+      expect(poll).toHaveBeenCalledTimes(1)
+    })
+  })
 })
