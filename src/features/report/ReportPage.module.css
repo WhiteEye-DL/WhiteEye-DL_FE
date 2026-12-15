@@ -158,6 +158,12 @@
 .split + .subhead, .split + .split { margin-top: 12px; }
 
 /* 담당자 결정 */
+.reasonHelp { margin: 4px 0 2px; font-size: 13px; color: var(--we-sub); }
+.reasonHelp summary { cursor: pointer; color: var(--we-accent-label); font-weight: 650; }
+.reasonHelp[open] summary { margin-bottom: 4px; }
+.reasonOptions { display: grid; gap: 4px; margin: 6px 0 8px; padding: 0; list-style: none; }
+.reasonOptions label { display: flex; gap: 6px; align-items: flex-start; color: var(--we-ink-soft); line-height: 1.45; cursor: pointer; }
+.reasonOptions input { margin-top: 3px; accent-color: var(--we-accent); }
 .recValue { margin: 2px 0 6px; font-size: 18px; font-weight: 750; color: var(--we-accent-hi); }
 .field { display: grid; gap: 4px; margin: 6px 0; font-size: 13px; color: var(--we-sub); }
 .choices { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
