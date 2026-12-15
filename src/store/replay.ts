@@ -1,10 +1,16 @@
 import { useSyncExternalStore } from 'react'
-import { replaySocketUrl } from '../api'
+import { getReplayState, replaySocketUrl } from '../api'
 import type { Snapshot } from '../api'
 
 type Socket = Pick<WebSocket, 'onopen' | 'onmessage' | 'onclose' | 'close'>
 type SocketFactory = (url: string) => Socket
 type Listener = () => void
+
+/** 실시간 연결이 없는 동안 REST로 재생 상태를 읽는 방법(BE가 다시 뜨는 동안 화면 시각이 멈춰 보이지 않게) */
+interface Fallback {
+  poll: () => Promise<Snapshot>
+  everyMs: number
+}
 
 interface ReplayState {
   state: Snapshot | null
@@ -40,13 +46,25 @@ export function createReplayStore() {
     update({ ...current, state })
   }
 
-  function connect(factory: SocketFactory = (url) => new WebSocket(url)) {
+  function connect(factory: SocketFactory = (url) => new WebSocket(url), fallback?: Fallback) {
     stopConnection?.()
     const url = replaySocketUrl()
     let socket: Socket | undefined
     let retry: ReturnType<typeof setTimeout> | undefined
+    let pollTimer: ReturnType<typeof setTimeout> | undefined
     let delay = 1000
     let stopped = false
+
+    // 연결 전 · 끊긴 동안에만 읽는다. 읽는 사이 연결되면 늦게 온 응답은 버린다(실시간 방송이 더 새것)
+    function pollWhileDown() {
+      if (!fallback || stopped || current.connected) return
+      clearTimeout(pollTimer)
+      fallback.poll().then((state) => {
+        if (!stopped && !current.connected) applySnapshot(state)
+      }, () => undefined).finally(() => {
+        if (!stopped && !current.connected) pollTimer = setTimeout(pollWhileDown, fallback.everyMs)
+      })
+    }
 
     function scheduleRetry() {
       if (stopped) return
@@ -65,7 +83,9 @@ export function createReplayStore() {
       }
       socket = next
       next.onopen = () => {
-        if (socket === next) update({ ...current, connected: true })
+        if (socket !== next) return
+        clearTimeout(pollTimer)
+        update({ ...current, connected: true })
       }
       next.onmessage = (event) => {
         if (socket !== next || typeof event.data !== 'string') return
@@ -84,6 +104,7 @@ export function createReplayStore() {
         socket = undefined
         update({ ...current, connected: false })
         scheduleRetry()
+        if (fallback) pollTimer = setTimeout(pollWhileDown, fallback.everyMs)
       }
     }
 
@@ -91,6 +112,7 @@ export function createReplayStore() {
       if (stopped) return
       stopped = true
       clearTimeout(retry)
+      clearTimeout(pollTimer)
       const previous = socket
       socket = undefined
       previous?.close()
@@ -100,6 +122,7 @@ export function createReplayStore() {
 
     stopConnection = stop
     open()
+    pollWhileDown()
     return stop
   }
 
@@ -108,7 +131,10 @@ export function createReplayStore() {
 
 const replay = createReplayStore()
 
-export const { connect, applySnapshot } = replay
+export const { applySnapshot } = replay
+
+/** 화면용 연결: 실시간 방송이 끊긴 동안에는 3초마다 REST(`/replay/state`)로 재생 상태를 채운다 */
+export const connect = () => replay.connect(undefined, { poll: () => getReplayState(), everyMs: 3000 })
 
 export function useReplay() {
   return useSyncExternalStore(replay.subscribe, replay.getSnapshot, replay.getSnapshot)
