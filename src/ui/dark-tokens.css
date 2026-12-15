@@ -9,7 +9,7 @@
   --we-ink: #f4f4f5;
   --we-ink-soft: #dcdcdf;
   --we-label: #b9c4cc;
-  --we-sub: #93a0aa;
+  --we-sub: #b0bcc5;          /* 보조 글자 — 차콜 위 9.1:1 (예전 #93a0aa 6.6:1은 작은 글씨가 흐려 보였음) */
   --we-line: #3fb8dc2e;
   --we-line-soft: #ffffff0d;
   --we-line-strong: #3fb8dc5c;
@@ -27,7 +27,7 @@
   /* 글자 강조색 — 흰 글씨만으로 위계를 만들지 않는다.
      accent-ink: 패널 제목 · 핵심 수치, accent-label: 항목 이름 · 표 머리 (차콜 위 대비 7:1 이상) */
   --we-accent-ink: #6fd3f0;
-  --we-accent-label: #8fbccb;
+  --we-accent-label: #a6d2e0;
   --we-risk: #ff5a4e;
   --we-risk-ink: #ff9e95;
   --we-risk-soft: #ff5a4e24;
@@ -99,7 +99,7 @@
   --we-faded: .6;              /* 참고로만 보는 줄 · 확인한 경보의 흐리기 */
   --we-seen: .5;
   --we-seen-hover: .8;
-  --we-sub-soft: #93a0aa22;
+  --we-sub-soft: #b0bcc522;
   --we-inset: #ffffff05;
   --we-well: #0b1014;          /* 파인 칸 — 3D 아래 거래 순서 */
   --we-code-bg: #0b1216;
@@ -252,7 +252,7 @@
 }
 
 /* 한국어는 단어(어절) 단위로 줄을 바꾸고, 마지막 줄에 한 단어만 남지 않게 고르게 나눈다 */
-.whiteeye-dark { word-break: keep-all; overflow-wrap: break-word; }
+.whiteeye-dark { word-break: keep-all; overflow-wrap: break-word; font-variant-numeric: tabular-nums; }
 .whiteeye-dark :where(h1, h2, h3, h4) { text-wrap: balance; }
 .whiteeye-dark :where(p, small, li, dd, dt, td, th, figcaption) { text-wrap: pretty; }
 
