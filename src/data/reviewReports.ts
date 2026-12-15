@@ -154,7 +154,7 @@ export const EXAMPLE_REVIEW_OPINION_TX100: ReviewOpinion = {
   case_id: 'C-20220907-000100',
   facts: [
     {
-      text: 'TX100은 2022-09-07 13:05에 11:8000A1 계좌에서 22:8000B2 계좌로 12,500달러를 보낸 거래입니다.',
+      text: '거래 100은 2022-09-07 13:05에 11:8000A1 계좌에서 22:8000B2 계좌로 12,500달러를 보낸 거래입니다.',
       refs: ['tx:100.timestamp', 'tx:100.sender', 'tx:100.receiver', 'tx:100.amount_paid'],
     },
     {
@@ -305,7 +305,7 @@ export function reviewOpinionFor(facts: CaseFacts, c?: UnifiedCase): ReviewOpini
     case_id: facts.case_id,
     facts: [
       {
-        text: `TX${facts.target.tx_id}은 ${facts.target.timestamp.replace('T', ' ').slice(0, 16)}에 ${facts.target.sender} 계좌에서 ${facts.target.receiver} 계좌로 ${facts.target.amount_usd.toLocaleString('en-US')}달러를 보낸 거래입니다.`,
+        text: `거래 ${facts.target.tx_id}은 ${facts.target.timestamp.replace('T', ' ').slice(0, 16)}에 ${facts.target.sender} 계좌에서 ${facts.target.receiver} 계좌로 ${facts.target.amount_usd.toLocaleString('en-US')}달러를 보낸 거래입니다.`,
         refs: [
           `tx:${facts.target.tx_id}.timestamp`,
           `tx:${facts.target.tx_id}.sender`,

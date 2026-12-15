@@ -1,3 +1,4 @@
+import lawLabels from '../data/lawLabels.json'
 import type { CaseCriterionFact, Criterion } from '../types'
 
 /** 데이터에 있는 개발용 이름을 화면에 쓰는 쉬운 말로 바꾼다. 모르는 이름은 감추지 않고 그대로 보여 준다. */
@@ -87,3 +88,16 @@ export function caseDayLabel(caseId: string): string {
 export const dayTime = (caseId: string, time: string) => [caseDayLabel(caseId), time].filter(Boolean).join(' ')
 
 export const SCORE_HELP = '위험 점수는 모델이 매긴 상대 값이에요. 높을수록 먼저 보고, 0보다 작을 수도 있어요. 확률이나 확정 판정이 아니에요.'
+
+/** 「은행:계좌」(예 11:8000A1)를 「계좌(은행)」로 풀어 쓴다. 시각(13:05)처럼 뒤가 짧은 것은 건드리지 않는다. 생성 문장에만 쓰고 담당자 글에는 쓰지 않는다. */
+export const plainAccounts = (text: string) =>
+  text.replace(/\b(\d{1,4}):([0-9A-Za-z]{5,})\b/g, (_, bank: string, account: string) => `${account}(${bank}번 은행)`)
+
+/** 법령 조각 ID(예 FTRA_Act-제4조-1)를 법 이름 · 조 · 제목으로. 대응표에 없으면 ID 그대로. */
+export const lawLabel = (docId: string) => (lawLabels.labels as Record<string, string>)[docId] ?? docId
+
+/** 생성 문장 끝에 붙은 「담당자 의견: … — 사유」는 담당자 글이라, 그 앞까지만 계좌 표기를 푼다. */
+export function plainGenerated(text: string): string {
+  const at = text.lastIndexOf('담당자 의견: ')
+  return at < 0 ? plainAccounts(text) : plainAccounts(text.slice(0, at)) + text.slice(at)
+}

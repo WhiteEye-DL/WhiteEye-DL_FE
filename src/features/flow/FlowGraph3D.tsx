@@ -12,6 +12,12 @@ type Pick = { kind: 'move'; index: number } | { kind: 'node'; index: number } | 
 type Point = { x: number; y: number; f: number; z: number }
 
 /**
+ * 저절로 돌 때의 각도. 한 바퀴 돌리면 보낸 · 받은 계좌가 앞뒤로 겹쳐 하나로 보이므로(12/15 검수),
+ * 기준 각도 양옆으로 천천히 흔들기만 한다. 끌어서 돌리는 것은 막지 않는다.
+ */
+export const autoTurn = (base: number, time: number) => base + Math.sin(time / 5200) * .42
+
+/**
  * 기준 거래까지의 돈 흐름을 3D 관계망으로 그린다.
  * 계좌 = 원, 이동 = 선, 선 위 번호 = 시간 순서, 빨간 선 = 지금 보는 거래.
  * 끌면 돌아가고, 선 · 계좌 · 아래 순서 표를 누르면 작은 상자로 상세를 보여 준다.
@@ -27,7 +33,7 @@ export function FlowGraph3D({ candidate, transactions, hidden, hiddenNote = '이
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [pick, setPick] = useState<Pick>(null)
   const pickRef = useRef<Pick>(null)
-  const view = useRef({ rotY: -.6, rotX: -.35, drag: null as null | { x: number; y: number; sx: number; sy: number }, last: [] as Point[], curves: [] as Point[][] })
+  const view = useRef({ rotY: -.3, baseY: -.3, rotX: -.35, drag: null as null | { x: number; y: number; sx: number; sy: number }, last: [] as Point[], curves: [] as Point[][] })
 
   const { nodes, moves } = useMemo(() => {
     const ids: string[] = [candidate.from, candidate.to]
@@ -104,7 +110,7 @@ export function FlowGraph3D({ candidate, transactions, hidden, hiddenNote = '이
       if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr) }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx.clearRect(0, 0, w, h)
-      if (!v.drag && !reduced) v.rotY += .0035
+      if (!v.drag && !reduced) v.rotY = autoTurn(v.baseY, time)
       const current = pickRef.current
 
       if (palette.star) for (const star of stars) {
@@ -303,6 +309,8 @@ export function FlowGraph3D({ candidate, transactions, hidden, hiddenNote = '이
     const v = view.current
     if (!v.drag) return
     v.rotY += (event.clientX - v.drag.x) * .008
+    // 손을 뗀 자리에서 흔들기를 이어 간다
+    v.baseY = v.rotY - autoTurn(0, performance.now())
     v.rotX = Math.max(-1.2, Math.min(1.2, v.rotX + (event.clientY - v.drag.y) * .006))
     v.drag.x = event.clientX
     v.drag.y = event.clientY
@@ -386,7 +394,7 @@ export function FlowGraph3D({ candidate, transactions, hidden, hiddenNote = '이
                 <span className={styles.n}>{m.n}</span><time>{m.hidden ? '?' : hhmm(m.t.minute)}</time>
                 {m.hidden
                   ? <><span>보이지 않는 거래</span><strong>?</strong></>
-                  : <><span>{m.t.from} → {m.t.to}</span><strong>{usd(m.t.usd)}</strong></>}
+                  : <><span title={`${m.t.from} → ${m.t.to}`}>{labels.get(m.t.from) ?? m.t.from} → {labels.get(m.t.to) ?? m.t.to}</span><strong>{usd(m.t.usd)}</strong></>}
               </button>
             </li>
           ))}
