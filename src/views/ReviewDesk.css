@@ -1117,6 +1117,8 @@
 /* 낮은 화면(노트북 768px 등)에서 위 요약이 길어 목록이 한두 줄만 보이지 않게, 목록 칸이 최소 높이를 갖고 왼쪽 칸 전체가 스크롤된다 */
 @media (max-height: 860px) {
   .desk .side { grid-template-rows: auto auto minmax(240px, 1fr) auto; overflow-y: auto; }
+  /* 칸 전체가 스크롤되면 아래 오른쪽 꺾쇠가 내용과 같이 밀려 목록 중간 행 옆에 걸린다(12/15 검수) — 이때만 숨긴다 */
+  .desk .side::after { display: none; }
 }
 
 /* 뜻별 색 — 청록은 점수 · 데이터, 빨강은 위험, 호박은 규칙 · 주의, 초록은 검토 끝, 보라는 관계망.

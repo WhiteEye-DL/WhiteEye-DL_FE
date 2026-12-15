@@ -1,6 +1,6 @@
 import { LAW_KB_META, type FilteredAssistView } from '../../data/reviewReports'
 import { splitCitations } from '../live/liveReport'
-import { refLabels } from '../../ui/plainText'
+import { lawLabel, plainAccounts, refLabels } from '../../ui/plainText'
 import type { ReviewAssistResponse } from '../../types'
 import { Glass } from '../../ui/Glass'
 import styles from './ReportPage.module.css'
@@ -17,6 +17,7 @@ export function AssistPanel({ response, filtered, showErrorDetails, onToggleErro
 }) {
   const assist = response.ai_assist
   const { domestic, foreign } = splitCitations(filtered?.visibleCitations ?? [], (id) => LAW_KB_META[id]?.kind)
+  const citationIds = [...domestic, ...foreign].map((c) => c.doc_id)
   const generator = assist ? `만든 방식 ${assist.generator.mode} · 프롬프트 ${assist.generator.prompt_version}` : undefined
 
   return (
@@ -76,7 +77,7 @@ export function AssistPanel({ response, filtered, showErrorDetails, onToggleErro
               <ul className={styles.sentences}>
                 {filtered.visibleFacts.map((f, i) => (
                   <li key={i}>
-                    <p>{f.text}</p>
+                    <p>{plainAccounts(f.text)}</p>
                     <div className={styles.refs}>{refLabels(f.refs).map((r) => <code key={r}>{r}</code>)}</div>
                   </li>
                 ))}
@@ -89,7 +90,7 @@ export function AssistPanel({ response, filtered, showErrorDetails, onToggleErro
                 <ul className={styles.sentences}>
                   {filtered.visibleInferences.map((inf, i) => (
                     <li key={i}>
-                      <p>{inf.text}</p>
+                      <p>{plainAccounts(inf.text)}</p>
                       <div className={styles.refs}>{refLabels(inf.basis_refs).map((r) => <code key={r}>{r}</code>)}</div>
                     </li>
                   ))}
@@ -111,21 +112,23 @@ export function AssistPanel({ response, filtered, showErrorDetails, onToggleErro
                     return (
                       <li key={c.doc_id}>
                         <div className={styles.citTop}>
-                          <code>{c.doc_id}</code>
+                          <strong className={styles.lawName}>{kb ? `${kb.law_name} ${kb.title}` : lawLabel(c.doc_id)}</strong>
                           {c.article && <span className={styles.article}>{c.article}</span>}
                           <span className={styles.note}>{c.purpose}</span>
                         </div>
-                        {kb && (
-                          <p className={styles.kbMeta}>
-                            {kb.law_name} · {kb.title}{kb.effective_date && ` (시행 ${kb.effective_date})`}
-                          </p>
-                        )}
+                        {kb?.effective_date && <p className={styles.kbMeta}>시행 {kb.effective_date}</p>}
                       </li>
                     )
                   })}
                 </ul>
               ) : (
                 <p className={styles.muted}>표시할 국내 법령 인용이 없습니다.</p>
+              )}
+              {citationIds.length > 0 && (
+                <details className={styles.idDetails}>
+                  <summary>상세 정보</summary>
+                  <p>인용 출처 ID: {citationIds.join(' · ')}</p>
+                </details>
               )}
             </section>
 
@@ -138,10 +141,10 @@ export function AssistPanel({ response, filtered, showErrorDetails, onToggleErro
                     return (
                       <li key={c.doc_id}>
                         <div className={styles.citTop}>
-                          <code>{c.doc_id}</code>
+                          <strong className={styles.lawName}>{kb?.law_name ?? lawLabel(c.doc_id)}</strong>
                           <span className={styles.note}>{c.purpose}</span>
                         </div>
-                        {kb && <p className={styles.kbMeta}>{kb.law_name} (요약 · 참고 링크)</p>}
+                        {kb && <p className={styles.kbMeta}>요약 · 참고 링크</p>}
                       </li>
                     )
                   })}

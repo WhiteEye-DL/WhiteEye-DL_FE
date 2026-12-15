@@ -156,7 +156,7 @@ const CASE_TX100: Omit<UnifiedCase, 'rank_in_day'> = {
   id: 'TX100',
   tx_id: '100',
   case_id: 'C-20220907-000100',
-  name: '거래 TX100',
+  name: '거래 100',
   score: 3.21,
   model_run_id: MODEL_RUN_ID,
   criteria: [1, 2],

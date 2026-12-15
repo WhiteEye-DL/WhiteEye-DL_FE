@@ -1,7 +1,7 @@
 import type { FormEvent } from 'react'
 import { REPORT_DISCLAIMER } from '../../data/reviewReports'
 import { amountIn, money } from '../../data/sample'
-import { authorLabel, criterionMark, formatLabel } from '../../ui/plainText'
+import { authorLabel, criterionMark, formatLabel, plainAccounts, plainGenerated } from '../../ui/plainText'
 import type { ReportDraft, ReportVersionStatus } from '../../types'
 import { Glass } from '../../ui/Glass'
 import styles from './ReportPage.module.css'
@@ -202,10 +202,10 @@ function ReportSections({ draft }: { draft: ReportDraft }) {
       <section>
         <h4>3. 거래 상대방</h4>
         <p>
-          보낸 계좌 <code>{s['3_counterparty'].sender}</code> → 받은 계좌 <code>{s['3_counterparty'].receiver}</code>
+          보낸 계좌 {plainAccounts(s['3_counterparty'].sender)} → 받은 계좌 {plainAccounts(s['3_counterparty'].receiver)}
         </p>
         {s['3_counterparty'].related_accounts.length > 0 && (
-          <small>연관 계좌: {s['3_counterparty'].related_accounts.join(', ')}</small>
+          <small>연관 계좌: {s['3_counterparty'].related_accounts.map(plainAccounts).join(', ')}</small>
         )}
       </section>
       <section>
@@ -228,7 +228,7 @@ function ReportSections({ draft }: { draft: ReportDraft }) {
               : <em>아직 담당자 결정 미저장</em>}
           </span>
         </div>
-        <p className={styles.narrative}>{basis.narrative}</p>
+        <p className={styles.narrative}>{plainGenerated(basis.narrative)}</p>
         <ul className={styles.basisCriteria}>
           {basis.criteria.map((c) => (
             <li key={c.id} data-state={c.met === true ? 'met' : undefined}>{criterionMark(c.id)} {c.name}: {c.summary}</li>
@@ -237,7 +237,7 @@ function ReportSections({ draft }: { draft: ReportDraft }) {
       </section>
       <section>
         <h4>6. 분석 참고</h4>
-        <ul className={styles.plain}>{s['6_analysis_notes'].related_summary.map((line, i) => <li key={i}>{line}</li>)}</ul>
+        <ul className={styles.plain}>{s['6_analysis_notes'].related_summary.map((line, i) => <li key={i}>{plainAccounts(line)}</li>)}</ul>
         {s['6_analysis_notes'].missing_info.length > 0 && (
           <>
             <small>데이터로 알 수 없는 것</small>

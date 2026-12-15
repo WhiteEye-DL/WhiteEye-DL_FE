@@ -1,6 +1,6 @@
 import type { CaseFacts } from '../../types'
 import { CRITERIA, money } from '../../data/sample'
-import { SCORE_HELP, criterionMark, criterionValues, formatLabel, unknownReason } from '../../ui/plainText'
+import { SCORE_HELP, criterionMark, criterionValues, formatLabel, plainAccounts, unknownReason } from '../../ui/plainText'
 import { Glass } from '../../ui/Glass'
 import styles from './ReportPage.module.css'
 
@@ -31,7 +31,7 @@ export function CaseFactsPanel({ facts, source = 'sample' }: { facts: CaseFacts;
         </div>
         <div>
           <dt>계좌 흐름</dt>
-          <dd className={styles.strong}>{facts.target.sender} → {facts.target.receiver}</dd>
+          <dd className={styles.strong}>{plainAccounts(facts.target.sender)} → {plainAccounts(facts.target.receiver)}</dd>
         </div>
         <div>
           <dt>거래 금액 (달러 환산)</dt>
@@ -89,7 +89,7 @@ export function CaseFactsPanel({ facts, source = 'sample' }: { facts: CaseFacts;
               <li key={rel.tx.tx_id} data-after={rel.after_target || undefined}>
                 <span className={styles.time}>{rel.tx.timestamp.slice(11, 16)}</span>
                 <span className={styles.dir}>{rel.direction === 'in' ? '입금' : '출금'}</span>
-                <span>{rel.tx.sender} → {rel.tx.receiver} ({money(rel.tx.amount_usd)}달러)</span>
+                <span>{plainAccounts(rel.tx.sender)} → {plainAccounts(rel.tx.receiver)} ({money(rel.tx.amount_usd)}달러)</span>
                 <span className={styles.note}>{rel.relation}</span>
                 {rel.after_target && (
                   <span className={styles.afterTag} title="지금 보는 거래와 같은 분이거나 그 뒤의 거래라 검토 기준을 판단할 때 쓰지 않았어요">
