@@ -24,11 +24,11 @@ export function AlertResponse({ alerts }: { alerts: OpsSnapshot['alerts'] }) {
           return (
             <li key={alert.rule + alert.time + alert.title} className={styles.alert} data-active={alert.active} data-open={expanded}>
               <button type="button" className={styles.row} aria-expanded={expanded} aria-controls={panelId}
-                onClick={() => setOpen(expanded ? null : alert.rule)}>
+                onClick={() => setOpen(expanded ? null : alert.rule)} title={'경보 규칙 ' + alert.rule}>
                 <time>{alert.time}</time>
                 <span className={styles.what}>
                   <strong>{alert.title}</strong>
-                  <small>{alert.rule}{alert.detail && ' · ' + alert.detail}</small>
+                  {alert.detail && <small>{alert.detail}</small>}
                 </span>
                 <span className={styles.tags}>
                   {entry && <span className={styles.tag} data-severity={entry.severity}>{SEVERITY_TEXT[entry.severity]} · {TEAM_TEXT[entry.team]}</span>}
@@ -44,10 +44,10 @@ export function AlertResponse({ alerts }: { alerts: OpsSnapshot['alerts'] }) {
                     {entry.causes && (
                       <div><dt>흔한 원인</dt><dd><ul>{entry.causes.map((cause) => <li key={cause}>{cause}</li>)}</ul></dd></div>
                     )}
-                    <div><dt>조치</dt><dd><ol>{entry.steps.map((step) => <li key={step}>{withCode(step)}</li>)}</ol></dd></div>
+                    <div><dt>조치</dt><dd>{entry.steps.length === 1 ? <p>{withCode(entry.steps[0])}</p> : <ol>{entry.steps.map((step) => <li key={step}>{withCode(step)}</li>)}</ol>}</dd></div>
                     {entry.rollback && <div><dt>되돌리기</dt><dd>{withCode(entry.rollback)}</dd></div>}
                   </dl>
-                  {entry.url && <a href={entry.url} target="_blank" rel="noreferrer">runbook 전체 보기 ↗</a>}
+                  {entry.url && <a href={entry.url} target="_blank" rel="noreferrer">대응 절차 전체 보기 ↗</a>}
                 </div>
               )}
             </li>

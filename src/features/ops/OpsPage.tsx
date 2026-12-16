@@ -78,7 +78,7 @@ export function OpsPage() {
             <dt>신선도 오류 예산 남음 · SLO</dt>
             <dd className={styles.value}>{show(snapshot.freshnessBudget)}{snapshot.freshnessBudget !== null && <small>%</small>}</dd>
             <IrisGauge percent={snapshot.freshnessBudget ?? 0} />
-            <dd className={styles.state}>틱 99%가 {FRESHNESS_TARGET_SECONDS}초 이내 목표</dd>
+            <dd className={styles.state}>처리 99%를 {FRESHNESS_TARGET_SECONDS}초 안에 끝내는 목표</dd>
           </div>
           <div className={styles.kpi}>
             <dt>정합성</dt>
@@ -87,7 +87,7 @@ export function OpsPage() {
             <dd className={styles.state}>누락 {show(snapshot.reconcile.missing)} · 중복 {show(snapshot.reconcile.duplicate)} · 예상 밖 {show(snapshot.reconcile.unexpected)}</dd>
           </div>
           <div className={styles.kpi}>
-            <dt>Kafka 소비 그룹 lag</dt>
+            <dt title="Kafka 소비 그룹 lag — 받았지만 아직 처리하지 못한 메시지 수">Kafka에 쌓인 메시지</dt>
             <dd className={styles.value}>{show(lag)}{lag !== null && <small>개</small>}</dd>
             <Sparkline values={snapshot.transactionLag} max={Math.max(70, ...known(snapshot.transactionLag))} />
             <dd className={styles.state}>transactions {show(lag)} · alerts {show(snapshot.alertLag)}</dd>
@@ -116,17 +116,17 @@ export function OpsPage() {
             </div>
           </Glass>
           <Glass title="처리 지연 분포" detail={'목표 ' + FRESHNESS_TARGET_SECONDS + '초 이내'} source="Prometheus 지표" sourceName="whiteeye_watermark_lag_hist_seconds">
-            <ol className={styles.histogram} aria-label="처리 지연 구간별 틱 수">
+            <ol className={styles.histogram} aria-label="처리 지연 구간별 처리 횟수">
               {snapshot.delayBuckets.map((bucket) => (
-                <li key={bucket.label} className={styles.bucket} title={bucket.count + '틱'} data-over={bucket.overTarget}>
+                <li key={bucket.label} className={styles.bucket} title={bucket.count + '번'} data-over={bucket.overTarget}>
                   <div className={styles.barSlot}>
                     <span className={styles.bar} style={{ height: bucket.count / limit * 100 + '%' }} />
                   </div>
-                  <span className={styles.bin}><span aria-hidden="true">{bucket.label.replace(/^≤/, '')}</span><span className={styles.srOnly}>{bucket.label}초 구간 {bucket.count}틱</span></span>
+                  <span className={styles.bin}><span aria-hidden="true">{bucket.label.replace(/^≤/, '')}</span><span className={styles.srOnly}>{bucket.label}초 구간 {bucket.count}번</span></span>
                 </li>
               ))}
             </ol>
-            <p className={styles.binNote}>숫자는 「그 초 이하」 구간 · &gt;60은 60초 넘게 걸린 틱</p>
+            <p className={styles.binNote}>막대 하나 = 그 초 안에 끝난 처리 횟수 · &gt;60은 60초 넘게 걸린 처리</p>
           </Glass>
         </div>
           <LastIncident />
