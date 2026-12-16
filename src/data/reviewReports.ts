@@ -30,6 +30,8 @@ export const LAW_KB_META: Record<
     /** 해외 자료는 원문을 옮기지 않고 직접 쓴 요약 · 링크만 둔다(저작권) */
     summary?: string
     url?: string
+    /** 해외 자료에서 볼 곳(절 이름 · 팀 보관본 쪽수) — 웹 원문은 고정 쪽수가 없다 */
+    location?: string
   }
 > = {
   ...Object.fromEntries(lawCitationSources.map((source) => {
@@ -49,8 +51,38 @@ export const LAW_KB_META: Record<
     title: 'Money Laundering and Terrorist Financing "Red Flags"',
     summary: '미국 은행 검사 지침의 부록으로, 자금세탁 · 테러자금조달이 의심되는 고객 행동과 거래 유형(보고 기준을 피하려는 쪼개기, 뚜렷한 이유 없는 잦은 송금 등)의 의심 징후 예시를 모아 둔 목록이에요. 국내 법적 근거가 아니라 유형을 설명할 때 참고로만 써요.',
     url: 'https://bsaaml.ffiec.gov/manual/Appendices/07',
+    location: '부록 F · 보고·기록 회피 및 자금이체 항목 (2026-12-09 팀 보관 PDF 기준 2쪽)',
   },
 }
+
+/**
+ * 검토 기준 ①~⑤별 해외 참고 위치(이재혁 12/15 정리). 유사 사례를 설명할 때만 쓰고,
+ * 기준의 수치(24시간 · 3곳 · 5배 등)는 팀이 정한 값이라 여기서 오지 않는다.
+ */
+export const FOREIGN_CRITERIA_REFS: ReadonlyArray<{
+  name: string
+  url: string
+  places: ReadonlyArray<{ where: string; criteria: ReadonlyArray<1 | 2 | 3 | 4 | 5> }>
+}> = [
+  {
+    name: 'FFIEC 부록 F',
+    url: 'https://bsaaml.ffiec.gov/manual/Appendices/07',
+    places: [
+      { where: '팀 보관본 2쪽', criteria: [2, 5] },
+      { where: '팀 보관본 6쪽', criteria: [1, 4] },
+    ],
+  },
+  {
+    name: 'FATF·Egmont 무역 기반 자금세탁 위험 지표',
+    url: 'https://www.fatf-gafi.org/en/publications/Methodsandtrends/Trade-based-money-laundering-indicators.html',
+    places: [{ where: '본문 6쪽(PDF 8쪽)', criteria: [1, 2, 4] }],
+  },
+  {
+    name: 'FATF 전문 자금세탁',
+    url: 'https://www.fatf-gafi.org/en/publications/Methodsandtrends/Professional-money-laundering.html',
+    places: [{ where: '본문 18 · 26쪽(PDF 20 · 28쪽)', criteria: [3, 5] }],
+  },
+]
 
 /** case_facts.example.json 원본 예시 데이터 */
 export const EXAMPLE_CASE_FACTS_TX100: CaseFacts = {

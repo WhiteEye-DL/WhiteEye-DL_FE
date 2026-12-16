@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { LAW_KB_META, type FilteredAssistView } from '../../data/reviewReports'
+import { FOREIGN_CRITERIA_REFS, LAW_KB_META, type FilteredAssistView } from '../../data/reviewReports'
+import { CRITERIA } from '../../data/sample'
 import { splitCitations } from '../live/liveReport'
 import { lawLabel, plainAccounts, refEvidence } from '../../ui/plainText'
 import type { CaseFacts, Criterion, ReviewAssistResponse } from '../../types'
@@ -202,7 +203,6 @@ export function AssistPanel({ response, filtered, facts = null, showErrorDetails
                       </div>
                     )
                   })}
-                  {foreign.length > 0 && <p className={styles.kbMeta}>해외 참고 출처 ID: {foreign.map((c) => c.doc_id).join(' · ')}</p>}
                 </details>
               )}
             </section>
@@ -220,6 +220,7 @@ export function AssistPanel({ response, filtered, facts = null, showErrorDetails
                           <span className={styles.note}>{c.purpose}</span>
                         </div>
                         {kb?.summary && <p className={styles.kbMeta}>{kb.summary}</p>}
+                        {kb?.location && <p className={styles.kbMeta}>볼 곳: {kb.location}</p>}
                         {kb?.url && (
                           <p className={styles.kbMeta}>
                             {kb.title} · <a href={kb.url} target="_blank" rel="noopener noreferrer">원문 보기(영문)</a>
@@ -232,6 +233,33 @@ export function AssistPanel({ response, filtered, facts = null, showErrorDetails
               ) : (
                 <p className={styles.muted}>해외 참고 자료 없음.</p>
               )}
+              {foreign.length > 0 && (
+                <details className={styles.idDetails}>
+                  <summary>상세 정보</summary>
+                  {foreign.map((c) => {
+                    const kb = LAW_KB_META[c.doc_id]
+                    return (
+                      <div key={c.doc_id} className={styles.lawSource}>
+                        <p className={styles.lawSourceHead}>{kb?.law_name ?? lawLabel(c.doc_id)}</p>
+                        {kb?.location && <p className={styles.kbMeta}>{kb.location}</p>}
+                        <p className={styles.kbMeta}>출처 ID {c.doc_id}</p>
+                      </div>
+                    )
+                  })}
+                </details>
+              )}
+              <details className={styles.idDetails}>
+                <summary>검토 기준별 해외 참고 위치</summary>
+                <ul className={styles.plain}>
+                  {FOREIGN_CRITERIA_REFS.flatMap((ref) => ref.places.map((place) => (
+                    <li key={ref.name + place.where}>
+                      <a href={ref.url} target="_blank" rel="noopener noreferrer">{ref.name}</a>{' '}
+                      {place.where} — {place.criteria.map((n) => `${MARK_CHARS[n - 1]} ${CRITERIA[n]}`).join(' · ')}
+                    </li>
+                  )))}
+                </ul>
+                <p className={styles.kbMeta}>비슷한 유형을 설명할 때만 참고해요. 기준의 수치(24시간 · 3곳 · 5배 등)는 팀이 정한 값이에요.</p>
+              </details>
             </section>
           </div>
 

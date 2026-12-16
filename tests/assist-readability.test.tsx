@@ -70,7 +70,8 @@ describe('AI 분석 의견 패널', () => {
 
   it('상세 정보를 펼치면 인용한 조 · 항의 원문이 보인다(ID는 작게)', async () => {
     panel()
-    fireEvent.click(screen.getByText('상세 정보'))
+    // 국내 · 해외 섹션에 「상세 정보」가 하나씩 — 국내가 먼저
+    fireEvent.click(screen.getAllByText('상세 정보')[0])
     expect(await screen.findByText(/의심되는 거래 보고대상 금융거래등의 판단 등/, { selector: 'pre' })).toBeTruthy()
     expect(screen.getByText(/FTRA_Rep-제4조-1/)).toBeTruthy()
   })
@@ -82,5 +83,33 @@ describe('AI 분석 의견 패널', () => {
     const link = screen.getByRole('link', { name: /원문 보기/ })
     expect(link.getAttribute('href')).toBe('https://bsaaml.ffiec.gov/manual/Appendices/07')
     expect(link.getAttribute('rel')).toContain('noopener')
+  })
+
+  it('해외 자료에 볼 곳(절 이름 · 팀 보관본 쪽수)을 보인다', () => {
+    panel()
+    expect(screen.getByText(/볼 곳: 부록 F · 보고·기록 회피 및 자금이체 항목 \(2026-12-09 팀 보관 PDF 기준 2쪽\)/)).toBeTruthy()
+  })
+
+  it('해외 인용만 있어도 「상세 정보」가 떠서 출처 ID가 보인다', () => {
+    const foreignOnly: FilteredAssistView = { ...filtered, visibleCitations: [{ doc_id: 'FFIEC_APPX_F', purpose: '해외 의심 징후 예시' }] }
+    render(
+      <AssistPanel response={response} filtered={foreignOnly} facts={facts} showErrorDetails={false}
+        onToggleErrors={() => undefined} onRetry={() => undefined} sourceLabel="저장본" />,
+    )
+    expect(screen.getByText('표시할 국내 법령 인용이 없습니다.')).toBeTruthy()
+    const summaries = screen.getAllByText('상세 정보')
+    expect(summaries).toHaveLength(1)
+    expect(summaries[0].closest('details')?.textContent).toContain('출처 ID FFIEC_APPX_F')
+  })
+
+  it('검토 기준별 해외 참고 위치를 링크 · 쪽수와 함께 보이고, 수치는 팀 기준이라고 밝힌다', () => {
+    panel()
+    const box = screen.getByText('검토 기준별 해외 참고 위치').closest('details')!
+    const items = box.querySelectorAll('li')
+    expect(items).toHaveLength(4)
+    expect(items[0].textContent).toBe('FFIEC 부록 F 팀 보관본 2쪽 — ② 입금 후 송금 · ⑤ 여러 계좌에서 모임')
+    expect(items[3].textContent).toBe('FATF 전문 자금세탁 본문 18 · 26쪽(PDF 20 · 28쪽) — ③ 연쇄 이동 · ⑤ 여러 계좌에서 모임')
+    box.querySelectorAll('a').forEach((a) => expect(a.getAttribute('rel')).toContain('noopener'))
+    expect(box.textContent).toContain('팀이 정한 값')
   })
 })
