@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import BrushFlow from '../components/BrushFlow'
 import { CRITERIA, OPINIONS, hhmm, historyOf, money, usd } from '../data/sample'
 import { NO_CLUSTER, useCaseFacts, useEvidence, useFeed, viewLabel } from '../features/live/dayFeed'
+import { REPORT_TOP_N, outsideReportScope } from '../features/report/reportScope'
 import { ModelCard } from '../features/live/ModelCard'
 import { latest, seen, useReviewLog } from '../store/reviews'
 import { saveOpinion, useServerHistory, useServerReviews } from '../features/live/reviewSync'
@@ -691,13 +692,19 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
                     <span className="v serif">{selectedCase.rank_in_day}위</span>
                     <span className="k">위험 점수 {selectedCase.score.toFixed(2)}</span>
                   </div>
-                  <button
-                    type="button"
-                    className="go-report"
-                    onClick={() => onOpenReportReview(selectedCase.case_id)}
-                  >
-                    검토·보고로 이동 →
-                  </button>
+                  {outsideReportScope(selectedCase.rank_in_day, feed.source) ? (
+                    <span className="go-report-off" title={`검토·보고는 분석 의견이 준비된 상위 ${REPORT_TOP_N}건만 다뤄요`}>
+                      검토·보고는 상위 {REPORT_TOP_N}건만
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="go-report"
+                      onClick={() => onOpenReportReview(selectedCase.case_id)}
+                    >
+                      검토·보고로 이동 →
+                    </button>
+                  )}
                 </div>
               )}
             </header>
