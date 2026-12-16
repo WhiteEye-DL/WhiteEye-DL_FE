@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { OpsPage } from '../src/features/ops/OpsPage'
+import { AlertResponse, groupAlerts } from '../src/features/ops/IncidentResponse'
 import { demoOpsSource } from '../src/features/ops/opsSource'
 
 afterEach(cleanup)
@@ -49,5 +50,34 @@ describe('운영 상태', () => {
     expect(screen.getByText('76.8초')).toBeTruthy()
     expect(screen.getByText('11.0초')).toBeTruthy()
     expect(screen.getByRole('link', { name: /회고 전체 보기/ }).getAttribute('href')).toContain('postmortem_scorer.md')
+  })
+})
+
+describe('같은 규칙 경보 묶기', () => {
+  afterEach(cleanup)
+  const twoDays = [
+    { time: '10:04', title: '2022-09-07 마감 목록 미검토 500건', rule: 'WhiteEyePendingAfterClose', active: true },
+    { time: '10:04', title: '2022-09-08 마감 목록 미검토 500건', rule: 'WhiteEyePendingAfterClose', active: true },
+  ]
+
+  it('날짜만 다른 같은 규칙은 한 줄로 묶고 날짜별로 아래에 보여 준다', () => {
+    expect(groupAlerts(twoDays)).toHaveLength(1)
+    render(<AlertResponse alerts={twoDays} />)
+    const rows = screen.getAllByRole('button', { expanded: true })
+    expect(rows).toHaveLength(1)
+    expect(rows[0].textContent).toContain('마감 목록에 미검토 거래가 남음')
+    expect(rows[0].textContent).toContain('2건')
+    const days = screen.getByRole('list', { name: /날짜별/ })
+    expect(days.textContent).toContain('2022-09-07 마감 목록 미검토 500건')
+    expect(days.textContent).toContain('2022-09-08 마감 목록 미검토 500건')
+    // 대응 절차는 하나만 펼쳐진다
+    expect(document.querySelectorAll('[id="runbook-WhiteEyePendingAfterClose"]')).toHaveLength(1)
+    fireEvent.click(rows[0])
+    expect(screen.queryAllByRole('button', { expanded: true })).toHaveLength(0)
+  })
+
+  it('울리지 않는 규칙 이름을 아래에 적어 빈 칸을 남기지 않는다', () => {
+    render(<AlertResponse alerts={twoDays} />)
+    expect(screen.getByText(/울리지 않는 규칙 5개/)).toBeTruthy()
   })
 })

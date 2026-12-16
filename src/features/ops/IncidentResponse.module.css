@@ -1,6 +1,15 @@
 .alerts { flex: 1; min-height: 0; overflow: auto; list-style: none; margin: 0; padding: 0; }
 .alert { border-top: 1px solid var(--we-line-soft); }
-.alert[data-active='true'] { border-left: 2px solid var(--we-risk); background: linear-gradient(90deg, var(--we-risk-wash), transparent 60%); }
+.alert[data-active='true'] { border-left: 2px solid var(--we-risk); background: linear-gradient(90deg, var(--we-risk-wash), transparent 35%); }
+.what strong .count { margin-left: 8px; padding: 0 7px; border-radius: 10px; background: var(--we-glass-hi); color: var(--we-label); font-size: 12.5px; font-style: normal; font-weight: 700; vertical-align: 1px; }
+/* 묶인 경보: 날짜별 한 줄씩, 시각 칸 아래 들여 맞춤 */
+.instances { display: grid; gap: 2px; margin: -2px 0 0; padding: 0 30px 8px 82px; list-style: none; }
+.instances li { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; border-top: 1px dashed var(--we-line-soft); font-size: 13.5px; color: var(--we-label); }
+.instances li:first-child { border-top: 0; }
+.instanceState { flex: none; color: var(--we-sub); font-size: 13px; }
+.instances li[data-active='true'] .instanceState { color: var(--we-risk-ink); font-weight: 700; }
+.quiet { margin: 0; padding: 9px 8px 2px; border-top: 1px solid var(--we-line-soft); color: var(--we-sub); font-size: 13px; line-height: 1.5; }
+.quiet span { color: var(--we-label); font-weight: 650; }
 .row {
   display: grid;
   /* 제목이 배지와 한 줄을 다투면 두세 줄로 꺾여서, 배지는 제목 아래 줄로 내린다 */
@@ -58,7 +67,7 @@
 .results dd { margin: 0; color: var(--we-ink); font-size: 15px; font-weight: 800; white-space: nowrap; }
 
 @media (max-width: 900px) {
-  .runbook { padding-left: 14px; }
+  .runbook, .instances { padding-left: 14px; }
 }
 @media (prefers-reduced-motion: reduce) { .runbook { animation: none; } .chevron { transition: none; } }
 
