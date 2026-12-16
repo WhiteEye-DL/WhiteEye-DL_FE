@@ -143,7 +143,7 @@ export default function ReviewDesk({ dayKey: initialDayKey, focusCase, onOpenRep
   activeIdsRef.current = activeIds
 
   const mainTabs: { key: Exclude<Tab, 'out_of_list'>; label: string; n: number }[] = [
-    { key: 'unified', label: `통합 목록 (상위 ${day.k})`, n: totalTopK },
+    { key: 'unified', label: '통합 목록', n: totalTopK },
     { key: 'todo', label: '미검토', n: left },
     { key: 'rule_hit', label: '규칙 적중 포함', n: ruleHitInTopK },
   ]
