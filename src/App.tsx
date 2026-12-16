@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { presenterKey } from './app/identity'
 import { Shell } from './app/Shell'
 import { screenHref, useHashRoute } from './app/useHashRoute'
 import { ComparePage } from './features/compare/ComparePage'
@@ -16,7 +17,24 @@ export default function App() {
   const sampleReplay = useFlowReplay()
   // BE가 있으면 BE 재생(/replay · /ws/replay)을, 없으면 화면 안 시연 재생을 쓴다
   const liveReplay = useLiveReplay()
-  const flowReplay: FlowControls = liveReplay.controls ?? { ...sampleReplay, source: 'sample' }
+  // 공개 체험 서버에서 발표자 키 없이 재생을 누르면(403) 서버 재생은 그대로 두고 이 브라우저에서만 시연 데이터로 돈다
+  const [visitorPlay, setVisitorPlay] = useState(false)
+  const { refused, clearRefused } = liveReplay
+  const { setPlaying: playSample, restart: restartSample } = sampleReplay
+  useEffect(() => {
+    if (!refused || presenterKey()) return
+    setVisitorPlay(true)
+    playSample(true)
+  }, [refused, playSample])
+  const backToServer = useCallback(() => {
+    restartSample(9 * 60)
+    setVisitorPlay(false)
+    clearRefused()
+  }, [restartSample, clearRefused])
+  const serverDay = liveReplay.controls?.day.key
+  const flowReplay: FlowControls = visitorPlay
+    ? { ...sampleReplay, source: 'sample', visitor: true, reviewDay: serverDay, backToServer }
+    : liveReplay.controls ?? { ...sampleReplay, source: 'sample' }
   const { days } = useFeed()
   const [lastDay, setLastDay] = useState(days[0].key)
   const requestedDay = days.find((item) => item.key === day)
@@ -39,7 +57,7 @@ export default function App() {
   }
 
   return (
-    <Shell screen={screen} reviewDay={flowReplay.day.key}>
+    <Shell screen={screen} reviewDay={flowReplay.reviewDay ?? flowReplay.day.key}>
       {screen === 'flow' && <FlowPage onOpenReview={openReview} controls={flowReplay} />}
       {screen === 'today' && (
         <ReviewDesk key={dayKey} dayKey={dayKey} focusCase={focusId} onOpenReportReview={openReportReview} />

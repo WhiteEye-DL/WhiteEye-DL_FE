@@ -146,3 +146,6 @@
 .feedMore { padding: 3px 9px; border: 1px solid var(--we-line-strong); border-radius: 4px; color: var(--we-accent-ink); background: var(--we-glass); font-size: 13px; font-weight: 700; cursor: pointer; }
 .feedMore:hover { border-color: var(--we-accent); background: var(--we-glass-hi); }
 @media (prefers-reduced-motion: reduce) { .inboxButton b { animation: none; } }
+
+/* 청중 체험 재생: 서버 재생이 아니라는 표시 */
+.visitorNote { color: var(--we-accent-hi); font-weight: 700; }

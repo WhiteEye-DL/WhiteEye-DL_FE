@@ -136,3 +136,21 @@ describe('오늘 검토 — 요청한 거래가 목록에 없을 때', () => {
     expect(screen.getByText('목록에서 거래를 고르세요.')).toBeTruthy()
   })
 })
+
+describe('청중 체험 재생 (공개 체험 서버에서 발표자 키 없이 재생)', () => {
+  it('내 화면에서만 도는 재생이라고 알리고, 경보에서 오늘 검토로 보내지 않는다', () => {
+    window.localStorage.setItem('whiteeye.alertPause', 'on')
+    const onOpenReview = vi.fn()
+    const backToServer = vi.fn()
+    render(<FlowPage onOpenReview={onOpenReview} controls={controls({ source: 'sample', visitor: true, reviewDay: '2022-09-09', backToServer, closed: true, running: false })} />)
+    expect(document.body.textContent).toContain('내 화면에서만 도는 체험 재생')
+    const open = screen.getByRole('button', { name: '오늘 검토에서 열기' }) as HTMLButtonElement
+    expect(open.disabled).toBe(true)
+    expect(screen.getByRole('alertdialog').textContent).toContain('체험 재생 거래는 예시라')
+    fireEvent.click(screen.getByRole('button', { name: '발표 화면 보기' }))
+    expect(backToServer).toHaveBeenCalled()
+    // 오늘 검토 시작은 서버 날짜로 연다
+    fireEvent.click(screen.getByRole('button', { name: '오늘 검토 시작' }))
+    expect(onOpenReview).toHaveBeenCalledWith('2022-09-09', null)
+  })
+})
