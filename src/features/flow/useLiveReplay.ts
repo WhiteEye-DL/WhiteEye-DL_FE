@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { SetStateAction } from 'react'
-import { getDays, getReplayState, load, pause, play, setSpeed as postSpeed } from '../../api'
+import { ApiError, getDays, getReplayState, load, pause, play, setSpeed as postSpeed } from '../../api'
 import type { ReplaySpeed, Row, Snapshot } from '../../api'
 import { connect, useReplay } from '../../store/replay'
 import type { Day } from '../../types'
@@ -13,6 +13,11 @@ type Alert = ReturnType<typeof useFlowReplay>['alerts'][number]
 /** 거래 흐름 화면이 쓰는 재생 조작. BE 재생이면 days · processed · note가 더 붙는다. */
 export type FlowControls = ReturnType<typeof useFlowReplay> & {
   source?: 'api' | 'sample'
+  /** 공개 체험 서버에서 청중이 누른 재생 — 서버 재생 대신 이 브라우저에서만 시연 데이터로 돈다 */
+  visitor?: boolean
+  /** 체험 재생 중 「오늘 검토」가 열 서버 날짜와 발표 화면으로 돌아가기 */
+  reviewDay?: string
+  backToServer?: () => void
   days?: string[]
   processed?: number
   note?: string | null
@@ -62,12 +67,15 @@ export function arrivals(previous: Snapshot | null, next: Snapshot, seen: Set<st
 }
 
 /** BE 재생(/replay · /ws/replay)을 거래 흐름 화면의 조작 모양으로 감싼다. BE가 없으면 available=false. */
-export function useLiveReplay(): { available: boolean; controls: FlowControls | null } {
+export function useLiveReplay(): { available: boolean; controls: FlowControls | null; refused: boolean; clearRefused: () => void } {
   const { state: snapshot, connected } = useReplay()
   const feed = useFeed()
   const [days, setDays] = useState<string[]>([])
   const [reachable, setReachable] = useState(false)
   const [note, setNote] = useState<string | null>(null)
+  // 공개 체험 서버가 재생 조작을 발표자만 받는다고 거절(403)했는지 — 화면이 체험 재생으로 바꾼다
+  const [refused, setRefused] = useState(false)
+  const clearRefused = useCallback(() => setRefused(false), [])
   const [alerts, setAlerts] = useState<Alert[]>([])
   // 경보함: 확인(acknowledge)해도 지우지 않는 이번 재생 경보 전체
   const [alertLog, setAlertLog] = useState<Alert[]>([])
@@ -127,6 +135,10 @@ export function useLiveReplay(): { available: boolean; controls: FlowControls | 
       setNote(null)
       await action()
     } catch (error) {
+      if (error instanceof ApiError && error.status === 403) {
+        setRefused(true)
+        return
+      }
       setNote(`재생 조작에 실패했어요: ${error instanceof Error ? error.message : '알 수 없는 오류'}`)
     }
   }, [])
@@ -150,12 +162,14 @@ export function useLiveReplay(): { available: boolean; controls: FlowControls | 
   const confirmed = snapshot?.closed && feed.source === 'api' ? feed.days.find((d) => d.key === snapshot.day) : undefined
   const day = useMemo(() => (snapshot ? confirmed ?? snapshotToDay(snapshot) : null), [snapshot, confirmed])
 
-  if (!snapshot || !day || !(reachable || connected)) return { available: false, controls: null }
+  if (!snapshot || !day || !(reachable || connected)) return { available: false, controls: null, refused, clearRefused }
 
   const minute = snapshot.closed ? 1440 : replayMinute(snapshot.t, snapshot.day)
 
   return {
     available: true,
+    refused,
+    clearRefused,
     controls: {
       source: 'api',
       days,

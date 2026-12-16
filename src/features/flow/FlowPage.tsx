@@ -31,8 +31,10 @@ export function FlowPage({ onOpenReview, controls }: {
   const reviews = useReviewLog()
   const viewBank = useViewBank(controls.source === 'api' ? day.cases[0]?.tx_id ?? null : null)
   // BE 재생 중 마감 전에는 오늘 검토가 아직 확정 목록이 아니다(/queue 409) → 검토로 보내지 않는다
-  const reviewLocked = controls.source === 'api' && !closed
-  const lockedNote = '마감 뒤 오늘 검토에서 검토할 수 있어요'
+  // 청중 체험 재생은 시연 데이터라 그 거래는 서버 오늘 검토 목록에 없다 → 경보에서 검토로 보내지 않는다
+  const visitor = controls.visitor === true
+  const reviewLocked = visitor || (controls.source === 'api' && !closed)
+  const lockedNote = visitor ? '체험 재생 거래는 예시라 오늘 검토 목록에 없어요 — 오늘 검토에서 서버 목록을 열어 보세요' : '마감 뒤 오늘 검토에서 검토할 수 있어요'
   function openReview(entryId: string | null) {
     if (!reviewLocked) onOpenReview(day.key, entryId)
   }
@@ -213,6 +215,7 @@ export function FlowPage({ onOpenReview, controls }: {
       <div className={styles.content}>
         <div className={styles.toolbar}>
           <span className={styles.queueNote}>
+            {visitor && <b className={styles.visitorNote}>내 화면에서만 도는 체험 재생 · 발표 화면과 다른 사람 화면은 그대로예요 · </b>}
             과거 거래 재생 시연 · {controls.source === 'api' ? '서버 재생' : '시연 데이터'} ·{' '}
             {closed ? '위험 점수 상위 ' + day.k + '건 확정' : controls.source === 'api' ? '잠정 목록(점수 상위 50건) · 목록 밖 규칙 경보는 최근 50건 기준 · 24시 마감' : '잠정 목록 · 24시 마감'}
             {controls.note && <b role="status"> · {controls.note}</b>}
@@ -232,7 +235,8 @@ export function FlowPage({ onOpenReview, controls }: {
               멈춤 경고 {alertModalOn ? '켬' : '끔'}
             </button>
             <span id="alert-modal-help" className={styles.srOnly}>기본은 재생을 멈추지 않고 왼쪽 아래 알림 칸에 경보를 쌓아요. 켜 두면 모의 규칙에 안 걸린 검토 대상이 들어올 때 화면 가운데에 경고 창을 띄우고 재생을 멈춰요</span>
-            {closed && <button className={styles.play} onClick={() => onOpenReview(day.key, null)}>오늘 검토 시작</button>}
+            {visitor && controls.backToServer && <button type="button" onClick={controls.backToServer}>발표 화면 보기</button>}
+            {closed && <button className={styles.play} onClick={() => onOpenReview(controls.reviewDay ?? day.key, null)}>오늘 검토 시작</button>}
           </div>
         </div>
         <FlowOverview replay={replay} reviewed={reviewed} alertIds={alertIds}
