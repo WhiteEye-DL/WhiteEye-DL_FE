@@ -112,6 +112,21 @@
 .lower { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(280px, .85fr); gap: 14px; min-height: 0; }
 .lower > section { display: flex; flex-direction: column; min-height: 0; }
 .charts { display: grid; grid-template-rows: 1fr 1fr; gap: 14px; min-height: 0; }
+.side { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 14px; min-height: 0; }
+.side > section { display: flex; flex-direction: column; min-height: 0; }
+.closeTable { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.closeTable th, .closeTable td { padding: 5px 6px; text-align: right; border-bottom: 1px solid var(--we-line-soft); white-space: nowrap; }
+.closeTable thead th { color: var(--we-sub); font-weight: 500; cursor: help; }
+.closeTable thead th:first-child, .closeTable tbody th { text-align: left; cursor: auto; }
+.closeTable tbody th { color: var(--we-ink); font-weight: 600; }
+.nowMark { color: var(--we-accent); font-size: 10px; vertical-align: 1px; }
+.closeTable td { color: var(--we-ink-soft); }
+.closeTable td[data-bad] { color: var(--we-risk); font-weight: 700; }
+.closeTable td[data-verdict='이상 없음'] { color: var(--we-ok); }
+.closeTable td[data-verdict='확인 필요'] { color: var(--we-risk); font-weight: 700; }
+.closeTable td[data-verdict='마감 전'] { color: var(--we-sub); }
+.closeEmpty { margin: 0; color: var(--we-sub); font-size: 13px; }
+.closeNote { margin: 8px 0 0; color: var(--we-sub); font-size: 12.5px; }
 @media (max-width: 1100px) {
   .lower { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .lower > section:first-child { grid-column: 1 / -1; }

@@ -4,6 +4,7 @@ import { DAYS } from '../../data/sample'
 import { useReviewLog } from '../../store/reviews'
 import { Glass } from '../../ui/Glass'
 import { AlertResponse, LastIncident } from './IncidentResponse'
+import { CloseChecks } from './CloseChecks'
 import { PipelineBand } from './PipelineBand'
 import { useLiveOps } from '../live/liveOps'
 import { FRESHNESS_TARGET_SECONDS, REVIEW_TARGET_SECONDS } from './opsSource'
@@ -63,7 +64,8 @@ export function OpsPage() {
       <header className={styles.topbar}>
         <Brand />
         <h1>운영 상태</h1>
-        <p>{fromProm ? '실제 측정값(Prometheus) · Grafana 대시보드와 같은 계산 · 5초마다 새로 읽어요' : '시연용 예시 값 · 5초마다 새로 읽어요'}</p>
+        <p>{fromProm ? '실제 측정값(Prometheus) · Grafana 대시보드와 같은 계산 · 5초마다 새로 읽어요' : '시연용 예시 값 · 5초마다 새로 읽어요'}
+          <br /><small>위 지표는 실제 시각 기준 최근 몇 분이에요. 재생하는 거래 날짜별 결과는 「날짜별 마감 점검」에서 봐요.</small></p>
         {live.note && <p className={styles.sourceNote} role="status" title={live.note} data-source={live.stale ? 'sample' : live.source}>{live.note}</p>}
         <div className={styles.actions}>
           <span className={styles.pill} data-active={activeCount > 0}>경보 {activeCount}건 진행 중</span>
@@ -129,7 +131,10 @@ export function OpsPage() {
             <p className={styles.binNote}>막대 하나 = 그 초 안에 끝난 처리 횟수 · &gt;60은 60초 넘게 걸린 처리</p>
           </Glass>
         </div>
-          <LastIncident />
+          <div className={styles.side}>
+            <CloseChecks rows={snapshot.closeChecks} currentDay={live.day?.day ?? (fromProm ? null : snapshot.closeChecks?.at(-1)?.day ?? null)} />
+            <LastIncident />
+          </div>
         </div>
       </div>
     </>

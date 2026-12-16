@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getReplayState, getReviews } from '../../api'
-import { demoOpsSource, OPS_REFRESH_MS, type OpsSnapshot } from '../ops/opsSource'
+import { demoOpsSource, OPS_REFRESH_MS, type CloseCheck, type OpsSnapshot } from '../ops/opsSource'
 
 /**
  * 운영 상태를 Prometheus에서 읽는다. Grafana 「WhiteEye 운영」 대시보드와 같은 식(PromQL)을 쓰므로
@@ -20,6 +20,18 @@ export const PROM_QUERIES = {
   transactionLag: 'sum(kafka_consumergroup_lag{consumergroup=~"whiteeye-.*", topic=~"(.*\\\\.)?transactions"})',
   delay: 'sum by (le) (rate(whiteeye_watermark_lag_hist_seconds_bucket[30s]))',
   scorerP95: 'histogram_quantile(0.95, sum by (le) (rate(whiteeye_tick_duration_seconds_bucket[1m])))',
+} as const
+
+/**
+ * 거래 날짜별 마감 점검 — 날마다 Prometheus에 남은 마지막 값. audit는 날이 바뀌면 앞 날 시계열을 지우고(BE #47),
+ * 미래 행 수는 계수기라 api가 다시 뜨면 0부터 세므로 기간 중 최고값으로 본다.
+ */
+export const CLOSE_CHECK_WINDOW = '14d'
+export const CLOSE_QUERIES = {
+  missing: `max by (day) (last_over_time(whiteeye_reconcile_missing{day!=""}[${CLOSE_CHECK_WINDOW}]))`,
+  duplicate: `max by (day) (last_over_time(whiteeye_reconcile_duplicate{day!=""}[${CLOSE_CHECK_WINDOW}]))`,
+  nextDay: `sum by (day) (max_over_time(whiteeye_future_leak_total{day!=""}[${CLOSE_CHECK_WINDOW}]))`,
+  closeMismatch: `max by (day) (last_over_time(whiteeye_close_mismatch{day!=""}[${CLOSE_CHECK_WINDOW}]))`,
 } as const
 
 export function promBase() {
@@ -106,6 +118,23 @@ export type LiveOps = {
   stale?: boolean
 }
 
+/** 날짜별 마감 점검 — 값마다 날짜로 묶고 날짜 순으로 */
+export async function readCloseChecks(signal?: AbortSignal): Promise<CloseCheck[]> {
+  const keys = Object.keys(CLOSE_QUERIES) as (keyof typeof CLOSE_QUERIES)[]
+  const results = await Promise.all(keys.map((key) => instant(CLOSE_QUERIES[key], signal)))
+  const rows = new Map<string, CloseCheck>()
+  keys.forEach((key, i) => {
+    for (const sample of results[i]) {
+      const day = sample.metric.day
+      if (!day) continue
+      const row = rows.get(day) ?? { day, missing: null, duplicate: null, nextDay: null, closeMismatch: null }
+      row[key] = num(sample.value[1])
+      rows.set(day, row)
+    }
+  })
+  return [...rows.values()].sort((a, b) => a.day.localeCompare(b.day))
+}
+
 export async function readPrometheusOps(signal?: AbortSignal): Promise<{ snapshot: OpsSnapshot; missing: string[] }> {
   const [budget, missing, duplicate, futureLeak, closeMismatch, reviewP95, throughput, kafkaLag, lagSeries,
     delay, scorerP95, alerts] = await Promise.all([
@@ -145,6 +174,7 @@ export async function readPrometheusOps(signal?: AbortSignal): Promise<{ snapsho
       reviewP95,
       freshnessBudget: budgetValue === null ? null : Math.max(0, Math.min(100, Math.round(budgetValue * 100))),
       reconcile,
+      closeChecks: null,
       delayBuckets: toDelayBuckets(delay),
       alerts: toOpsAlerts(alerts),
     },
@@ -166,6 +196,7 @@ async function readBeDay(signal?: AbortSignal): Promise<LiveOps['day']> {
 
 /** 다음 갱신 전에 끊어 멈춘 요청이 쌓이지 않게 한다 */
 const TIMEOUT_MS = OPS_REFRESH_MS - 1_000
+const CLOSE_REFRESH_MS = 30_000
 
 /** 5초마다 Prometheus를 읽는다. 한 번도 못 읽었으면 시연 값 + 이유, 읽은 적이 있으면 마지막 값 + 「갱신 실패」 */
 export function useLiveOps(): LiveOps {
@@ -174,11 +205,23 @@ export function useLiveOps(): LiveOps {
     let alive = true
     let tick = 0
     let last: { state: LiveOps; at: string } | null = null
+    // 날짜별 마감 점검은 14일 기록을 훑어서 30초에 한 번만 읽고, 못 읽으면 앞서 읽은 표를 둔다
+    let close: { rows: CloseCheck[] | null; at: number } = { rows: null, at: 0 }
+    const readClose = async () => {
+      if (Date.now() - close.at < CLOSE_REFRESH_MS) return close.rows
+      try {
+        close = { rows: await readCloseChecks(AbortSignal.timeout(TIMEOUT_MS)), at: Date.now() }
+      } catch {
+        close = { ...close, at: Date.now() }
+      }
+      return close.rows
+    }
     const run = async () => {
       try {
-        const [{ snapshot, missing }, day] = await Promise.all([
-          readPrometheusOps(AbortSignal.timeout(TIMEOUT_MS)), readBeDay(AbortSignal.timeout(TIMEOUT_MS)),
+        const [{ snapshot: read, missing }, day, closeChecks] = await Promise.all([
+          readPrometheusOps(AbortSignal.timeout(TIMEOUT_MS)), readBeDay(AbortSignal.timeout(TIMEOUT_MS)), readClose(),
         ])
+        const snapshot = { ...read, closeChecks }
         if (!day) missing.push('재생 날짜 · 의견 수 — 서버에서 못 읽었어요')
         const next: LiveOps = { source: 'prometheus', snapshot, day, note: missing.length ? `「—」로 비어 있는 칸 — ${missing.join(' / ')}` : null }
         last = { state: next, at: new Date().toLocaleTimeString('ko-KR', { hour12: false }) }

@@ -21,6 +21,15 @@ type ReplayContext = {
 /** null = 값이 없음(지표가 아직 없거나 수집이 끊김). 0으로 바꾸지 말고 「—」로 보여 준다 */
 type Value = number | null
 
+/** 거래 날짜 하루의 마감 점검. null = 그 값을 못 읽음, closeMismatch null = 아직 마감 전 */
+export type CloseCheck = {
+  day: string
+  missing: Value
+  duplicate: Value
+  nextDay: Value
+  closeMismatch: Value
+}
+
 export type OpsSnapshot = {
   throughput: Value[]
   transactionLag: Value[]
@@ -29,6 +38,8 @@ export type OpsSnapshot = {
   reviewP95: Value[]
   freshnessBudget: Value
   reconcile: { missing: Value; duplicate: Value; unexpected: Value }
+  /** 거래 날짜별 마감 점검(날짜 순). null = Prometheus에서 못 읽음 */
+  closeChecks: CloseCheck[] | null
   delayBuckets: { label: string; count: number; overTarget: boolean }[]
   alerts: OpsAlert[]
 }
@@ -65,6 +76,10 @@ export const demoOpsSource: OpsSource = {
       reviewP95: series(24, .18, .045, phase),
       freshnessBudget: 92,
       reconcile: { missing: 0, duplicate: 0, unexpected: 0 },
+      closeChecks: [
+        { day: '2022-09-07', missing: 0, duplicate: 0, nextDay: 0, closeMismatch: 0 },
+        { day: '2022-09-08', missing: 0, duplicate: 0, nextDay: 0, closeMismatch: null },
+      ],
       delayBuckets: [
         { label: '≤0.25', count: 46, overTarget: false },
         { label: '≤0.5', count: 82, overTarget: false },
