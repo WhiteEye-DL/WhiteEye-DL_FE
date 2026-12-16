@@ -171,7 +171,8 @@ export const getHistory = (id: string, signal?: AbortSignal) =>
 export const getModels = (signal?: AbortSignal) => request<ModelCard[]>('/models', { signal })
 
 /* 연구 결과 (읽기 전용, 공통 명세 INTERFACE §7-3 · BE API v3.4) — 연구 화면 S1 · S2에서만 쓴다 */
-export type ResearchScenario = 'A' | 'B1' | 'C-ref'
+/** pooled = 전체 은행 통합 학습 · 은행 시야 평가(메인 실험, 공통 명세 v0.6.2 · BE API v3.12) */
+export type ResearchScenario = 'A' | 'B1' | 'C-ref' | 'pooled'
 /** 예비 · 확정 · 미실행 · 참고(C-ref처럼 조건이 다른 결과) */
 export type ResearchStatus = 'preliminary' | 'final' | 'not_run' | 'reference'
 
@@ -187,6 +188,8 @@ export interface ResearchRun {
   status: ResearchStatus
   created_at: string
   notes?: string | null
+  /** 학습 시드. 한 묶음에 시드 하나면 시드별 결과 */
+  seeds?: number[]
 }
 
 export interface ResearchMetric {

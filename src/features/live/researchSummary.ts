@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getResearchMetrics, getResearchRuns, type ResearchMetric, type ResearchRun, type ResearchScenario, type ResearchStatus } from '../../api'
-import { SCENARIOS, STATUS_LABEL } from './research'
+import { scenariosFor, seedOf, STATUS_LABEL } from './research'
 
 /**
  * 모델별 결과 요약(S1) 값. 받은 값의 자리수만 맞추고 새로 계산하지 않는다.
@@ -27,7 +27,7 @@ export const percent = (value: number | null | undefined) => (value == null ? NA
 const byModel = (a: ResearchRun, b: ResearchRun) => a.model_id.localeCompare(b.model_id) || a.run_id.localeCompare(b.run_id)
 
 export function summaryRows(runs: readonly ResearchRun[], metrics: readonly ResearchMetric[], day: string, k: number): SummaryRow[] {
-  return SCENARIOS.flatMap(({ key: scenario, label }): SummaryRow[] => {
+  return scenariosFor(runs).flatMap(({ key: scenario, label }): SummaryRow[] => {
     const empty = { scenario, label, found: NA, positives: null, recall: NA, precision: NA, ap: NA }
     const own = runs.filter((run) => run.scenario === scenario).sort(byModel)
     if (!own.length) return [{ ...empty, key: scenario, model: null, status: STATUS_LABEL.not_run, state: 'not_run' }]
@@ -48,6 +48,18 @@ export function summaryRows(runs: readonly ResearchRun[], metrics: readonly Rese
       }
     })
   })
+}
+
+/**
+ * 모델별 시드 평균 AP — 발표 결과표와 같은 방식(시드마다 그 기간 AP를 구한 뒤 같은 비중으로 평균).
+ * 이 화면에서 새로 계산하는 값은 이것 하나이고, 시드별 묶음이 두 개 이상 · 모두 AP가 있을 때만 낸다.
+ */
+export function seedMeanAp(runs: readonly ResearchRun[], metrics: readonly ResearchMetric[], modelId: string, day: string): { ap: string; seeds: number } | null {
+  const own = runs.filter((run) => run.model_id === modelId && seedOf(run) !== null && run.status !== 'not_run')
+  if (own.length < 2) return null
+  const aps = own.map((run) => metrics.find((m) => m.run_id === run.run_id && m.day === day && m.status !== 'not_run')?.ap ?? null)
+  if (aps.some((ap) => ap == null)) return null
+  return { ap: ((aps as number[]).reduce((a, b) => a + b, 0) / aps.length).toFixed(4), seeds: aps.length }
 }
 
 export const kOptions = (metrics: readonly ResearchMetric[]) => [...new Set(metrics.map((m) => m.k))].sort((a, b) => a - b)

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getModels, type ModelCard as Card } from '../../api'
-import { SCENARIOS, STATUS_LABEL } from './research'
+import { POOLED, SCENARIOS, STATUS_LABEL } from './research'
 import styles from './ModelCard.module.css'
 
 const MISSING = '적혀 있지 않음'
@@ -54,7 +54,7 @@ export function ModelCard({ modelRunId }: { modelRunId: string }) {
       <div className={styles.body}>
       <dl>
         <dt>모델 버전 이름</dt><dd>{card.model_run_id}</dd>
-        <dt>조건</dt><dd>{SCENARIOS.find((item) => item.key === card.scenario)?.label ?? MISSING}</dd>
+        <dt>조건</dt><dd>{[...SCENARIOS, POOLED].find((item) => item.key === card.scenario)?.label ?? MISSING}</dd>
         <dt>관측 범위</dt><dd>{viewName(card)}</dd>
         <dt>학습 기간</dt><dd>{card.train_period ?? MISSING}</dd>
         <dt>데이터</dt><dd>{card.data_version}</dd>

@@ -21,6 +21,29 @@ export const SCENARIOS: { key: ResearchScenario; label: string }[] = [
   { key: 'C-ref', label: 'C-ref · 기존 전체 시야' },
 ]
 
+/** 메인 실험(전체 은행 통합 학습 · 은행 시야 평가). 이 묶음이 있으면 A · B1 · C-ref 「미실행」 줄은 띄우지 않는다 */
+export const POOLED = { key: 'pooled' as const, label: '전체 은행 통합 학습 · 은행 시야 평가' }
+
+/** 화면에 줄을 만들 조건 — 메인 실험 묶음이 있으면 그것만, 없으면 A · B1 · C-ref(없는 조건은 「미실행」 한 줄) */
+export const scenariosFor = (runs: readonly ResearchRun[]) =>
+  runs.some((run) => run.scenario === 'pooled') ? [POOLED] : SCENARIOS
+
+/** 묶음의 학습 시드(시드 하나로 낸 묶음만). 여러 시드를 합친 묶음이나 시드가 없으면 null */
+export const seedOf = (run: ResearchRun) => (run.seeds?.length === 1 ? run.seeds[0] : null)
+
+/** 고를 수 있는 시드 — 시드별 묶음이 두 개 이상일 때만 */
+export function seedOptions(runs: readonly ResearchRun[]): number[] {
+  const seeds = [...new Set(runs.map(seedOf).filter((seed): seed is number => seed !== null))].sort((a, b) => a - b)
+  return seeds.length > 1 ? seeds : []
+}
+
+/** 고른 시드의 묶음만. 시드를 안 골랐거나 시드가 없는 묶음은 그대로 둔다 */
+export const pickSeed = (runs: readonly ResearchRun[], seed: number | null) =>
+  seed === null ? [...runs] : runs.filter((run) => seedOf(run) === null || seedOf(run) === seed)
+
+/** 처음 고를 시드 — 시연 검토 목록과 같은 시드 42가 있으면 42, 없으면 가장 작은 시드 */
+export const defaultSeed = (seeds: readonly number[]) => (seeds.length ? (seeds.includes(42) ? 42 : seeds[0]) : null)
+
 export type RankCell = {
   key: string
   scenario: ResearchScenario
@@ -46,7 +69,7 @@ const n = (value: number | null | undefined) => (value == null ? null : value.to
  * 묶음이 있는데 이 거래 행이 없으면 「결과 없음」, 조건에 묶음이 없으면 「미실행」.
  */
 export function rankCells(rows: readonly ResearchCaseRow[], runs: readonly ResearchRun[]): RankCell[] {
-  return SCENARIOS.flatMap(({ key: scenario, label }): RankCell[] => {
+  return scenariosFor(runs).flatMap(({ key: scenario, label }): RankCell[] => {
     const empty = { scenario, label, rank: 'N/A', global: null, inTopK: null, k: null }
     const own = runs.filter((run) => run.scenario === scenario)
       .sort((a, b) => a.model_id.localeCompare(b.model_id) || a.run_id.localeCompare(b.run_id))
@@ -77,7 +100,7 @@ export function dayCandidates(metrics: readonly ResearchMetric[], day: string): 
 
 /** A와 B1을 다른 데이터 버전으로 냈으면 true — 나란히 비교하기 전에 알려 준다 */
 export function dataVersionsDiffer(runs: readonly ResearchRun[]): boolean {
-  const used = runs.filter((run) => run.status !== 'not_run' && run.scenario !== 'C-ref' && run.data_version)
+  const used = runs.filter((run) => run.status !== 'not_run' && (run.scenario === 'A' || run.scenario === 'B1') && run.data_version)
   return new Set(used.map((run) => run.data_version)).size > 1
 }
 
