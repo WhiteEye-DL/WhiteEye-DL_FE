@@ -32,7 +32,7 @@ export function AlertResponse({ alerts }: { alerts: OpsSnapshot['alerts'] }) {
   const [open, setOpen] = useState<string | null>(() => alerts.find((alert) => alert.active)?.rule ?? null)
   const quiet = Object.entries(RUNBOOK_ENTRIES).filter(([rule]) => !groups.some((g) => g.rule === rule))
   return (
-    <Glass title="경보와 대응" detail="Alertmanager · 대응 절차" source="경보 규칙 · 대응 절차 문서" sourceName="alerts.yml · runbook.md">
+    <Glass title="경보와 대응" detail="누르면 할 일이 펼쳐져요" source="경보 규칙 · 대응 절차 문서" sourceName="alerts.yml · runbook.md">
       <ul className={styles.alerts}>
         {alerts.length === 0 && <li className={styles.alert}><p className={styles.empty}>지금 울리는 경보가 없어요.</p></li>}
         {groups.map(({ rule, items }) => {

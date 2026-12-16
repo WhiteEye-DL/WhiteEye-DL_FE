@@ -34,6 +34,8 @@
 .header span { margin-left: auto; }
 .actions { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .header span + .actions, .source + .actions { margin-left: 0; }
+/* 설명과 출처가 둘 다 있으면 오른쪽에 한 덩어리로 — 각자 margin-left:auto면 설명이 가운데에 떠 보인다 */
+.header span + .source { margin-left: 0; padding-left: 10px; border-left: 1px solid var(--we-line); }
 .source { margin-left: auto; overflow-wrap: anywhere; display: inline-flex; align-items: center; gap: 6px; }
 .source::before { content: ''; display: inline-block; width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--we-accent); box-shadow: 0 0 8px var(--we-accent-beam); }
 
