@@ -110,8 +110,8 @@ export function toOpsAlerts(alerts: PromAlert[]): OpsSnapshot['alerts'] {
 export type LiveOps = {
   source: 'prometheus' | 'sample'
   snapshot: OpsSnapshot
-  /** BE에 불러온 재생 날짜 · 그날 저장된 의견 수 (BE를 못 읽으면 null) */
-  day: { day: string; savedOpinions: number } | null
+  /** BE 재생 날짜 · 마감 여부 · 저장된 의견 수 */
+  day: { day: string; closed: boolean; savedOpinions: number | null } | null
   /** 시연 값일 때 이유, Prometheus일 때 빠진 지표 안내 */
   note: string | null
   /** 마지막 갱신에 실패해 앞서 읽은 값을 보여 주는 중 */
@@ -187,8 +187,8 @@ const demo = (note: string): LiveOps => ({ source: 'sample', snapshot: demoOpsSo
 async function readBeDay(signal?: AbortSignal): Promise<LiveOps['day']> {
   try {
     const state = await getReplayState(signal)
-    const reviews = await getReviews(state.day, signal)
-    return { day: state.day, savedOpinions: reviews.length }
+    const savedOpinions = await getReviews(state.day, signal).then((reviews) => reviews.length, () => null)
+    return { day: state.day, closed: state.closed, savedOpinions }
   } catch {
     return null
   }
@@ -217,28 +217,31 @@ export function useLiveOps(): LiveOps {
       return close.rows
     }
     const run = async () => {
+      const readDay = readBeDay(AbortSignal.timeout(TIMEOUT_MS))
       try {
         const [{ snapshot: read, missing }, day, closeChecks] = await Promise.all([
-          readPrometheusOps(AbortSignal.timeout(TIMEOUT_MS)), readBeDay(AbortSignal.timeout(TIMEOUT_MS)), readClose(),
+          readPrometheusOps(AbortSignal.timeout(TIMEOUT_MS)), readDay, readClose(),
         ])
         const snapshot = { ...read, closeChecks }
-        if (!day) missing.push('재생 날짜 · 의견 수 — 서버에서 못 읽었어요')
+        if (!day) missing.push('재생 날짜 · 마감 상태 — 서버에서 못 읽었어요')
+        if (day?.savedOpinions === null) missing.push('의견 수 — 서버에서 못 읽었어요')
         const next: LiveOps = { source: 'prometheus', snapshot, day, note: missing.length ? `「—」로 비어 있는 칸 — ${missing.join(' / ')}` : null }
         last = { state: next, at: new Date().toLocaleTimeString('ko-KR', { hour12: false }) }
         if (alive) setState(next)
       } catch (error) {
+        const day = await readDay
         tick += 1
         if (!alive) return
         if (last) {
           setState({
-            ...last.state, stale: true,
-            note: `갱신 실패 — ${last.at}에 읽은 마지막 값이에요 (${error instanceof Error ? error.message : '연결 실패'})`,
+            ...last.state, day, stale: true,
+            note: `지표 갱신 실패 — ${last.at}에 읽은 마지막 값이에요 (${error instanceof Error ? error.message : '연결 실패'})`,
           })
         } else {
           setState({
             source: 'sample',
             snapshot: demoOpsSource.snapshot({ playing: true, speed: 10, minute: 571 + tick }),
-            day: null,
+            day,
             note: `Prometheus를 읽지 못해 시연 값이에요 (${error instanceof Error ? error.message : '연결 실패'}). compose를 띄우면 실제 값으로 바뀌어요`,
           })
         }

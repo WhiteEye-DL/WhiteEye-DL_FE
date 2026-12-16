@@ -9,11 +9,11 @@ const dayLabel = (day: string) => {
 }
 const cell = (value: number | null) => (value === null ? '—' : value.toLocaleString())
 
-/** 아는 값 중 0이 아닌 게 있으면 확인 필요, 마감 결과가 아직 없으면 마감 전 */
-export function closeVerdict(row: CloseCheck): '확인 필요' | '마감 전' | '이상 없음' | '—' {
+/** 과거 관측 기록의 판정. 현재 마감 여부는 BE 재생 상태를 사용한다. */
+export function closeVerdict(row: CloseCheck): '확인 필요' | '마감 기록 없음' | '이상 없음' | '—' {
   const values = [row.missing, row.duplicate, row.nextDay, row.closeMismatch]
   if (values.some((value) => value !== null && value > 0)) return '확인 필요'
-  if (row.closeMismatch === null) return '마감 전'
+  if (row.closeMismatch === null) return '마감 기록 없음'
   return values.includes(null) ? '—' : '이상 없음'
 }
 
@@ -24,9 +24,20 @@ const COLUMNS: { key: keyof Omit<CloseCheck, 'day'>; label: string; title: strin
   { key: 'closeMismatch', label: '마감 차이', title: '실시간으로 만든 마감 목록과 미리 계산한 목록의 차이 (whiteeye_close_mismatch)' },
 ]
 
-export function CloseChecks({ rows, currentDay }: { rows: CloseCheck[] | null; currentDay: string | null }) {
+export function CloseChecks({ rows, currentReplay, sample = false }: {
+  rows: CloseCheck[] | null
+  currentReplay: { day: string; closed: boolean } | null
+  sample?: boolean
+}) {
   return (
-    <Glass title="날짜별 마감 점검" detail="마지막 재생 기준" source="Prometheus 지표" sourceName="whiteeye_reconcile_* · whiteeye_future_leak_total · whiteeye_close_mismatch (최근 14일)">
+    <Glass title="날짜별 마감 점검" detail={sample ? '예시' : '최근 14일 관측 기록'} source={sample ? '시연 데이터' : 'Prometheus 지표'} sourceName="whiteeye_reconcile_* · whiteeye_future_leak_total · whiteeye_close_mismatch (최근 14일)">
+      {!sample && (
+        <p className={styles.closeNote} role="status">
+          {currentReplay
+            ? `현재 재생 · ${dayLabel(currentReplay.day)} · ${currentReplay.closed ? '마감 완료' : '마감 전'}`
+            : '서버에서 현재 재생 상태를 확인하지 못했어요.'}
+        </p>
+      )}
       {rows === null ? (
         <p className={styles.closeEmpty}>Prometheus에서 날짜별 기록을 아직 못 읽었어요.</p>
       ) : rows.length === 0 ? (
@@ -42,15 +53,16 @@ export function CloseChecks({ rows, currentDay }: { rows: CloseCheck[] | null; c
           </thead>
           <tbody>
             {rows.map((row) => {
-              const verdict = closeVerdict(row)
+              const current = row.day === currentReplay?.day
+              const beforeClose = current && currentReplay?.closed === false
+              const verdict = beforeClose ? '마감 전' : closeVerdict(row)
               return (
-                <tr key={row.day} data-current={row.day === currentDay || undefined}>
-                  <th scope="row">{dayLabel(row.day)}{row.day === currentDay && <><span className={styles.nowMark} aria-hidden="true" title="지금 재생 중인 날"> ●</span><span className={styles.srOnly}> 재생 중</span></>}</th>
-                  {COLUMNS.map((column) => (
-                    <td key={column.key} data-bad={(row[column.key] ?? 0) > 0 || undefined}>
-                      {column.key === 'closeMismatch' && row.closeMismatch === null ? '—' : cell(row[column.key])}
-                    </td>
-                  ))}
+                <tr key={row.day} data-current={current || undefined}>
+                  <th scope="row">{dayLabel(row.day)}{current && <><span className={styles.nowMark} aria-hidden="true" title="현재 재생 날짜"> ●</span><span className={styles.srOnly}> 현재 재생 날짜</span></>}</th>
+                  {COLUMNS.map((column) => {
+                    const value = beforeClose ? null : row[column.key]
+                    return <td key={column.key} data-bad={(value ?? 0) > 0 || undefined}>{cell(value)}</td>
+                  })}
                   <td data-verdict={verdict}>{verdict}</td>
                 </tr>
               )
@@ -58,7 +70,7 @@ export function CloseChecks({ rows, currentDay }: { rows: CloseCheck[] | null; c
           </tbody>
         </table>
       )}
-      <p className={styles.closeNote}>모두 0이어야 해요 · ● 지금 재생 중인 날 · 열 이름에 마우스를 올리면 설명</p>
+      <p className={styles.closeNote}>모두 0이어야 해요 · 다시 불러온 날은 이번 재생을 마감하면 기록을 볼 수 있어요.</p>
     </Glass>
   )
 }

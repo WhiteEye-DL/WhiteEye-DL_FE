@@ -132,7 +132,7 @@ export function OpsPage() {
           </Glass>
         </div>
           <div className={styles.side}>
-            <CloseChecks rows={snapshot.closeChecks} currentDay={live.day?.day ?? (fromProm ? null : snapshot.closeChecks?.at(-1)?.day ?? null)} />
+            <CloseChecks rows={fromProm || !live.day ? snapshot.closeChecks : null} currentReplay={live.day} sample={!fromProm && !live.day} />
             <LastIncident />
           </div>
         </div>
