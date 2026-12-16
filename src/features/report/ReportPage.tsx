@@ -26,9 +26,7 @@ import { CaseFactsPanel } from './CaseFactsPanel'
 import { DecisionPanel } from './DecisionPanel'
 import { ReportDraftPanel } from './ReportDraftPanel'
 import styles from './ReportPage.module.css'
-
-/** 서버 목록에서 바로 고를 수 있게 날마다 보여 주는 상위 거래 수(나머지는 오늘 검토에서 연다) */
-const LIVE_CHOICES = 50
+import { REPORT_TOP_N, outsideReportScope } from './reportScope'
 
 const SCENARIO_OPTIONS: { key: ValidationScenario; label: string }[] = [
   { key: 'ready', label: '정상 검증' },
@@ -58,7 +56,7 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
   const choices = useMemo(() => {
     if (feed.source !== 'api') return FEATURED_CASES
     return feed.days.flatMap((day) =>
-      day.cases.slice(0, LIVE_CHOICES).map((item) => ({ dayKey: day.key, dayLabel: day.label, item })))
+      day.cases.slice(0, REPORT_TOP_N).map((item) => ({ dayKey: day.key, dayLabel: day.label, item })))
   }, [feed])
   // 처음 연 거래를 정해 둔다. 쓰는 중에 더 앞 날짜가 마감돼도 다른 거래로 바뀌지 않는다
   const firstChoice = feed.source === 'api' ? choices[0]?.item.case_id ?? null : null
@@ -66,9 +64,15 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
     if (firstChoice) setSelectedCaseId((current) => current ?? firstChoice)
   }, [firstChoice])
   const selectedCaseId = pickedCaseId ?? firstChoice ?? defaultCaseId
-  const found = useMemo(
-    () => (feed.source === 'api' ? findCaseIn(feed.days, selectedCaseId) : null) ?? findUnifiedCase(selectedCaseId),
+  const liveFound = useMemo(
+    () => (feed.source === 'api' ? findCaseIn(feed.days, selectedCaseId) : null),
     [feed, selectedCaseId],
+  )
+  // 서버 목록 21위부터는 분석 의견 저장본이 없어 검토 · 보고에서 열지 않는다
+  const outOfScope = liveFound !== null && outsideReportScope(liveFound.item.rank_in_day, feed.source)
+  const found = useMemo(
+    () => (outOfScope ? null : liveFound ?? findUnifiedCase(selectedCaseId)),
+    [outOfScope, liveFound, selectedCaseId],
   )
   const caseEntry = found ?? choices[0] ?? FEATURED_CASES[0]
   // 요청한 거래가 목록에 없으면 거래를 고를 때까지 결정 · 보고서 칸을 열지 않는다(다른 거래에 저장되지 않게)
@@ -398,12 +402,14 @@ export function ReportPage({ focusCaseId, onBackToDesk }: {
         </div>
         </details>}
 
-        <button type="button" className={styles.button} onClick={() => onBackToDesk(dayKey, needsPick ? pickedCaseId : unifiedCase.id)}>
+        <button type="button" className={styles.button} onClick={() => onBackToDesk(liveFound && outOfScope ? liveFound.dayKey : dayKey, needsPick ? pickedCaseId : unifiedCase.id)}>
           ← 오늘 검토로 돌아가기
         </button>
         {needsPick && (feed.status === 'loading'
           ? <p role="status">거래 목록을 읽는 중이에요.</p>
-          : <p className={styles.error} role="alert">요청한 거래({pickedCaseId})가 지금 목록에 없어요. 위에서 거래를 고르면 결정과 보고서를 쓸 수 있어요.</p>)}
+          : outOfScope && liveFound
+            ? <p className={styles.error} role="alert">이 거래는 그날 {liveFound.item.rank_in_day}위예요. 검토·보고는 분석 의견이 준비된 상위 {REPORT_TOP_N}건만 다뤄요. 위에서 거래를 고르거나 오늘 검토에서 의견을 남겨 주세요.</p>
+            : <p className={styles.error} role="alert">요청한 거래({pickedCaseId})가 지금 목록에 없어요. 위에서 거래를 고르면 결정과 보고서를 쓸 수 있어요.</p>)}
       </div>
 
       {!needsPick && <div className={styles.grid}>
