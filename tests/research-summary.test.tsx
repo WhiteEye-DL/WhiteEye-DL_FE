@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ResearchMetric, ResearchRun } from '../src/api'
-import { dayOptions, kOptions, summaryRows } from '../src/features/live/researchSummary'
+import { dayOptions, kOptions, seedMeanAp, summaryRows } from '../src/features/live/researchSummary'
 import { ResultsPage } from '../src/features/results/ResultsPage'
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
@@ -86,5 +86,46 @@ describe('연구 결과 화면(S1)', () => {
     expect(await screen.findByText(/연구 결과 파일이 아직 없어요/)).toBeTruthy()
     expect(screen.getAllByText('미실행').length).toBe(3)
     expect(screen.getByRole('table', { name: '모델별 결과' }).textContent).not.toMatch(/\d건|%/)
+  })
+})
+
+describe('메인 실험(전체 은행 통합 학습 · 001 시야 평가) 묶음', () => {
+  const pooled = (model: string, seed: number): ResearchRun => ({
+    ...run('pooled', { status: 'final' }), bank_id: '001', run_id: `p-${model}-s${seed}`, model_id: model, seeds: [seed] })
+  const m = (model: string, seed: number, extra: Partial<ResearchMetric> = {}): ResearchMetric => ({
+    ...metric('pooled', { status: 'final' }), bank_id: '001', run_id: `p-${model}-s${seed}`, model_id: model, n_candidates: 15158, n_positives: 42, ...extra })
+  const runs = [42, 43, 44].flatMap((s) => [pooled('GINe+GAN (Ours)', s), pooled('LightGBM', s)])
+  const ap: Record<string, number> = { 'GINe+GAN (Ours)-42': 0.77914, 'GINe+GAN (Ours)-43': 0.75088, 'GINe+GAN (Ours)-44': 0.77403, 'LightGBM-42': 0.70021, 'LightGBM-43': 0.70098, 'LightGBM-44': 0.69923 }
+  const metrics = runs.flatMap((r) => {
+    const key = `${r.model_id}-${r.seeds![0]}`
+    return [m(r.model_id, r.seeds![0], { ap: ap[key], n_tp: 42 }),
+      m(r.model_id, r.seeds![0], { day: '2022-09-09', n_candidates: 11384, n_tp: 30, ap: ap[key] }),
+      m(r.model_id, r.seeds![0], { day: '2022-09-12', n_candidates: 9, n_positives: 0, n_tp: 0, ap: null })]
+  })
+
+  it('메인 실험만 있으면 A · B1 · C-ref 「미실행」 줄을 만들지 않는다', () => {
+    const rows = summaryRows(runs.filter((r) => r.seeds![0] === 42), metrics, 'all', 500)
+    expect(rows.map((r) => [r.model, r.status])).toEqual([['GINe+GAN (Ours)', '확정'], ['LightGBM', '확정']])
+  })
+
+  it('시드 평균 AP는 발표 결과표처럼 시드별 AP를 같은 비중으로 평균한다', () => {
+    expect(seedMeanAp(runs, metrics, 'GINe+GAN (Ours)', 'all')).toEqual({ ap: '0.7680', seeds: 3 })
+    expect(seedMeanAp(runs, metrics, 'LightGBM', 'all')?.ap).toBe('0.7001')
+    expect(seedMeanAp(runs, metrics, 'LightGBM', '2022-09-12')).toBeNull()
+    expect(seedMeanAp(runs.slice(0, 1), metrics, 'GINe+GAN (Ours)', 'all')).toBeNull()
+  })
+
+  it('화면: 001 · 시드 42가 기본, 하루 후보가 적은 날은 날짜 단추에서 빼고 안내한다', async () => {
+    vi.stubGlobal('fetch', fakeBe(runs, metrics))
+    render(<ResultsPage />)
+    const table = await screen.findByRole('table', { name: '모델별 결과' })
+    expect(screen.getByText(/001 은행 시야/)).toBeTruthy()
+    expect(within(table).getByRole('row', { name: /GINe\+GAN \(Ours\).*42건.*0\.7791.*0\.7680.*확정/ })).toBeTruthy()
+    expect(screen.getByRole('radio', { name: '42' }).getAttribute('aria-checked')).toBe('true')
+    expect(screen.queryByRole('radio', { name: '9/12' })).toBeNull()
+    expect(screen.getByRole('radio', { name: '9/9' })).toBeTruthy()
+    expect(screen.getByText(/9\/12은 하루 후보가/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('radio', { name: '43' }))
+    expect(within(table).getByRole('row', { name: /GINe\+GAN \(Ours\).*0\.7509.*0\.7680/ })).toBeTruthy()
   })
 })

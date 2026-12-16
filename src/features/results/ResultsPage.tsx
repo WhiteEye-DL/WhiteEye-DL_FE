@@ -1,14 +1,16 @@
 import { useState } from 'react'
 import { Glass } from '../../ui/Glass'
-import { dataVersionsDiffer, STATUS_LABEL } from '../live/research'
-import { dayOptions, kOptions, percent, summaryRows, useResearchSummary } from '../live/researchSummary'
+import { dataVersionsDiffer, defaultSeed, pickSeed, seedOptions, STATUS_LABEL } from '../live/research'
+import { dayOptions, kOptions, percent, seedMeanAp, summaryRows, useResearchSummary } from '../live/researchSummary'
 import styles from './ResultsPage.module.css'
 
-const BANK_ID = '070'
+/** 시연 은행(12/16 전종문 결정, 발표 결과표의 사례 은행) */
+const BANK_ID = '001'
 /** 주 조사량(공통 명세 D-V5) */
 const MAIN_K = 500
 
-const dayLabel = (day: string) => (day === 'all' ? '9/7~8 합계' : `${Number(day.slice(5, 7))}/${Number(day.slice(8))}`)
+const shortDay = (day: string) => `${Number(day.slice(5, 7))}/${Number(day.slice(8))}`
+const dayLabel = (day: string) => (day === 'all' ? '평가 기간 합계' : shortDay(day))
 const num = (value: number) => value.toLocaleString('en-US')
 
 /** 연구 결과 요약(S1). 같은 은행 · 날짜 · 조사량에서 모델마다 얼마나 찾았는지를 BE 연구 결과 그대로 보여 준다. */
@@ -17,9 +19,16 @@ export function ResultsPage() {
   const [pickedDay, setDay] = useState('all')
   const [pickedK, setK] = useState(MAIN_K)
 
-  const runs = research.source === 'api' ? research.runs : []
+  const allRuns = research.source === 'api' ? research.runs : []
+  const seeds = seedOptions(allRuns)
+  const [pickedSeed, setSeed] = useState<number | null>(null)
+  const seed = pickedSeed !== null && seeds.includes(pickedSeed) ? pickedSeed : defaultSeed(seeds)
+  const runs = pickSeed(allRuns, seed)
   const metrics = research.source === 'api' ? research.metrics : []
-  const days = dayOptions(metrics)
+  // 후보가 하루 조사량(가장 작은 K)보다 적은 날은 날짜 단추에서 빼고 합계에만 둔다(9/11~18은 하루 0~9건)
+  const minK = Math.min(...kOptions(metrics))
+  const thin = dayOptions(metrics).filter((item) => item !== 'all' && metrics.some((m) => m.day === item && m.n_candidates != null && m.n_candidates < minK))
+  const days = dayOptions(metrics).filter((item) => !thin.includes(item))
   const ks = kOptions(metrics)
   // 파일에 없는 날짜 · 조사량을 고른 채로 두지 않는다
   const day = days.includes(pickedDay) ? pickedDay : days[0] ?? pickedDay
@@ -39,6 +48,14 @@ export function ResultsPage() {
               <button key={item} type="button" role="radio" aria-checked={item === day} onClick={() => setDay(item)}>{dayLabel(item)}</button>
             ))}
           </div>
+          {seeds.length > 0 && (
+            <div className={styles.choice} role="radiogroup" aria-label="학습 시드">
+              <span>시드</span>
+              {seeds.map((item) => (
+                <button key={item} type="button" role="radio" aria-checked={item === seed} onClick={() => setSeed(item)}>{item}</button>
+              ))}
+            </div>
+          )}
           <div className={styles.choice} role="radiogroup" aria-label="하루 조사량">
             <span>하루 조사량</span>
             {ks.map((item) => (
@@ -51,13 +68,15 @@ export function ResultsPage() {
       <div className={styles.grid}>
         <div className={styles.column}>
           <Glass title={`${BANK_ID} 은행 시야에서 모델별로 찾은 자금세탁 거래`}
-            detail={scope ? `${dayLabel(day)} · 하루 조사량 ${num(k)}건` : undefined}>
+            detail={scope ? `${dayLabel(day)} · 하루 조사량 ${num(k)}건${seed !== null ? ` · 시드 ${seed}` : ''}` : undefined}>
             <div className={styles.scroll}>
               <table className={styles.table} aria-label="모델별 결과">
                 <thead>
                   <tr>
                     <th scope="col">조건 · 모델</th><th scope="col">발견 건수</th><th scope="col">재현율</th>
-                    <th scope="col">정밀도</th><th scope="col">AP</th><th scope="col">상태</th>
+                    <th scope="col">정밀도</th><th scope="col">AP</th>
+                    {seeds.length > 0 && <th scope="col">AP 시드 평균</th>}
+                    <th scope="col">상태</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -66,6 +85,7 @@ export function ResultsPage() {
                       <th scope="row">{row.model ?? row.label}{row.model && <small>{row.label}</small>}</th>
                       <td className={styles.found}>{row.found}{row.positives && <small>실제 {row.positives} 중</small>}</td>
                       <td>{row.recall}</td><td>{row.precision}</td><td>{row.ap}</td>
+                      {seeds.length > 0 && <td>{(row.model && seedMeanAp(allRuns, metrics, row.model, day)?.ap) ?? 'N/A'}</td>}
                       <td><span className={styles.status} data-state={row.state}>
                         {research.source === 'loading' ? '읽는 중' : failed ? '확인 못 함' : row.status}
                       </span></td>
@@ -79,7 +99,17 @@ export function ResultsPage() {
             {scope?.n_candidates != null && (
               <p className={styles.note}>
                 후보 거래 {num(scope.n_candidates)}건{scope.n_reviewed != null && ` 중 ${num(scope.n_reviewed)}건을 검토한 결과`}예요
-                {scope.k_ratio != null && ` (하루 후보의 ${percent(scope.k_ratio)})`}. 모델은 이름 순이에요.
+                {scope.k_ratio != null && ` (${day === 'all' ? '기간' : '하루'} 후보의 ${percent(scope.k_ratio)})`}. 모델은 이름 순이에요.
+              </p>
+            )}
+            {thin.length > 0 && (
+              <p className={styles.note}>
+                {thin.map(shortDay).join(' · ')}은 하루 후보가 {num(minK)}건보다 적어 날짜로는 고르지 않고 「평가 기간 합계」에만 넣었어요.
+              </p>
+            )}
+            {seeds.length > 0 && (
+              <p className={styles.note}>
+                「AP 시드 평균」은 시드 {seeds.join(' · ')}의 AP를 같은 비중으로 평균한 값이에요(발표 결과표와 같은 방식). 나머지 칸은 고른 시드 값이에요.
               </p>
             )}
             {dataVersionsDiffer(runs) && <p className={styles.warn}>A와 B1의 데이터 버전이 달라서 나란히 비교할 수 없어요.</p>}
