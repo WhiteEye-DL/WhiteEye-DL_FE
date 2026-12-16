@@ -9,6 +9,8 @@ export type Severity = 'page' | 'ticket'
 export type Team = 'ops' | 'compliance'
 
 export type RunbookEntry = {
+  /** 같은 규칙 경보가 여러 날짜로 겹칠 때 묶음 제목 */
+  name: string
   severity: Severity
   team: Team
   meaning: string
@@ -30,6 +32,7 @@ const freshnessSteps = [
 
 export const RUNBOOK_ENTRIES: Record<string, RunbookEntry> = {
   WhiteEyeFreshnessBurnFast: {
+    name: '신선도 오류 예산을 빠르게 쓰는 중',
     severity: 'page',
     team: 'ops',
     meaning: '오류 예산(처리 1%까지는 5초를 넘어도 됨)을 평소의 14.4배 속도로 쓰고 있어요. 최근 1분 · 5분 모두 처리의 14.4% 넘게 5초를 넘겼다는 뜻이고, 이대로면 재생 1회의 예산을 몇 분 안에 다 써요.',
@@ -40,6 +43,7 @@ export const RUNBOOK_ENTRIES: Record<string, RunbookEntry> = {
     url: RUNBOOK + '#whiteeyefreshnessburnfast',
   },
   WhiteEyeFreshnessBurnSlow: {
+    name: '신선도 오류 예산을 천천히 쓰는 중',
     severity: 'ticket',
     team: 'ops',
     meaning: '오류 예산을 평소의 6배 속도로 쓰고 있어요(최근 5분 · 30분 모두 처리의 6% 넘게 5초 초과). 빠른 소진은 아니지만 지연이 계속 생겨요.',
@@ -50,6 +54,7 @@ export const RUNBOOK_ENTRIES: Record<string, RunbookEntry> = {
     url: RUNBOOK + '#whiteeyefreshnessburnslow',
   },
   WhiteEyeScorerLag: {
+    name: '점수 붙이기가 밀림',
     severity: 'page',
     team: 'ops',
     meaning: 'scorer 처리 지연이 300초를 넘었어요. 잠정 목록과 관련 거래가 그 시각에 멈춰 있어요.',
@@ -59,6 +64,7 @@ export const RUNBOOK_ENTRIES: Record<string, RunbookEntry> = {
     url: RUNBOOK + '#whiteeyefreshnessburnfast',
   },
   WhiteEyeIntegrityBroken: {
+    name: '결과 정합성이 깨짐',
     severity: 'page',
     team: 'ops',
     meaning: '결과가 틀렸어요. 누락 · 미래 근거 · 마감 불일치 중 하나 이상이 0이 아니에요.',
@@ -74,6 +80,7 @@ export const RUNBOOK_ENTRIES: Record<string, RunbookEntry> = {
     url: RUNBOOK + '#whiteeyeintegritybroken',
   },
   WhiteEyeRuleOutsideUnreviewed: {
+    name: '목록 밖 규칙 경보 미검토',
     severity: 'ticket',
     team: 'compliance',
     meaning: '목록 밖 규칙 경보가 아직 검토되지 않았어요. 시스템 장애가 아니라 업무 알림이에요.',
@@ -81,6 +88,7 @@ export const RUNBOOK_ENTRIES: Record<string, RunbookEntry> = {
     steps: ['오늘 검토 › 「목록 밖 규칙 경보」 탭에서 아직 의견이 없는 경보를 열어 의견을 남겨요'],
   },
   WhiteEyePendingAfterClose: {
+    name: '마감 목록에 미검토 거래가 남음',
     severity: 'ticket',
     team: 'compliance',
     meaning: '24시 마감 뒤에도 확정 목록에 미검토 거래가 남아 있어요. 업무 알림이에요.',

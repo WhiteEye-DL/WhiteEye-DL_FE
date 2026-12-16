@@ -10,32 +10,64 @@ function withCode(text: string): ReactNode[] {
   return text.split('`').map((part, index) => (index % 2 ? <code key={index}>{part}</code> : part))
 }
 
+type OpsAlert = OpsSnapshot['alerts'][number]
+export type AlertGroup = { rule: string; items: OpsAlert[] }
+
+/** 같은 규칙이 날짜별로 여러 번 울리면(예: 9/7 · 9/8 마감 미검토) 한 줄로 묶는다. 순서는 처음 나온 자리 그대로. */
+export function groupAlerts(alerts: OpsAlert[]): AlertGroup[] {
+  const groups: AlertGroup[] = []
+  for (const alert of alerts) {
+    const group = groups.find((g) => g.rule === alert.rule)
+    if (group) group.items.push(alert)
+    else groups.push({ rule: alert.rule, items: [alert] })
+  }
+  return groups
+}
+
+const stateText = (alert: OpsAlert) => (alert.active ? '진행 중' : alert.pending ? '대기' : '해결됨')
+
 /** 경보 목록 — 누르면 runbook 대응 절차가 펼쳐진다. 진행 중 경보는 처음부터 펼쳐 둔다. */
 export function AlertResponse({ alerts }: { alerts: OpsSnapshot['alerts'] }) {
+  const groups = groupAlerts(alerts)
   const [open, setOpen] = useState<string | null>(() => alerts.find((alert) => alert.active)?.rule ?? null)
+  const quiet = Object.entries(RUNBOOK_ENTRIES).filter(([rule]) => !groups.some((g) => g.rule === rule))
   return (
     <Glass title="경보와 대응" detail="Alertmanager · 대응 절차" source="경보 규칙 · 대응 절차 문서" sourceName="alerts.yml · runbook.md">
       <ul className={styles.alerts}>
         {alerts.length === 0 && <li className={styles.alert}><p className={styles.empty}>지금 울리는 경보가 없어요.</p></li>}
-        {alerts.map((alert) => {
-          const entry = RUNBOOK_ENTRIES[alert.rule]
-          const expanded = open === alert.rule
-          const panelId = 'runbook-' + alert.rule
+        {groups.map(({ rule, items }) => {
+          const entry = RUNBOOK_ENTRIES[rule]
+          const expanded = open === rule
+          const panelId = 'runbook-' + rule
+          const many = items.length > 1
+          const head = items.find((a) => a.active) ?? items[0]
+          const active = items.some((a) => a.active)
+          const mixed = new Set(items.map(stateText)).size > 1
           return (
-            <li key={alert.rule + alert.time + alert.title} className={styles.alert} data-active={alert.active} data-open={expanded}>
+            <li key={rule} className={styles.alert} data-active={active} data-open={expanded}>
               <button type="button" className={styles.row} aria-expanded={expanded} aria-controls={panelId}
-                onClick={() => setOpen(expanded ? null : alert.rule)} title={'경보 규칙 ' + alert.rule}>
-                <time>{alert.time}</time>
+                onClick={() => setOpen(expanded ? null : rule)} title={'경보 규칙 ' + rule}>
+                <time>{head.time}</time>
                 <span className={styles.what}>
-                  <strong>{alert.title}</strong>
-                  {alert.detail && <small>{alert.detail}</small>}
+                  <strong>{many ? (entry?.name ?? head.title) : head.title}{many && <em className={styles.count}>{items.length}건</em>}</strong>
+                  {!many && head.detail && <small>{head.detail}</small>}
                 </span>
                 <span className={styles.tags}>
                   {entry && <span className={styles.tag} data-severity={entry.severity}>{SEVERITY_TEXT[entry.severity]} · {TEAM_TEXT[entry.team]}</span>}
-                  <span className={styles.badge} data-active={alert.active}>{alert.active ? '진행 중' : alert.pending ? '대기' : '해결됨'}</span>
+                  <span className={styles.badge} data-active={active}>{stateText(many ? (items.find((a) => a.active) ?? head) : head)}</span>
                 </span>
                 <span className={styles.chevron} aria-hidden="true" />
               </button>
+              {many && (
+                <ul className={styles.instances} aria-label={(entry?.name ?? head.title) + ' 날짜별'}>
+                  {items.map((a) => (
+                    <li key={a.time + a.title} data-active={a.active}>
+                      <span>{a.title}</span>
+                      {mixed && <span className={styles.instanceState}>{stateText(a)}</span>}
+                    </li>
+                  ))}
+                </ul>
+              )}
               {expanded && entry && (
                 <div id={panelId} className={styles.runbook}>
                   <p>{entry.meaning}</p>
@@ -54,6 +86,9 @@ export function AlertResponse({ alerts }: { alerts: OpsSnapshot['alerts'] }) {
           )
         })}
       </ul>
+      {quiet.length > 0 && (
+        <p className={styles.quiet}><span>울리지 않는 규칙 {quiet.length}개</span> {quiet.map(([, e]) => e.name).join(' · ')}</p>
+      )}
     </Glass>
   )
 }
