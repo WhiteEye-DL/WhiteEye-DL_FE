@@ -85,9 +85,9 @@ describe('AI 분석 의견 패널', () => {
     expect(link.getAttribute('rel')).toContain('noopener')
   })
 
-  it('해외 자료에 볼 곳(절 이름 · 팀 보관본 쪽수)을 보인다', () => {
+  it('해외 자료에 볼 곳(절 이름 · PDF 원문 쪽수)을 보인다', () => {
     panel()
-    expect(screen.getByText(/볼 곳: 부록 F · 보고·기록 회피 및 자금이체 항목 \(2026-12-09 팀 보관 PDF 기준 2쪽\)/)).toBeTruthy()
+    expect(screen.getByText(/볼 곳: 부록 F · 보고·기록 회피 및 자금이체 항목 \(PDF로 내려받은 원문 2쪽, 2026-12-09 기준\)/)).toBeTruthy()
   })
 
   it('해외 인용만 있어도 「상세 정보」가 떠서 출처 ID가 보인다', () => {
@@ -107,9 +107,9 @@ describe('AI 분석 의견 패널', () => {
     const box = screen.getByText('검토 기준별 해외 참고 위치').closest('details')!
     const items = box.querySelectorAll('li')
     expect(items).toHaveLength(4)
-    expect(items[0].textContent).toBe('FFIEC 부록 F 팀 보관본 2쪽 — ② 입금 후 송금 · ⑤ 여러 계좌에서 모임')
+    expect(items[0].textContent).toBe('FFIEC 부록 F PDF 원문 2쪽 — ② 입금 후 송금 · ⑤ 여러 계좌에서 모임')
     expect(items[3].textContent).toBe('FATF 전문 자금세탁 본문 18 · 26쪽(PDF 20 · 28쪽) — ③ 연쇄 이동 · ⑤ 여러 계좌에서 모임')
     box.querySelectorAll('a').forEach((a) => expect(a.getAttribute('rel')).toContain('noopener'))
-    expect(box.textContent).toContain('팀이 정한 값')
+    expect(box.textContent).toContain('이 서비스가 정한 값')
   })
 })

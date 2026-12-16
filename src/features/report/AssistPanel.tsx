@@ -258,7 +258,7 @@ export function AssistPanel({ response, filtered, facts = null, showErrorDetails
                     </li>
                   )))}
                 </ul>
-                <p className={styles.kbMeta}>비슷한 유형을 설명할 때만 참고해요. 기준의 수치(24시간 · 3곳 · 5배 등)는 팀이 정한 값이에요.</p>
+                <p className={styles.kbMeta}>비슷한 유형을 설명할 때만 참고해요. 기준의 수치(24시간 · 3곳 · 5배 등)는 해외 자료가 아니라 이 서비스가 정한 값이에요.</p>
               </details>
             </section>
           </div>
