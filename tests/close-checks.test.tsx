@@ -45,10 +45,10 @@ describe('readCloseChecks', () => {
 
 describe('closeVerdict', () => {
   const row = { day: '2022-09-07', missing: 0, duplicate: 0, nextDay: 0, closeMismatch: 0 }
-  it('모두 0이면 이상 없음, 하나라도 0보다 크면 확인 필요, 마감 결과가 없으면 마감 전', () => {
+  it('모두 0이면 이상 없음, 하나라도 0보다 크면 확인 필요, 마감 결과가 없으면 마감 기록 없음', () => {
     expect(closeVerdict(row)).toBe('이상 없음')
     expect(closeVerdict({ ...row, nextDay: 1 })).toBe('확인 필요')
-    expect(closeVerdict({ ...row, closeMismatch: null })).toBe('마감 전')
+    expect(closeVerdict({ ...row, closeMismatch: null })).toBe('마감 기록 없음')
     expect(closeVerdict({ ...row, closeMismatch: null, missing: 4 })).toBe('확인 필요')
     expect(closeVerdict({ ...row, duplicate: null })).toBe('—')
   })
@@ -56,7 +56,7 @@ describe('closeVerdict', () => {
 
 describe('CloseChecks 표', () => {
   it('날짜마다 한 줄, 재생 중인 날 표시, 0보다 큰 칸 강조', () => {
-    render(<CloseChecks currentDay="2022-09-08" rows={[
+    render(<CloseChecks currentReplay={{ day: '2022-09-08', closed: false }} rows={[
       { day: '2022-09-07', missing: 0, duplicate: 0, nextDay: 0, closeMismatch: 3 },
       { day: '2022-09-08', missing: 0, duplicate: null, nextDay: 0, closeMismatch: null },
     ]} />)
@@ -65,15 +65,35 @@ describe('CloseChecks 표', () => {
     expect(within(rows[0]).getByRole('rowheader').textContent).toBe('9월 7일')
     expect(rows[0].querySelector('[data-bad]')?.textContent).toBe('3')
     expect(within(rows[0]).getByText('확인 필요')).toBeTruthy()
-    expect(within(rows[1]).getByRole('rowheader').textContent).toContain('재생 중')
+    expect(within(rows[1]).getByRole('rowheader').textContent).toContain('현재 재생 날짜')
     expect(within(rows[1]).getByText('마감 전')).toBeTruthy()
     expect(screen.getByRole('columnheader', { name: '누락' }).getAttribute('title')).toContain('whiteeye_reconcile_missing')
   })
 
+  it('같은 날짜를 다시 불러오면 지난 마감의 정상 판정을 현재 행에 쓰지 않는다', () => {
+    const rows = [
+      { day: '2022-09-07', missing: 0, duplicate: 0, nextDay: 0, closeMismatch: 0 },
+      { day: '2022-09-08', missing: 0, duplicate: 0, nextDay: 0, closeMismatch: 0 },
+    ]
+    const { rerender } = render(<CloseChecks rows={rows} currentReplay={{ day: '2022-09-07', closed: false }} />)
+    const current = screen.getByRole('row', { name: /9월 7일/ })
+    expect(within(current).getByText('마감 전')).toBeTruthy()
+    expect(within(current).getAllByText('—')).toHaveLength(4)
+    expect(within(screen.getByRole('row', { name: /9월 8일/ })).getByText('이상 없음')).toBeTruthy()
+
+    rerender(<CloseChecks rows={rows} currentReplay={{ day: '2022-09-07', closed: true }} />)
+    expect(within(screen.getByRole('row', { name: /9월 7일/ })).getByText('이상 없음')).toBeTruthy()
+  })
+
+  it('Prometheus 기록이 없어도 현재 재생 상태를 표시한다', () => {
+    render(<CloseChecks rows={null} currentReplay={{ day: '2022-09-07', closed: false }} />)
+    expect(screen.getByRole('status').textContent).toBe('현재 재생 · 9월 7일 · 마감 전')
+  })
+
   it('못 읽었을 때와 재생한 날이 없을 때를 나눠 안내한다', () => {
-    const { rerender } = render(<CloseChecks rows={null} currentDay={null} />)
+    const { rerender } = render(<CloseChecks rows={null} currentReplay={null} />)
     expect(screen.getByText(/못 읽었어요/)).toBeTruthy()
-    rerender(<CloseChecks rows={[]} currentDay={null} />)
+    rerender(<CloseChecks rows={[]} currentReplay={null} />)
     expect(screen.getByText(/아직 재생한 날이 없어요/)).toBeTruthy()
   })
 })

@@ -142,14 +142,24 @@ describe('운영 상태 — Prometheus 연결', () => {
     expect(band).toMatch(/기록audit—/)
     expect(band).not.toContain(DAYS[0].label)
     expect(band).not.toMatch(/0ms|0\.00초/)
-    expect(screen.getAllByRole('status')[0].textContent).toContain('재생 날짜 · 의견 수 — 서버에서 못 읽었어요')
+    expect(screen.getAllByRole('status')[0].textContent).toContain('재생 날짜 · 마감 상태 — 서버에서 못 읽었어요')
   })
 
   it('화면: BE를 읽으면 실제 날짜와 의견 수를 보여 준다', async () => {
-    vi.stubGlobal('fetch', fakeProm({}, (path) => (path.endsWith('/reviews') ? [{}, {}] : { day: '2022-09-07' })))
+    vi.stubGlobal('fetch', fakeProm({}, (path) => (path.endsWith('/reviews') ? [{}, {}] : { day: '2022-09-07', closed: true })))
     render(<OpsPage />)
     expect(await screen.findByText('2022-09-07')).toBeTruthy()
     expect(screen.getByText('2건')).toBeTruthy()
+  })
+
+  it('의견 조회가 실패해도 서버가 준 현재 마감 상태를 표시한다', async () => {
+    vi.stubGlobal('fetch', fakeProm({}, (path) => {
+      if (path.endsWith('/reviews')) throw new Error('의견 조회 실패')
+      return { day: '2022-09-07', closed: false }
+    }))
+    render(<OpsPage />)
+    expect(await screen.findByText('현재 재생 · 9월 7일 · 마감 전')).toBeTruthy()
+    expect(screen.getByText(/의견 수 — 서버에서 못 읽었어요/)).toBeTruthy()
   })
 
   it('한 번 읽은 뒤 조회가 실패하면 시연 값으로 바꾸지 않고 마지막 실제 값 + 「갱신 실패」', async () => {
